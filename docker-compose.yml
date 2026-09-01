@@ -1,0 +1,54 @@
+
+services:
+  # ---------------------------------------------------------------
+  # Neo4j : inventaire des serveurs MCP découverts sur le réseau
+  # Budget RAM lab : 1 Go (largement suffisant pour quelques
+  # dizaines/centaines de nœuds — la doc Neo4j indique un usage
+  # mesuré ~140 Mo sur une petite base ; 1 Go laisse de la marge)
+  # ---------------------------------------------------------------
+  neo4j:
+    image: neo4j:5.26-community
+    container_name: sentinel-neo4j
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: neo4j/change-me-in-env-file
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+    ports:
+      - "127.0.0.1:7474:7474"   # interface Browser (accès local uniquement)
+      - "127.0.0.1:7687:7687"   # protocole Bolt (accès local uniquement)
+    volumes:
+      - neo4j-data:/data
+    mem_limit: 1g
+    cpus: 1
+    networks:
+      - sentinel-lab
+
+  # ---------------------------------------------------------------
+  # Emplacements réservés pour les prochaines étapes :
+  #
+  #   analyzer   : script Python d'empreinte protocolaire JSON-RPC/SSE
+  #                (section 3.3 du mémoire) — ajouté semaine suivante
+  #
+  #   targets    : serveurs MCP cibles (1 correct + 2-3 volontairement
+  #                vulnérables, CVE reproduites) — sélection et build
+  #                à faire dans une étape dédiée
+  #
+  #   wazuh      : stack manager + indexer + dashboard — NE PAS ajouter
+  #                avant d'avoir validé le budget RAM ; l'indexer seul
+  #                recommande ~2-4 Go. À traiter dans une étape à part
+  #                entière, jamais en même temps que Kali allumé.
+  # ---------------------------------------------------------------
+
+networks:
+  sentinel-lab:
+    driver: bridge
+    name: mcp-sentinel-net
+    # Note méthodologique (section 4.3 du mémoire) : ce réseau doit
+    # rester isolé de tout accès externe, hors NAT temporaire pour les
+    # mises à jour. Le durcissement réseau complet (restriction NAT,
+    # règles de pare-feu) est traité comme une étape ultérieure — pas
+    # bloquant pour valider Neo4j aujourd'hui.
+
+volumes:
+  neo4j-data:
