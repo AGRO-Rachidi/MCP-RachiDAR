@@ -25,14 +25,46 @@ services:
       - sentinel-lab
 
   # ---------------------------------------------------------------
+  # Cible vulnérable n°1 : CVE-2025-49596 (MCP Inspector < 0.14.1)
+  # Classe d'attaque : absence d'authentification (tableau 3.2)
+  # RAPPEL SÉCURITÉ : ports mappés UNIQUEMENT sur 127.0.0.1. Ne jamais
+  # retirer ce préfixe, même temporairement.
+  # ---------------------------------------------------------------
+  target-inspector-vuln:
+    build: ./targets/mcp-inspector-vuln
+    container_name: sentinel-target-inspector-vuln
+    ports:
+      - "127.0.0.1:6274:6274"
+      - "127.0.0.1:6277:6277"
+    mem_limit: 512m
+    cpus: 0.5
+    networks:
+      - sentinel-lab
+
+  # ---------------------------------------------------------------
+  # Cible témoin (contrôle) : version 0.14.1, corrigée de la CVE
+  # Sert de comparaison directe avec target-inspector-vuln.
+  # Ports décalés (+10) pour tourner en parallèle sans conflit.
+  # ---------------------------------------------------------------
+  target-inspector-patched:
+    build: ./targets/mcp-inspector-patched
+    container_name: sentinel-target-inspector-patched
+    ports:
+      - "127.0.0.1:6284:6274"
+      - "127.0.0.1:6287:6277"
+    mem_limit: 512m
+    cpus: 0.5
+    networks:
+      - sentinel-lab
+
+  # ---------------------------------------------------------------
   # Emplacements réservés pour les prochaines étapes :
   #
   #   analyzer   : script Python d'empreinte protocolaire JSON-RPC/SSE
   #                (section 3.3 du mémoire) — ajouté semaine suivante
   #
-  #   targets    : serveurs MCP cibles (1 correct + 2-3 volontairement
-  #                vulnérables, CVE reproduites) — sélection et build
-  #                à faire dans une étape dédiée
+  #   targets    : 1-2 autres serveurs MCP vulnérables restants à
+  #                sélectionner (rebinding DNS, confused deputy)
   #
   #   wazuh      : stack manager + indexer + dashboard — NE PAS ajouter
   #                avant d'avoir validé le budget RAM ; l'indexer seul

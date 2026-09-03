@@ -22,6 +22,76 @@ dans le temps la génération d'attaque et l'analyse, sans changer la méthodolo
 - **Phase Analyse** : VM Kali éteinte. Stack Docker complète allumée (Neo4j, analyseur,
   Wazuh, dashboard). Rejeu du PCAP capturé.
 
+## Preuve expérimentale — CVE-2025-49596 (2026-09-03)
+
+**Cible :** `@modelcontextprotocol/inspector@0.13.0`, conteneur `sentinel-target-inspector-vuln`
+
+**Test :** requête `GET /sse` sans aucun en-tête d'autorisation
+```
+curl -i http://127.0.0.1:6277/sse
+```
+
+**Résultat observé :** `HTTP/1.1 500 Internal Server Error` (pas `401 Unauthorized`)
+
+**Logs serveur correspondants :**
+```
+New SSE connection.
+Invalid transport type: undefined
+Error in /sse route: Error: Invalid transport type specified
+```
+
+**Interprétation :** la requête non authentifiée est acceptée et traitée par la logique
+applicative de la route (`createTransport`) — l'échec survient uniquement à cause d'un
+paramètre `transportType` manquant, pas d'un rejet d'autorisation. Absence confirmée de
+middleware d'authentification en amont de la route `/sse`, conforme à la description de
+GHSA-7f8r-222p-6f5g (patch 0.14.1 : ajout de `authMiddleware` et
+`originValidationMiddleware`).
+
+**Test de contrôle (2026-09-03) — version patchée 0.14.1, même requête exacte :**
+```
+curl -i http://127.0.0.1:6287/sse
+```
+**Résultat :** `HTTP/1.1 401 Unauthorized`, rejet **avant** tout traitement applicatif :
+```json
+{"error":"Unauthorized","message":"Authentication required. Use the session token shown in the console when starting the server."}
+```
+
+**Conclusion expérimentale :** contraste confirmé entre les deux versions sur un test
+identique. La version 0.13.0 traite la requête sans vérification préalable d'autorisation
+(échec tardif, `500`) ; la version 0.14.1 la rejette immédiatement (`401`), conformément au
+correctif documenté dans GHSA-7f8r-222p-6f5g. Preuve reproductible de la classe
+d'attaque "absence d'authentification" (tableau 3.2), première cible du projet validée.
+
+## Bilan — Session du 2026-09-03 (Semaine 1, Jour 2)
+
+**Objectif du jour :** comprendre l'architecture en 5 couches (chapitre 3) + choisir et
+commencer à construire la première cible vulnérable. **Atteint et dépassé ✅**
+(preuve expérimentale complète avec groupe témoin, alors que seule la construction
+était prévue).
+
+**Savoirs (concepts compris) :**
+- Architecture en 5 couches : découverte, empreinte protocolaire, détection, inventaire,
+  restitution — et le rôle précis de chacune
+- Nuance découverte réseau : empreinte comportementale nécessaire plutôt que simple
+  scan de ports (MCP n'a pas de convention de port stricte)
+- Schéma exact du graphe Neo4j : nœuds `Host, MCPServer, Tool, Agent`, arêtes
+  `EXPOSES, INVOKES, RUNS_ON`
+- Correction conceptuelle importante : le pattern "confused deputy" (détournement de
+  l'autorité de confiance d'un intermédiaire), à ne pas confondre avec une simple réponse
+  à une requête non demandée
+- CVE-2025-49596 en détail : absence d'authentification entre l'UI et le proxy de MCP
+  Inspector (<0.14.1), correctif via `authMiddleware`/`originValidationMiddleware`
+- Principe de groupe témoin en méthodologie expérimentale (comparer vulnérable vs
+  patché sur un test identique, une seule variable qui change)
+
+**Savoir-faire (actions techniques réalisées) :**
+- Construction d'un Dockerfile reproduisant une CVE réelle avec version épinglée
+- Lecture et interprétation de logs applicatifs pour diagnostiquer une erreur HTTP 500
+- Distinction entre rejet d'autorisation (401, avant traitement) et échec applicatif
+  (500, après traitement) comme signal de sécurité
+- Exécution de deux conteneurs en parallèle sur le même réseau isolé, ports distincts
+- Documentation d'une preuve expérimentale reproductible avec requêtes exactes et logs
+
 ## Bilan — Session du 2026-09-01 (Semaine 1, Jour 1)
 
 **Objectif du jour :** connecter le dépôt à GitHub + comprendre le chapitre 2 (état de l'art). **Atteint ✅**
