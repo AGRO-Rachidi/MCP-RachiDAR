@@ -9,6 +9,8 @@
 | 2026-09-01 | Environnement de test | Metasploitable2 mentionné dans l'inventaire initial de la VM | Metasploitable2 désinstallé | Hors périmètre : cible des attaques réseau génériques, pas des serveurs MCP |
 | 2026-09-01 | Exécution du labo | Tableau 4.1 suppose une machine 16-32 Go RAM permettant l'exécution simultanée de tous les rôles | **Modèle séquentiel en deux phases** (voir ci-dessous) sur machine 7.2 Go RAM réelle | Contrainte matérielle réelle ; s'appuie sur le protocole de reproductibilité déjà prévu section 5.4 (capture PCAP + rejeu) |
 
+| 2026-09-03 | Tableau 3.2, classe "confused deputy" | CVE-2026-13341 citée comme référence | Remplacée par **CVE-2026-49257** (mcp-pinot) | CVE-2026-13341 concerne en réalité une injection de prompt indirecte (Kong Konnect), pas un cas de confused deputy — erreur de citation trouvée et corrigée avant construction de la cible |
+
 ## Modèle d'exécution séquentiel (semaine 1-2)
 
 Contrainte matérielle réelle : hôte Ubuntu 7.2 Go RAM / 4 cœurs, VM Kali fixe à 2.3 Go.
@@ -91,6 +93,32 @@ commencer à construire la première cible vulnérable. **Atteint et dépassé �
   (500, après traitement) comme signal de sécurité
 - Exécution de deux conteneurs en parallèle sur le même réseau isolé, ports distincts
 - Documentation d'une preuve expérimentale reproductible avec requêtes exactes et logs
+
+## Preuve expérimentale — CVE-2025-66414 (2026-09-07)
+
+**Cible :** serveur MCP maison (`server.js`), SDK `@modelcontextprotocol/sdk@1.23.0`
+(dernière version avant le correctif 1.24.0), conteneur `sentinel-target-dnsrebind-vuln`
+
+**Test 1 — requête `initialize` légitime (sans en-tête Host falsifié) :**
+Réponse `200 OK`, session créée normalement, capacités du serveur renvoyées.
+
+**Test 2 — même requête exacte, avec `Host: attacker.evil.com` (simulation rebinding
+DNS) :** Réponse **strictement identique** — `200 OK`, mêmes capacités, même
+`serverInfo`. Le serveur n'a appliqué aucune vérification de l'en-tête `Host`.
+
+**Interprétation :** conforme au comportement documenté par GHSA-w48q-cv73-mx4w —
+`StreamableHTTPServerTransport` n'active `enableDnsRebindingProtection` que si le
+développeur le configure explicitement, ce qui n'était pas le cas par défaut avant 1.24.0.
+Preuve reproductible de la classe d'attaque "rebinding DNS" (tableau 3.2).
+
+**Diagnostic technique intermédiaire (leçon méthodologique) :** confusion initiale entre
+un rejet du serveur et une erreur de lecture du client — le serveur répond en flux SSE
+(`Content-Type: text/event-stream`), pas en JSON brut ; `python3 -m json.tool` ne peut
+pas parser ce format directement, d'où une fausse alerte "Expecting value" au premier
+essai. Toujours vérifier `Content-Type` avant de choisir l'outil de lecture.
+
+**À faire (renforcer la preuve)** : test de contrôle avec le SDK ≥1.24.0 et
+`enableDnsRebindingProtection` activé, pour observer le rejet attendu (`403`).
 
 ## Bilan — Session du 2026-09-01 (Semaine 1, Jour 1)
 

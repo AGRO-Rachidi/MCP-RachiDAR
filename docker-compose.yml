@@ -58,13 +58,27 @@ services:
       - sentinel-lab
 
   # ---------------------------------------------------------------
+  # Cible vulnérable n°2 : CVE-2025-66414 (rebinding DNS)
+  # Classe d'attaque : rebinding DNS (tableau 3.2)
+  # ---------------------------------------------------------------
+  target-dnsrebind-vuln:
+    build: ./targets/mcp-dnsrebind-vuln
+    container_name: sentinel-target-dnsrebind-vuln
+    ports:
+      - "127.0.0.1:6300:6300"
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      - sentinel-lab
+
+  # ---------------------------------------------------------------
   # Emplacements réservés pour les prochaines étapes :
   #
   #   analyzer   : script Python d'empreinte protocolaire JSON-RPC/SSE
   #                (section 3.3 du mémoire) — ajouté semaine suivante
   #
-  #   targets    : 1-2 autres serveurs MCP vulnérables restants à
-  #                sélectionner (rebinding DNS, confused deputy)
+  #   targets    : 1 autre serveur MCP vulnérable restant à sélectionner
+  #                (confused deputy — mcp-pinot, CVE-2026-49257)
   #
   #   wazuh      : stack manager + indexer + dashboard — NE PAS ajouter
   #                avant d'avoir validé le budget RAM ; l'indexer seul
