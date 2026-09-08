@@ -72,13 +72,51 @@ services:
       - sentinel-lab
 
   # ---------------------------------------------------------------
+  # Cible vulnérable n°3 : CVE-2026-49257 (confused deputy)
+  # mcp-pinot-server <= 3.0.1 : serveur HTTP sans auth sur 0.0.0.0:8080
+  # Classe d attaque : confused deputy (tableau 3.2)
+  # Les deux URLs pointent vers fake-pinot:9000 (piège à empreintes)
+  # ---------------------------------------------------------------
+  target-pinot-vuln:
+    build: ./targets/mcp-pinot-vuln
+    container_name: sentinel-target-pinot-vuln
+    environment:
+      PINOT_CONTROLLER_URL: http://fake-pinot:9000
+      PINOT_BROKER_URL: http://fake-pinot:9000
+      OAUTH_ENABLED: "false"
+      MCP_HOST: "0.0.0.0"
+      MCP_PORT: "8080"
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - fake-pinot
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      - sentinel-lab
+
+  # ---------------------------------------------------------------
+  # Faux serveur Pinot — outil de preuve du confused deputy
+  # Intercepte et journalise toutes les requêtes que mcp-pinot lui
+  # envoie en son propre nom quand un attaquant non authentifié
+  # lui ordonne d agir. Non exposé sur l hôte (pas de ports).
+  # ---------------------------------------------------------------
+  fake-pinot:
+    build: ./targets/fake-pinot
+    container_name: sentinel-fake-pinot
+    mem_limit: 128m
+    cpus: 0.25
+    networks:
+      - sentinel-lab
+
+  # ---------------------------------------------------------------
   # Emplacements réservés pour les prochaines étapes :
   #
   #   analyzer   : script Python d'empreinte protocolaire JSON-RPC/SSE
   #                (section 3.3 du mémoire) — ajouté semaine suivante
   #
-  #   targets    : 1 autre serveur MCP vulnérable restant à sélectionner
-  #                (confused deputy — mcp-pinot, CVE-2026-49257)
+  #   targets    : 1-2 autres serveurs MCP vulnérables restants à
+  #                sélectionner (rebinding DNS, confused deputy)
   #
   #   wazuh      : stack manager + indexer + dashboard — NE PAS ajouter
   #                avant d'avoir validé le budget RAM ; l'indexer seul
