@@ -1,0 +1,5 @@
+source:mcp\-sentinel AND type:AUTH_ABSENTE AND severite:CRITIQUE
+
+source:mcp\-sentinel AND type:INVENTAIRE_OUTILS_EXPOSE AND severite:CRITIQUE
+
+source:mcp\-sentinel AND type:REBINDING_DNS AND severite:HAUTE
