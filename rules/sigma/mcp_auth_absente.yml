@@ -1,0 +1,37 @@
+title: Serveur MCP sans authentification (CVE-2025-49596)
+id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+status: experimental
+description: >
+    Détecte une requête MCP acceptée sans en-tête d'autorisation.
+    Indique un serveur MCP vulnérable à CVE-2025-49596 (MCP Inspector < 0.14.1
+    ou tout serveur MCP déployé sans middleware d'authentification).
+    Un serveur MCP correctement sécurisé doit rejeter immédiatement (HTTP 401)
+    toute requête ne portant pas de jeton Bearer ou équivalent.
+references:
+    - https://github.com/advisories/GHSA-7f8r-222p-6f5g
+    - https://nvd.nist.gov/vuln/detail/CVE-2025-49596
+author: AGRO-Rachidi (MCP-SENTINEL, ENSGMM/UNSTIM)
+date: 2026-09-18
+tags:
+    - attack.t1190
+    - cve.2025-49596
+logsource:
+    product: mcp-sentinel
+    category: mcp-alert
+detection:
+    selection:
+        source: mcp-sentinel
+        type: AUTH_ABSENTE
+        severite: CRITIQUE
+    condition: selection
+fields:
+    - timestamp
+    - serveur_ip
+    - serveur_port
+    - methode
+    - cve
+    - detail
+falsepositives:
+    - Environnement de développement local intentionnellement sans auth
+    - Tests d'intégration automatisés sur réseau isolé
+level: critical

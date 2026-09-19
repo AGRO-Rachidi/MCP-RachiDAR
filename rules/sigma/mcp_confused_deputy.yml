@@ -1,0 +1,42 @@
+title: Inventaire d'outils MCP exposé sans authentification - Confused Deputy (CVE-2026-49257)
+id: c3d4e5f6-a7b8-9012-cdef-123456789012
+status: experimental
+description: >
+    Détecte un appel à tools/list sur un serveur MCP sans vérification
+    d'authentification préalable. Ce pattern révèle un serveur vulnérable
+    au "confused deputy" (CVE-2026-49257, CVSS 10.0) : le serveur MCP,
+    disposant de ses propres accès privilégiés à une ressource backend,
+    peut être utilisé par un appelant non authentifié pour exfiltrer des
+    données ou modifier des configurations via ses identifiants de confiance.
+    Note : l'absence de technique MITRE ATT&CK/ATLAS officiellement référencée
+    pour ce vecteur MCP spécifique confirme le vide documentaire identifié
+    par la Cloud Security Alliance (mai 2026) que ce travail vise à combler.
+references:
+    - https://nvd.nist.gov/vuln/detail/CVE-2026-49257
+    - https://github.com/startreedata/mcp-pinot
+author: AGRO-Rachidi (MCP-SENTINEL, ENSGMM/UNSTIM)
+date: 2026-09-18
+tags:
+    - attack.t1213
+    - cve.2026-49257
+logsource:
+    product: mcp-sentinel
+    category: mcp-alert
+detection:
+    selection:
+        source: mcp-sentinel
+        type: INVENTAIRE_OUTILS_EXPOSE
+        severite: CRITIQUE
+    condition: selection
+fields:
+    - timestamp
+    - serveur_ip
+    - serveur_port
+    - methode
+    - cve
+    - detail
+falsepositives:
+    - Agent IA authentifié dont le jeton transite dans un tunnel chiffré
+      non capturé par la sonde réseau
+    - Tests de validation interne par l'équipe DevOps sur réseau isolé
+level: critical

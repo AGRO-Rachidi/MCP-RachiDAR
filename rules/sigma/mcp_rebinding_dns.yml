@@ -1,0 +1,40 @@
+title: Attaque de rebinding DNS sur serveur MCP (CVE-2025-66414)
+id: b2c3d4e5-f6a7-8901-bcde-f12345678901
+status: experimental
+description: >
+    Détecte une incohérence entre l'en-tête Host d'une requête MCP et
+    l'adresse IP réelle du serveur contacté. Ce pattern est caractéristique
+    d'une attaque de rebinding DNS ciblant le SDK MCP TypeScript < 1.24.0
+    (CVE-2025-66414). Un attaquant exploite la politique Same-Origin du
+    navigateur pour contacter un serveur MCP local via un domaine externe
+    dont le DNS a été réassigné vers 127.0.0.1.
+references:
+    - https://github.com/advisories/GHSA-w48q-cv73-mx4w
+    - https://nvd.nist.gov/vuln/detail/CVE-2025-66414
+author: AGRO-Rachidi (MCP-SENTINEL, ENSGMM/UNSTIM)
+date: 2026-09-18
+tags:
+    - attack.t1557
+    - cve.2025-66414
+logsource:
+    product: mcp-sentinel
+    category: mcp-alert
+detection:
+    selection:
+        source: mcp-sentinel
+        type: REBINDING_DNS
+        severite: HAUTE
+    condition: selection
+fields:
+    - timestamp
+    - serveur_ip
+    - serveur_port
+    - methode
+    - host_declare
+    - ip_reelle
+    - cve
+    - detail
+falsepositives:
+    - Proxy inversé avec en-tête Host personnalisé documenté dans l'inventaire
+    - Environnements multi-domaines légitimes avec redirection explicite
+level: high
