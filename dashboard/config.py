@@ -1,0 +1,82 @@
+"""
+MCP-SENTINEL — Configuration centralisée
+
+Toutes les valeurs configurables sont ici, lues depuis les variables
+d'environnement avec des valeurs par défaut pour le développement.
+
+Pourquoi ce fichier existe :
+  Mettre les credentials directement dans le code source (hardcoding)
+  est une mauvaise pratique universelle. Si le dépôt est un jour rendu
+  public, les mots de passe seraient exposés. Ce fichier lit les valeurs
+  depuis l'environnement système, qui n'est jamais versionné dans Git.
+
+Usage depuis app.py :
+  from config import NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD, ...
+"""
+
+import os
+from pathlib import Path
+
+# ---- Racine du projet (un niveau au-dessus de dashboard/) ----
+RACINE_PROJET = Path(__file__).parent.parent
+
+# ---- Métadonnées de l'outil ----
+VERSION     = "1.0.0-alpha"
+NOM         = "MCP-SENTINEL"
+DESCRIPTION = (
+    "Système de détection et gouvernance réseau des serveurs MCP "
+    "non autorisés pour analystes SOC à ressources limitées"
+)
+AUTEUR      = "Rachidi Tchêgoun AGRO"
+INSTITUTION = "ENSGMM / UNSTIM — Bénin"
+DEPOT_GITHUB = "https://github.com/AGRO-Rachidi/MCP-Sentinel"
+DATE_BUILD  = "Octobre 2026"
+
+# ---- Neo4j ----
+NEO4J_URI      = os.getenv("NEO4J_URI",      "bolt://localhost:7687")
+NEO4J_USER     = os.getenv("NEO4J_USER",     "neo4j")
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "change-me-in-env-file")
+
+# ---- Flask ----
+FLASK_HOST  = os.getenv("FLASK_HOST",  "127.0.0.1")
+FLASK_PORT  = int(os.getenv("FLASK_PORT",  "5000"))
+FLASK_DEBUG = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+
+# ---- Fichiers de log ----
+LOG_ALERTES = RACINE_PROJET / os.getenv(
+    "LOG_ALERTES_PATH", "logs/mcp-sentinel.log")
+LOG_GRAPHE  = RACINE_PROJET / os.getenv(
+    "LOG_GRAPHE_PATH",  "logs/mcp-graph.log")
+
+# ---- CVE couvertes et leurs références officielles ----
+CVE_REFERENCES = {
+    "CVE-2025-49596": {
+        "titre":      "Absence d'authentification — MCP Inspector < 0.14.1",
+        "classe":     "Absence d'authentification",
+        "cvss":       9.4,
+        "nvd_url":    "https://nvd.nist.gov/vuln/detail/CVE-2025-49596",
+        "sigma_rule": "mcp_auth_absente.yml"
+    },
+    "CVE-2025-66414": {
+        "titre":      "Rebinding DNS — SDK MCP TypeScript < 1.24.0",
+        "classe":     "Rebinding DNS",
+        "cvss":       8.1,
+        "nvd_url":    "https://nvd.nist.gov/vuln/detail/CVE-2025-66414",
+        "sigma_rule": "mcp_rebinding_dns.yml"
+    },
+    "CVE-2026-49257": {
+        "titre":      "Confused Deputy — mcp-pinot ≤ 3.0.1",
+        "classe":     "Confused Deputy",
+        "cvss":       10.0,
+        "nvd_url":    "https://nvd.nist.gov/vuln/detail/CVE-2026-49257",
+        "sigma_rule": "mcp_confused_deputy.yml"
+    }
+}
+
+# ---- Mapping conteneurs Docker (ip, port) → nom du conteneur ----
+# Permet à l'action SOAR "Isoler" de savoir quel conteneur arrêter.
+MAPPING_CONTENEURS = {
+    ("127.0.0.1", 6300): "sentinel-target-dnsrebind-vuln",
+    ("127.0.0.1", 6277): "sentinel-target-inspector-vuln",
+    ("127.0.0.1", 8080): "sentinel-target-pinot-vuln",
+}

@@ -1,0 +1,18 @@
+# MCP-SENTINEL — Dépendances Python
+# Installation : pip3 install -r requirements.txt --break-system-packages
+#
+# Versions testées et validées sur Ubuntu 24.04, Python 3.12
+
+# ---- Analyse réseau (couche 2) ----
+scapy==2.7.0                  # Lecture des fichiers PCAP, parsing TCP/IP/HTTP
+
+# ---- Base de données graphe (couche 4) ----
+neo4j==6.3.1                  # Driver Python pour Neo4j via protocole Bolt
+
+# ---- Dashboard et backend SOAR (couche 5) ----
+flask==3.1.0                  # Serveur web léger pour le dashboard
+docker==7.2.0                 # API Python Docker pour les actions de remédiation
+
+# ---- Règles de détection Sigma (couche 3) ----
+sigma-cli>=1.0.0              # Validation et conversion des règles Sigma
+pysigma-backend-opensearch>=2.0.3  # Backend OpenSearch/Wazuh pour sigma-cli

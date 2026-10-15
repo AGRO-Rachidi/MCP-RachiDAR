@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MCP-SENTINEL — Dashboard SOC</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.css">
+  <style>
+    :root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;--text:#c9d1d9;--text-dim:#8b949e;--accent:#58a6ff;--critique:#f85149;--haute:#e3b341;--moyenne:#3fb950;--cyan:#00bcd4;--violet:#7c4dff;--rose:#e91e8c;--olive:#c6c642}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+    .logo-bloc{display:flex;align-items:center;gap:12px}
+    .logo{font-size:1.15rem;font-weight:700;color:var(--cyan);letter-spacing:1px}
+    .version-badge{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:2px 10px;font-size:.73rem;color:var(--text-dim)}
+    .stats-bar{display:flex;gap:14px;align-items:center}
+    .stat-chip{background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:.8rem;display:flex;align-items:center;gap:5px}
+    .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+    .dot-red{background:var(--critique)}.dot-orange{background:var(--haute)}.dot-cyan{background:var(--cyan)}
+    .neo4j-badge{font-size:.76rem;padding:3px 10px;border-radius:12px;border:1px solid}
+    .neo4j-ok{color:var(--moyenne);border-color:var(--moyenne)}.neo4j-err{color:var(--critique);border-color:var(--critique)}
+    nav{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;display:flex;gap:2px;overflow-x:auto}
+    .tab{padding:11px 18px;cursor:pointer;font-size:.86rem;color:var(--text-dim);border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;user-select:none}
+    .tab:hover{color:var(--text)}.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+    main{padding:22px;max-width:1400px;margin:0 auto}
+    .section{display:none}.section.active{display:block}
+    h2{font-size:.88rem;color:var(--text-dim);font-weight:600;margin-bottom:14px;text-transform:uppercase;letter-spacing:.5px}
+    .refresh-bar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+    .refresh-btn{padding:3px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text-dim);cursor:pointer;font-size:.78rem}
+    .refresh-btn:hover{border-color:var(--accent);color:var(--accent)}
+    .export-btn{padding:3px 12px;background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.4);border-radius:6px;color:var(--moyenne);cursor:pointer;font-size:.78rem;text-decoration:none;display:inline-block}
+    .badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:.73rem;font-weight:600;margin:0 2px}
+    .b-rouge{background:rgba(248,81,73,.15);color:var(--critique);border:1px solid rgba(248,81,73,.4)}
+    .b-orange{background:rgba(227,179,65,.15);color:var(--haute);border:1px solid rgba(227,179,65,.4)}
+    .b-vert{background:rgba(63,185,80,.15);color:var(--moyenne);border:1px solid rgba(63,185,80,.4)}
+    .b-grey{background:var(--bg3);color:var(--text-dim);border:1px solid var(--border)}
+    .b-violet{background:rgba(124,77,255,.15);color:var(--violet);border:1px solid rgba(124,77,255,.4)}
+    .card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:12px}
+    table{width:100%;border-collapse:collapse;font-size:.85rem}
+    thead th{background:var(--bg3);color:var(--text-dim);padding:9px 13px;text-align:left;font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap}
+    tbody tr{border-bottom:1px solid var(--border)}
+    tbody tr:hover{background:rgba(88,166,255,.04)}
+    tbody td{padding:9px 13px;vertical-align:middle}
+    .server-id{font-family:monospace;font-weight:700;color:var(--cyan);font-size:.95rem}
+    .dot-status{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px}
+    .filtre-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+    .filtre-btn{padding:4px 14px;border-radius:20px;border:1px solid var(--border);background:var(--bg3);color:var(--text-dim);cursor:pointer;font-size:.8rem;transition:all .15s}
+    .filtre-btn.active,.filtre-btn:hover{border-color:var(--accent);color:var(--accent)}
+    .alerte-header{display:grid;grid-template-columns:85px 1fr 165px 95px;gap:10px;padding:7px 13px;border-bottom:1px solid var(--border);font-size:.76rem;color:var(--text-dim);font-weight:600;text-transform:uppercase}
+    .alerte-row{display:grid;grid-template-columns:85px 1fr 165px 95px;gap:10px;padding:9px 13px;border-bottom:1px solid var(--border);align-items:center;font-size:.83rem}
+    .alerte-row:hover{background:rgba(88,166,255,.04)}
+    .ts{color:var(--text-dim);font-size:.75rem;font-family:monospace}
+    #graphe-container{background:var(--bg2);border:1px solid var(--border);border-radius:8px;height:500px}
+    #graphe{width:100%;height:100%}
+    .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:.8rem;color:var(--text-dim)}
+    .legend-item{display:flex;align-items:center;gap:5px}
+    .legend-dot{width:11px;height:11px;border-radius:50%}
+    .soar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+    .soar-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:15px}
+    .soar-card.isole{border-color:rgba(248,81,73,.4);opacity:.6}
+    .soar-title{font-family:monospace;font-size:.95rem;font-weight:700;color:var(--cyan);margin-bottom:3px}
+    .soar-meta{font-size:.78rem;color:var(--text-dim);margin-bottom:12px;line-height:1.6}
+    .soar-actions{display:flex;gap:7px;flex-wrap:wrap}
+    .btn{padding:5px 14px;border-radius:6px;border:none;cursor:pointer;font-size:.8rem;font-weight:600;transition:opacity .15s}
+    .btn:hover{opacity:.85}.btn:disabled{opacity:.35;cursor:not-allowed}
+    .btn-auto{background:rgba(63,185,80,.2);color:var(--moyenne);border:1px solid rgba(63,185,80,.5)}
+    .btn-danger{background:rgba(248,81,73,.2);color:var(--critique);border:1px solid rgba(248,81,73,.5)}
+    .btn-info{background:rgba(0,188,212,.2);color:var(--cyan);border:1px solid rgba(0,188,212,.5)}
+    .soar-result{margin-top:8px;padding:7px 11px;border-radius:6px;font-size:.8rem;display:none}
+    .soar-result.ok{background:rgba(63,185,80,.1);color:var(--moyenne);border:1px solid rgba(63,185,80,.3)}
+    .soar-result.err{background:rgba(248,81,73,.1);color:var(--critique);border:1px solid rgba(248,81,73,.3)}
+    .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media(max-width:700px){.about-grid{grid-template-columns:1fr}}
+    .about-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:18px}
+    .about-card h3{font-size:.88rem;color:var(--accent);font-weight:600;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
+    .about-card p,.about-card li{font-size:.85rem;color:var(--text-dim);line-height:1.65;margin-bottom:5px}
+    .about-card ul,.about-card ol{padding-left:16px}
+    .cve-table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:6px}
+    .cve-table th{background:var(--bg3);padding:7px 10px;text-align:left;font-size:.76rem;color:var(--text-dim);font-weight:600;border-bottom:1px solid var(--border)}
+    .cve-table td{padding:7px 10px;border-bottom:1px solid var(--border)}
+    .cvss-10{color:var(--critique);font-weight:700}.cvss-9{color:#ff7043;font-weight:700}.cvss-8{color:var(--haute);font-weight:700}
+    .health-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+    .health-item{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:10px;display:flex;align-items:center;gap:8px;font-size:.82rem}
+    .health-ok{border-left:3px solid var(--moyenne)}.health-err{border-left:3px solid var(--critique)}
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:999;align-items:center;justify-content:center}
+    .modal-overlay.visible{display:flex}
+    .modal{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:26px;max-width:450px;width:90%}
+    .modal h3{font-size:.95rem;margin-bottom:8px}.modal p{color:var(--text-dim);font-size:.85rem;margin-bottom:18px;line-height:1.55}
+    .modal-actions{display:flex;gap:9px;justify-content:flex-end}
+    .btn-cancel{background:var(--bg3);color:var(--text-dim);border:1px solid var(--border)}
+    .spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:5px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .empty{text-align:center;color:var(--text-dim);padding:44px;font-size:.88rem}
+    a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+    code{background:var(--bg3);padding:1px 5px;border-radius:3px;font-size:.8rem;color:var(--cyan)}
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo-bloc">
+    <span class="logo">&#128737; MCP-SENTINEL</span>
+    <span class="version-badge" id="version-badge">v&#8230;</span>
+  </div>
+  <div class="stats-bar">
+    <div class="stat-chip"><span class="dot dot-red"></span><span id="s-critique">&#8212;</span>&nbsp;critique(s)</div>
+    <div class="stat-chip"><span class="dot dot-orange"></span><span id="s-haute">&#8212;</span>&nbsp;haute(s)</div>
+    <div class="stat-chip"><span class="dot dot-cyan"></span><span id="s-serveurs">&#8212;</span>&nbsp;serveur(s)</div>
+    <span id="neo4j-badge" class="neo4j-badge neo4j-err">Neo4j &#8230;</span>
+  </div>
+</header>
+<nav>
+  <div class="tab active" data-s="inventaire">&#128203; Inventaire</div>
+  <div class="tab" data-s="alertes">&#128276; Alertes</div>
+  <div class="tab" data-s="graphe">&#128376; Graphe</div>
+  <div class="tab" data-s="soar">&#9889; Actions SOAR</div>
+  <div class="tab" data-s="apropos">&#8505;&#65039; &#192; propos</div>
+</nav>
+<main>
+  <div class="section active" id="section-inventaire">
+    <div class="refresh-bar"><h2>Inventaire des serveurs MCP</h2><button class="refresh-btn" onclick="chargerInventaire()">&#8635; Actualiser</button></div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table><thead><tr><th>Serveur MCP</th><th>H&#244;te</th><th>Auth</th><th>Inventori&#233;</th><th>CVE d&#233;tect&#233;es</th><th>Agents</th><th>Outils</th><th>Alertes</th><th>Statut</th></tr></thead>
+      <tbody id="inv-body"><tr><td colspan="9" class="empty"><span class="spinner"></span> Chargement&#8230;</td></tr></tbody></table>
+    </div>
+  </div>
+  <div class="section" id="section-alertes">
+    <div class="refresh-bar">
+      <h2>Alertes de s&#233;curit&#233;</h2>
+      <button class="refresh-btn" onclick="chargerAlertes()">&#8635; Actualiser</button>
+      <a class="export-btn" href="/api/export/alertes.csv" download>&#8595; Exporter CSV</a>
+    </div>
+    <div class="filtre-bar">
+      <button class="filtre-btn active" onclick="filtrer(this,'')">Toutes</button>
+      <button class="filtre-btn" onclick="filtrer(this,'CRITIQUE')">&#128308; Critique</button>
+      <button class="filtre-btn" onclick="filtrer(this,'HAUTE')">&#128992; Haute</button>
+      <button class="filtre-btn" onclick="filtrer(this,'MOYENNE')">&#128993; Moyenne</button>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="alerte-header"><div>Heure</div><div>D&#233;tail</div><div>CVE (lien NVD)</div><div>S&#233;v&#233;rit&#233;</div></div>
+      <div id="alertes-body"><div class="empty"><span class="spinner"></span> Chargement&#8230;</div></div>
+    </div>
+  </div>
+  <div class="section" id="section-graphe">
+    <div class="refresh-bar"><h2>Graphe de relations</h2><button class="refresh-btn" onclick="chargerGraphe()">&#8635; Actualiser</button></div>
+    <div id="graphe-container"><div id="graphe"></div></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#e91e8c"></div>H&#244;te</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#00bcd4"></div>MCPServer (s&#233;curis&#233;)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f85149"></div>MCPServer (vuln&#233;rable)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#7c4dff"></div>Outil</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#c6c642"></div>Agent IA</div>
+    </div>
+  </div>
+  <div class="section" id="section-soar">
+    <div class="refresh-bar"><h2>Playbook de rem&#233;diation &#8212; Actions SOAR</h2><button class="refresh-btn" onclick="chargerSOAR()">&#8635; Actualiser</button></div>
+    <div class="card" style="background:rgba(227,179,65,.06);border-color:rgba(227,179,65,.3);margin-bottom:18px">
+      <p style="font-size:.83rem;line-height:1.7"><strong style="color:var(--haute)">Guide des actions :</strong><br>
+      <span style="color:var(--text-dim)">
+        &#128994; <strong>Surveiller</strong> : imm&#233;diat, sans confirmation. Marque le serveur en surveillance renforc&#233;e dans Neo4j, aucun impact r&#233;seau.<br>
+        &#128308; <strong>Isoler</strong> : confirmation requise. Arr&#234;t du conteneur Docker (&#233;quivalent prod : r&#232;gle pare-feu ou API contr&#244;leur r&#233;seau).<br>
+        &#128309; <strong>Inventorier</strong> : confirmation requise. Enregistrement officiel dans l'annuaire SOC, suppression de la marque shadow.
+      </span></p>
+    </div>
+    <div class="soar-grid" id="soar-grid"><div class="empty"><span class="spinner"></span> Chargement&#8230;</div></div>
+  </div>
+  <div class="section" id="section-apropos">
+    <div class="refresh-bar"><h2>&#192; propos de MCP-SENTINEL</h2><button class="refresh-btn" onclick="chargerHealth()">&#8635; V&#233;rifier la sant&#233;</button></div>
+    <div class="about-grid">
+      <div class="about-card">
+        <h3>Pr&#233;sentation</h3>
+        <p id="about-desc">Chargement&#8230;</p><br>
+        <p><strong style="color:var(--text)">Auteur :</strong> <span id="about-auteur">&#8212;</span></p>
+        <p><strong style="color:var(--text)">Institution :</strong> <span id="about-institution">&#8212;</span></p>
+        <p><strong style="color:var(--text)">Version :</strong> <span id="about-version">&#8212;</span></p>
+        <p><strong style="color:var(--text)">Build :</strong> <span id="about-date">&#8212;</span></p>
+        <p style="margin-top:8px"><a id="about-depot" href="#" target="_blank">&#8594; D&#233;p&#244;t GitHub</a></p>
+      </div>
+      <div class="about-card">
+        <h3>Sant&#233; du syst&#232;me</h3>
+        <div class="health-grid" id="health-grid"><div class="health-item"><span class="spinner"></span> V&#233;rification&#8230;</div></div>
+      </div>
+      <div class="about-card" style="grid-column:1/-1">
+        <h3>CVE couvertes</h3>
+        <table class="cve-table">
+          <thead><tr><th>Identifiant</th><th>Classe d'attaque</th><th>Description</th><th>CVSS</th><th>R&#233;f&#233;rence</th></tr></thead>
+          <tbody id="cve-tbody"><tr><td colspan="5" class="empty"><span class="spinner"></span></td></tr></tbody>
+        </table>
+      </div>
+      <div class="about-card">
+        <h3>Architecture en 5 couches</h3>
+        <ul>
+          <li><strong>Couche 1 :</strong> D&#233;couverte r&#233;seau (tcpdump)</li>
+          <li><strong>Couche 2 :</strong> Empreinte protocolaire JSON-RPC/MCP (scapy/Python)</li>
+          <li><strong>Couche 3 :</strong> D&#233;tection via r&#232;gles Sigma &#8594; Wazuh/OpenSearch</li>
+          <li><strong>Couche 4 :</strong> Inventaire graphe Neo4j (Host / MCPServer / Tool / Agent)</li>
+          <li><strong>Couche 5 :</strong> Dashboard SOAR Flask + vis.js (ce dashboard)</li>
+        </ul>
+      </div>
+      <div class="about-card">
+        <h3>Utilisation rapide</h3>
+        <ol style="line-height:2.1">
+          <li>Lancer une cible : <code>docker compose up -d target-dnsrebind-vuln</code></li>
+          <li>Capturer : <code>sudo tcpdump -i lo -w cap.pcap tcp port 6300</code></li>
+          <li>Analyser : <code>python3 analyzer/mcp_fingerprint_v3.py cap.pcap -l logs/mcp-sentinel.log -g logs/mcp-graph.log</code></li>
+          <li>Peupler Neo4j : <code>python3 analyzer/neo4j_peupler_v2.py</code></li>
+          <li>Actualiser : cliquer &#8635; dans chaque onglet</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</main>
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="m-titre">Confirmer</h3><p id="m-texte"></p>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="fermerModal()">Annuler</button>
+      <button class="btn" id="m-btn" onclick="executerConfirmee()">Confirmer</button>
+    </div>
+  </div>
+</div>
+<script>
+let filtreActif="",pendingAction=null,networkVis=null;
+let alertesOk=false,grapheOk=false,soarOk=false,aproposOk=false;
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");
+  const s=t.dataset.s;
+  document.getElementById("section-"+s).classList.add("active");
+  if(s==="alertes"&&!alertesOk)chargerAlertes();
+  if(s==="graphe"&&!grapheOk)chargerGraphe();
+  if(s==="soar"&&!soarOk)chargerSOAR();
+  if(s==="apropos"&&!aproposOk)chargerAPropos();
+}));
+async function chargerStats(){
+  try{
+    const d=await(await fetch("/api/stats")).json();
+    document.getElementById("s-critique").textContent=d.alertes_critiques??"&#8212;";
+    document.getElementById("s-haute").textContent=d.alertes_hautes??"&#8212;";
+    document.getElementById("s-serveurs").textContent=d.serveurs??"&#8212;";
+    const el=document.getElementById("neo4j-badge");
+    el.textContent=d.neo4j_ok?"Neo4j \u2713":"Neo4j \u2717";
+    el.className="neo4j-badge "+(d.neo4j_ok?"neo4j-ok":"neo4j-err");
+  }catch(e){}
+}
+async function chargerVersion(){
+  try{const d=await(await fetch("/api/version")).json();document.getElementById("version-badge").textContent="v"+d.version;}catch(e){}
+}
+async function chargerInventaire(){
+  const tb=document.getElementById("inv-body");
+  tb.innerHTML='<tr><td colspan="9" class="empty"><span class="spinner"></span> Chargement&#8230;</td></tr>';
+  try{
+    const d=await(await fetch("/api/inventaire")).json();
+    if(d.erreur){tb.innerHTML='<tr><td colspan="9" class="empty">&#9888;&#65039; '+d.erreur+'</td></tr>';return;}
+    if(!d.serveurs.length){tb.innerHTML='<tr><td colspan="9" class="empty">Aucun serveur d&#233;tect&#233;.</td></tr>';return;}
+    const sc={actif:"var(--moyenne)",surveille:"var(--haute)",isole:"var(--critique)"};
+    tb.innerHTML=d.serveurs.map(s=>{
+      const authB=s.authentifie?'<span class="badge b-vert">&#10003; Oui</span>':'<span class="badge b-rouge">&#10007; Non</span>';
+      const invB=s.inventorie?'<span class="badge b-vert">&#10003; Oui</span>':'<span class="badge b-orange">Shadow</span>';
+      const cveBadges=(s.cves||[]).map(c=>'<a href="https://nvd.nist.gov/vuln/detail/'+c+'" target="_blank" style="text-decoration:none"><span class="badge b-rouge">'+c.replace("CVE-","")+'</span></a>').join(" ")||"&#8212;";
+      const outils=(s.outils||[]).map(o=>'<span class="badge b-violet">'+o+'</span>').join(" ")||"&#8212;";
+      const agents=(s.agents||[]).join(", ")||"&#8212;";
+      const c=sc[s.statut]||"var(--text-dim)";
+      return'<tr><td><span class="server-id">'+s.ip+':'+s.port+'</span></td><td style="font-family:monospace;font-size:.8rem">'+s.host_ip+'</td><td>'+authB+'</td><td>'+invB+'</td><td>'+cveBadges+'</td><td style="font-size:.78rem;color:var(--text-dim)">'+agents+'</td><td>'+outils+'</td><td><span class="badge b-grey">'+s.nb_alertes+'</span></td><td><span class="dot-status" style="background:'+c+'"></span>'+s.statut+'</td></tr>';
+    }).join("");
+  }catch(e){tb.innerHTML='<tr><td colspan="9" class="empty">Erreur : '+e.message+'</td></tr>';}
+}
+async function chargerAlertes(filtre){
+  if(filtre!==undefined)filtreActif=filtre;
+  alertesOk=true;
+  const c=document.getElementById("alertes-body");
+  c.innerHTML='<div class="empty"><span class="spinner"></span> Chargement&#8230;</div>';
+  try{
+    const url=filtreActif?"/api/alertes?severite="+filtreActif:"/api/alertes";
+    const d=await(await fetch(url)).json();
+    if(!d.alertes.length){c.innerHTML='<div class="empty">Aucune alerte.\</div>';return;}
+    const col={CRITIQUE:"var(--critique)",HAUTE:"var(--haute)",MOYENNE:"var(--moyenne)"};
+    c.innerHTML=d.alertes.map(a=>{
+      const ts=(a.timestamp||"").slice(11,19);
+      const sev=a.severite||"&#8212;";
+      const cl=col[sev]||"var(--text-dim)";
+      const cveLink=a.cve?'<a href="https://nvd.nist.gov/vuln/detail/'+a.cve+'" target="_blank" style="color:'+cl+';font-family:monospace;font-size:.78rem">'+a.cve+' &#8599;</a>':"&#8212;";
+      return'<div class="alerte-row"><div class="ts">'+ts+'</div><div><strong style="color:var(--text)">'+(a.type||"?")+'</strong><span style="font-size:.76rem;color:var(--text-dim);margin-left:7px">'+(a.serveur_ip||"")+':'+(a.serveur_port||"")+(a.methode?" &middot; "+a.methode:"")+'</span><br><span style="font-size:.76rem;color:var(--text-dim)">'+(a.detail||"")+'</span></div><div>'+cveLink+'</div><div><span class="badge" style="color:'+cl+';border:1px solid '+cl+';background:rgba(0,0,0,.2)">'+sev+'</span></div></div>';
+    }).join("");
+  }catch(e){c.innerHTML='<div class="empty">Erreur : '+e.message+'</div>';}
+}
+function filtrer(btn,f){document.querySelectorAll(".filtre-btn").forEach(b=>b.classList.remove("active"));btn.classList.add("active");chargerAlertes(f);}
+async function chargerGraphe(){
+  grapheOk=true;
+  try{
+    const d=await(await fetch("/api/graphe")).json();
+    const pal={Host:{background:"#e91e8c",border:"#c2185b"},MCPServer_ok:{background:"#00bcd4",border:"#0097a7"},MCPServer_vuln:{background:"#f85149",border:"#c62828"},Tool:{background:"#7c4dff",border:"#512da8"},Agent:{background:"#c6c642",border:"#9e9d24"}};
+    const vn=new vis.DataSet(d.nodes.map(n=>({id:n.id,label:n.label,title:n.title,color:pal[n.group]||{background:"#555",border:"#333"},font:{color:"#fff",size:12},shape:n.group.startsWith("MCPServer")?"diamond":n.group==="Host"?"box":n.group==="Agent"?"ellipse":"dot",size:n.group.startsWith("MCPServer")?26:18})));
+    const ve=new vis.DataSet(d.edges.map((e,i)=>({id:i,from:e.from,to:e.to,label:e.label,arrows:{to:{enabled:true,scaleFactor:.65}},font:{size:9,color:"#8b949e",align:"middle"},color:{color:"#444c56",highlight:"#58a6ff"},smooth:{type:"continuous"}})));
+    const cont=document.getElementById("graphe");
+    if(networkVis)networkVis.destroy();
+    networkVis=new vis.Network(cont,{nodes:vn,edges:ve},{layout:{improvedLayout:true},physics:{enabled:true,stabilization:{iterations:120},forceAtlas2Based:{gravitationalConstant:-45,springLength:110}},interaction:{hover:true,tooltipDelay:80}});
+  }catch(e){document.getElementById("graphe").innerHTML='<div class="empty" style="padding-top:80px">Erreur : '+e.message+'</div>';}
+}
+async function chargerSOAR(){
+  soarOk=true;
+  const g=document.getElementById("soar-grid");
+  g.innerHTML='<div class="empty"><span class="spinner"></span> Chargement&#8230;</div>';
+  try{
+    const d=await(await fetch("/api/inventaire")).json();
+    if(!d.serveurs?.length){g.innerHTML='<div class="empty">Aucun serveur dans l\'inventaire.</div>';return;}
+    g.innerHTML=d.serveurs.map((s,i)=>{
+      const iso=s.statut==="isole";
+      return'<div class="soar-card'+(iso?" isole":"")+'" id="sc-'+i+'"><div class="soar-title">'+s.ip+':'+s.port+'</div><div class="soar-meta">Auth : <strong style="color:'+(s.authentifie?"var(--moyenne)":"var(--critique)")+'">'+(s.authentifie?"Oui":"Non")+'</strong> &nbsp;|&nbsp; Inventori&#233; : <strong>'+(s.inventorie?"Oui":"Non")+'</strong> &nbsp;|&nbsp; Statut : <strong>'+s.statut+'</strong><br>CVE : <span style="font-family:monospace;font-size:.76rem">'+((s.cves||[]).join(", ")||"&#8212;")+'</span></div><div class="soar-actions"><button class="btn btn-auto" onclick="soarSurveiller(\''+s.ip+'\','+s.port+','+i+')" '+(iso?"disabled":"")+'>&#128994; Surveiller (auto)</button><button class="btn btn-danger" onclick="demander(\'isoler\',\''+s.ip+'\','+s.port+','+i+')" '+(iso?"disabled":"")+'>&#128308; Isoler</button><button class="btn btn-info" onclick="demander(\'inventorier\',\''+s.ip+'\','+s.port+','+i+')" '+(s.inventorie?"disabled":"")+'>&#128309; Inventorier</button></div><div class="soar-result" id="sr-'+i+'"></div></div>';
+    }).join("");
+  }catch(e){g.innerHTML='<div class="empty">Erreur : '+e.message+'</div>';}
+}
+async function soarSurveiller(ip,port,idx){
+  const el=document.getElementById("sr-"+idx);
+  el.style.display="block";el.className="soar-result";el.innerHTML='<span class="spinner"></span> En cours&#8230;';
+  try{
+    const d=await(await fetch("/api/soar/surveiller",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ip,port})})).json();
+    el.className="soar-result "+(d.succes?"ok":"err");el.textContent=d.message;
+    if(d.succes){chargerStats();setTimeout(chargerSOAR,700);}
+  }catch(e){el.className="soar-result err";el.textContent="Erreur : "+e.message;}
+}
+function demander(type,ip,port,idx){
+  const msgs={isoler:{titre:"Confirmer l'isolation",texte:"Arr\u00eat du conteneur Docker pour "+ip+":"+port+". \u00c9quivalent production : r\u00e8gle pare-feu ou API r\u00e9seau."},inventorier:{titre:"Confirmer l'inventaire",texte:"Marquer "+ip+":"+port+" comme officiellement r\u00e9f\u00e9renc\u00e9 dans l'annuaire SOC. Supprime la marque shadow."}};
+  pendingAction={type,ip,port,idx};
+  document.getElementById("m-titre").textContent=msgs[type].titre;
+  document.getElementById("m-texte").textContent=msgs[type].texte;
+  const b=document.getElementById("m-btn");b.textContent=type==="isoler"?"Confirmer l'isolation":"Confirmer l'inventaire";b.className="btn "+(type==="isoler"?"btn-danger":"btn-info");
+  document.getElementById("modal").classList.add("visible");
+}
+async function executerConfirmee(){
+  if(!pendingAction)return;fermerModal();
+  const{type,ip,port,idx}=pendingAction;
+  const el=document.getElementById("sr-"+idx);el.style.display="block";el.className="soar-result";el.innerHTML='<span class="spinner"></span> En cours&#8230;';
+  try{
+    const d=await(await fetch("/api/soar/"+type,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ip,port})})).json();
+    el.className="soar-result "+(d.succes?"ok":"err");el.textContent=d.message;
+    if(d.succes){chargerStats();setTimeout(chargerSOAR,700);}
+  }catch(e){el.className="soar-result err";el.textContent="Erreur : "+e.message;}
+  pendingAction=null;
+}
+function fermerModal(){document.getElementById("modal").classList.remove("visible");}
+document.getElementById("modal").addEventListener("click",e=>{if(e.target===e.currentTarget)fermerModal();});
+async function chargerAPropos(){
+  aproposOk=true;
+  try{
+    const v=await(await fetch("/api/version")).json();
+    document.getElementById("about-desc").textContent=v.description||"&#8212;";
+    document.getElementById("about-auteur").textContent=v.auteur||"&#8212;";
+    document.getElementById("about-institution").textContent=v.institution||"&#8212;";
+    document.getElementById("about-version").textContent=v.version||"&#8212;";
+    document.getElementById("about-date").textContent=v.date_build||"&#8212;";
+    const dep=document.getElementById("about-depot");dep.href=v.depot||"#";dep.textContent="\u2192 "+(v.depot||"D\u00e9p\u00f4t GitHub");
+  }catch(e){}
+  const cvess=["CVE-2025-49596","CVE-2025-66414","CVE-2026-49257"];
+  const tbody=document.getElementById("cve-tbody");
+  const rows=await Promise.all(cvess.map(async id=>{
+    try{
+      const d=await(await fetch("/api/cve/"+id)).json();
+      const cl=d.cvss>=10?"cvss-10":d.cvss>=9?"cvss-9":"cvss-8";
+      return'<tr><td style="font-family:monospace;font-weight:700">'+d.cve_id+'</td><td><span class="badge b-rouge">'+d.classe+'</span></td><td style="font-size:.8rem;color:var(--text-dim)">'+d.titre+'</td><td class="'+cl+'">'+d.cvss+'</td><td><a href="'+d.nvd_url+'" target="_blank">NVD &#8599;</a></td></tr>';
+    }catch(e){return'<tr><td colspan="5" style="color:var(--text-dim)">'+id+'</td></tr>';}
+  }));
+  tbody.innerHTML=rows.join("");
+  chargerHealth();
+}
+async function chargerHealth(){
+  const g=document.getElementById("health-grid");
+  g.innerHTML='<div class="health-item"><span class="spinner"></span> V\u00e9rification\u2026</div>';
+  try{
+    const d=await(await fetch("/api/health")).json();
+    const items=[{label:"Neo4j",ok:d.neo4j,desc:"Base de donn\u00e9es graphe"},{label:"Logs alertes",ok:d.log_alertes,desc:"Fichier mcp-sentinel.log"},{label:"Docker",ok:d.docker,desc:"API de rem\u00e9diation SOAR"}];
+    g.innerHTML=items.map(i=>'<div class="health-item '+(i.ok?"health-ok":"health-err")+'"><span style="font-size:1.1rem">'+(i.ok?"\u2705":"\u274c")+'</span><div><div style="font-weight:600;font-size:.82rem">'+i.label+'</div><div style="font-size:.74rem;color:var(--text-dim)">'+i.desc+'</div></div></div>').join("");
+  }catch(e){g.innerHTML='<div class="health-item health-err">&#10060; Impossible de v&#233;rifier</div>';}
+}
+chargerStats();chargerVersion();chargerInventaire();
+setInterval(()=>{chargerStats();const a=document.querySelector(".tab.active")?.dataset.s;if(a==="inventaire")chargerInventaire();if(a==="alertes")chargerAlertes();if(a==="soar")chargerSOAR();},60000);
+</script>
+</body>
+</html>
