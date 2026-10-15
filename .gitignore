@@ -1,0 +1,10 @@
+# Fichiers générés par Python
+__pycache__/
+*.pyc
+
+# Secrets et configuration locale (ne jamais versionner)
+.env
+
+# Captures réseau temporaires (volumineuses, regénérables)
+*.pcap
+*.pcapng
