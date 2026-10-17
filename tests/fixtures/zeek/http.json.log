@@ -1,0 +1,5 @@
+{"ts":"2026-10-17T00:00:00Z","uid":"C1","id.orig_h":"127.0.0.1","id.orig_p":54321,"id.resp_h":"127.0.0.1","id.resp_p":6300,"method":"POST","host":"127.0.0.1:6300","uri":"/mcp","status_code":200,"user_agent":"demo-agent"}
+{"ts":"2026-10-17T00:00:01Z","uid":"C2","id.orig_h":"127.0.0.1","id.orig_p":54321,"id.resp_h":"127.0.0.1","id.resp_p":6300,"method":"POST","host":"127.0.0.1:6300","uri":"/mcp","status_code":200,"user_agent":"demo-agent"}
+{"ts":"2026-10-17T00:00:02Z","uid":"C3","id.orig_h":"127.0.0.1","id.orig_p":54321,"id.resp_h":"127.0.0.1","id.resp_p":6300,"method":"POST","host":"127.0.0.1:6300","uri":"/mcp","status_code":200,"user_agent":"demo-agent"}
+{"ts":"2026-10-17T00:00:03Z","uid":"C4","id.orig_h":"127.0.0.1","id.orig_p":54321,"id.resp_h":"127.0.0.1","id.resp_p":6300,"method":"POST","host":"attacker.evil.com","uri":"/mcp","status_code":200,"user_agent":"demo-agent"}
+{"ts":"2026-10-17T00:00:04Z","uid":"C5","id.orig_h":"127.0.0.1","id.orig_p":54321,"id.resp_h":"127.0.0.1","id.resp_p":6300,"method":"POST","host":"127.0.0.1:6300","uri":"/mcp","status_code":200,"user_agent":"demo-agent"}

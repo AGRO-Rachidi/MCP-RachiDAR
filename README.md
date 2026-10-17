@@ -54,7 +54,8 @@ mcp-sentinel-lab/
 │   ├── mcp_fingerprint.py      # Analyse PCAP (sécurité + graphe agents/outils)
 │   ├── neo4j_peupler.py        # Peuplement du graphe Neo4j (couche 4)
 │   ├── tls_metadata.py         # Métadonnées TLS (SNI + JA3), couverture HTTPS
-│   └── sentinel_live.py        # Capture + analyse en continu (tcpdump rotatif)
+│   ├── sentinel_live.py        # Capture + analyse en continu (tcpdump rotatif)
+│   └── zeek_parser.py          # Lecture de http.log Zeek (voir docs/ZEEK.md)
 │
 ├── targets/
 │   ├── mcp-inspector-vuln/     # CVE-2025-49596 : Inspector 0.13.0 (vulnérable)
