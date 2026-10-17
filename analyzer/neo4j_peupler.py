@@ -19,6 +19,7 @@ Usage :
 Auteur : AGRO-Rachidi (MCP-SENTINEL, ENSGMM/UNSTIM)
 """
 
+import os
 import json
 import sys
 from pathlib import Path
@@ -27,11 +28,13 @@ from neo4j import GraphDatabase
 
 # ---------------------------------------------------------------------------
 # Configuration de la connexion Neo4j
-# Ces valeurs correspondent à ce qu'on a défini dans docker-compose.yml
+# Lue depuis l'environnement (mêmes variables que .env et dashboard/config.py).
+# Pourquoi : ne jamais coder un mot de passe en dur dans un fichier versionné.
+# Les valeurs par défaut ne servent qu'au développement local.
 # ---------------------------------------------------------------------------
-URI      = "bolt://localhost:7687"
-USER     = "neo4j"
-PASSWORD = "change-me-in-env-file"
+URI      = os.getenv("NEO4J_URI",      "bolt://localhost:7687")
+USER     = os.getenv("NEO4J_USER",     "neo4j")
+PASSWORD = os.getenv("NEO4J_PASSWORD", "change-me-in-env-file")
 
 
 # ---------------------------------------------------------------------------
@@ -269,7 +272,7 @@ def afficher_resume(session):
 
     print("\n" + "=" * 62)
     print(f"  Interface graphique : http://localhost:7474")
-    print(f"  Identifiants        : neo4j / change-me-in-env-file")
+    print(f"  Identifiants        : voir le fichier .env (non versionné)")
     print("=" * 62 + "\n")
 
 

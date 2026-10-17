@@ -76,7 +76,13 @@ CVE_REFERENCES = {
 # ---- Mapping conteneurs Docker (ip, port) → nom du conteneur ----
 # Permet à l'action SOAR "Isoler" de savoir quel conteneur arrêter.
 MAPPING_CONTENEURS = {
+    # Cibles vulnérables
     ("127.0.0.1", 6300): "sentinel-target-dnsrebind-vuln",
+    ("127.0.0.1", 6274): "sentinel-target-inspector-vuln",
     ("127.0.0.1", 6277): "sentinel-target-inspector-vuln",
     ("127.0.0.1", 8080): "sentinel-target-pinot-vuln",
+    # Cibles témoins (corrigées) : incluses pour une couverture complète
+    ("127.0.0.1", 6301): "sentinel-target-dnsrebind-patched",
+    ("127.0.0.1", 6284): "sentinel-target-inspector-patched",
+    ("127.0.0.1", 6287): "sentinel-target-inspector-patched",
 }

@@ -18,7 +18,7 @@ RUN pip install --no-cache-dir mcp-pinot-server==3.0.1
 
 # Configuration factice — prouve l'absence d'auth sans vrai cluster Pinot
 ENV PINOT_CONTROLLER_URL=http://fake-pinot:9000
-ENV PINOT_BROKER_URL=http://fake-pinot:8000
+ENV PINOT_BROKER_URL=http://fake-pinot:9000
 # Les trois valeurs suivantes reproduisent exactement les défauts de config
 # documentés dans PYSEC-2026-410 (root cause) :
 ENV OAUTH_ENABLED=false
