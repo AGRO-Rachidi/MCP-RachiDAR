@@ -13,6 +13,10 @@ references:
 author: AGRO-Rachidi (MCP-SENTINEL, ENSGMM/UNSTIM)
 date: 2026-09-18
 tags:
+    # Correspondance ATT&CK/ATLAS detaillee (confiance par technique) et
+    # namespace interne du vecteur MCP : voir docs/MITRE_MAPPING.md.
+    # Seuls les namespaces reconnus par sigma check restent en tag ici.
+    - attack.initial-access
     - attack.t1190
     - cve.2025-49596
 logsource:

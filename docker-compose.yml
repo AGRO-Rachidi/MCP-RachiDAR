@@ -72,6 +72,22 @@ services:
       - sentinel-lab
 
   # ---------------------------------------------------------------
+  # Cible témoin (contrôle) : SDK MCP >= 1.24.0 avec protection
+  # rebinding DNS activée. Groupe de contrôle de CVE-2025-66414 :
+  # sur un test identique (Host falsifié), DOIT répondre 403 là où
+  # target-dnsrebind-vuln répond 200. Port 6301 (vuln sur 6300).
+  # ---------------------------------------------------------------
+  target-dnsrebind-patched:
+    build: ./targets/mcp-dnsrebind-patched
+    container_name: sentinel-target-dnsrebind-patched
+    ports:
+      - "127.0.0.1:6301:6301"
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      - sentinel-lab
+
+  # ---------------------------------------------------------------
   # Cible vulnérable n°3 : CVE-2026-49257 (confused deputy)
   # mcp-pinot-server <= 3.0.1 : serveur HTTP sans auth sur 0.0.0.0:8080
   # Classe d attaque : confused deputy (tableau 3.2)

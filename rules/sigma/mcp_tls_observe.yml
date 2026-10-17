@@ -1,0 +1,44 @@
+title: Endpoint MCP chiffré observé via métadonnées TLS (SNI/JA3)
+id: d4e5f6a7-b8c9-0123-def0-23456789abcd
+status: experimental
+description: >
+    Signale l'observation d'un handshake TLS dont le SNI ou le port suggère
+    un serveur MCP exposé en HTTPS. Le corps JSON-RPC étant chiffré, cette
+    règle ne statue PAS sur l'absence d'authentification : elle alimente
+    l'inventaire (couche 4) et permet de repérer un client JA3 inattendu.
+    Elle répond à la limite « les règles Sigma ne couvrent pas le trafic MCP
+    chiffré (TLS) » en apportant une couverture par métadonnées (SNI, JA3),
+    conformément à l'extension annoncée dans le README.
+references:
+    - https://github.com/salesforce/ja3
+    - https://datatracker.ietf.org/doc/html/rfc6066
+author: AGRO-Rachidi (MCP-SENTINEL)
+date: 2026-10-17
+tags:
+    # Correspondance ATT&CK/ATLAS detaillee : voir docs/MITRE_MAPPING.md.
+    - attack.reconnaissance
+    - attack.t1590
+logsource:
+    product: mcp-sentinel
+    category: mcp-alert
+detection:
+    selection:
+        source: mcp-sentinel
+        type: MCP_TLS_OBSERVE
+    filtre_interessant:
+        - mcp_probable_par_sni: true
+        - ja3_inattendu: true
+    condition: selection and filtre_interessant
+fields:
+    - timestamp
+    - client_ip
+    - serveur_ip
+    - serveur_port
+    - sni
+    - ja3_hash
+    - mcp_probable_par_sni
+    - ja3_inattendu
+falsepositives:
+    - Client légitime dont l'empreinte JA3 n'a pas encore été inventoriée
+    - Service non-MCP partageant un SNI contenant une sous-chaîne surveillée
+level: low

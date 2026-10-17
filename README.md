@@ -51,12 +51,16 @@ mcp-sentinel-lab/
 │
 ├── analyzer/
 │   ├── mcp_fingerprint.py      # Script d'analyse PCAP (version 1)
-│   └── mcp_fingerprint_v2.py   # Version 2 avec sortie JSON Lines pour Wazuh
+│   ├── mcp_fingerprint_v2.py   # Version 2 avec sortie JSON Lines pour Wazuh
+│   ├── mcp_fingerprint_v3.py   # Version 3 : + agents/outils (Neo4j), logique testable
+│   ├── tls_metadata.py         # Métadonnées TLS (SNI + JA3) — couverture HTTPS
+│   └── sentinel_live.py        # Capture + analyse en continu (tcpdump rotatif)
 │
 ├── targets/
 │   ├── mcp-inspector-vuln/     # CVE-2025-49596 : Inspector 0.13.0 (vulnérable)
 │   ├── mcp-inspector-patched/  # Témoin : Inspector 0.14.1 (corrigé)
-│   ├── mcp-dnsrebind-vuln/     # CVE-2025-66414 : SDK MCP 1.23.0
+│   ├── mcp-dnsrebind-vuln/     # CVE-2025-66414 : SDK MCP 1.23.0 (vulnérable)
+│   ├── mcp-dnsrebind-patched/  # Témoin : SDK 1.24.0 + protection active (403)
 │   ├── mcp-pinot-vuln/         # CVE-2026-49257 : mcp-pinot 3.0.1
 │   └── fake-pinot/             # Faux serveur Pinot pour prouver le confused deputy
 │
@@ -64,12 +68,21 @@ mcp-sentinel-lab/
 │   ├── sigma/                  # Règles de détection au format Sigma (universel)
 │   │   ├── mcp_auth_absente.yml
 │   │   ├── mcp_rebinding_dns.yml
-│   │   └── mcp_confused_deputy.yml
+│   │   ├── mcp_confused_deputy.yml
+│   │   └── mcp_tls_observe.yml      # Couverture TLS (SNI/JA3)
 │   └── wazuh/                  # Requêtes Lucene générées pour Wazuh Indexer
 │       └── mcp_sentinel_queries.txt
 │
+├── tests/                      # Suite pytest + corpus étiqueté + métriques
+│   ├── corpus.py               # Trafic malveillant + bénin annoté (faux positifs)
+│   ├── validation_detection.py # Matrice de confusion, précision/rappel/F1
+│   ├── test_detections.py      # Tests de la logique de détection
+│   └── test_tls_metadata.py    # Tests du parseur TLS (SNI/JA3)
+│
 ├── logs/                       # Alertes produites par le script (JSON Lines)
-├── docs/                       # Journal de bord : décisions, preuves, bilans
+├── docs/
+│   ├── JOURNAL.md              # Journal de bord : décisions, preuves, bilans
+│   └── MITRE_MAPPING.md        # Correspondance ATT&CK/ATLAS formalisée
 └── docker-compose.yml          # Orchestration de l'ensemble du labo
 ```
 
@@ -153,19 +166,84 @@ Sur une capture de 30 paquets générée en conditions contrôlées, le système
 | CVE-2025-66414 | REBINDING_DNS | HAUTE | Oui |
 | CVE-2026-49257 | INVENTAIRE_OUTILS_EXPOSE | CRITIQUE | Oui |
 
+Chaque classe dispose d'un **groupe témoin** (version corrigée) validant le
+contraste sur un test identique :
+
+| CVE | Cible vulnérable | Cible témoin (corrigée) | Contraste attendu |
+|-----|------------------|-------------------------|-------------------|
+| CVE-2025-49596 | Inspector 0.13.0 → `200`/`500` | Inspector 0.14.1 → `401` | rejet avant traitement |
+| CVE-2025-66414 | SDK 1.23.0 → `200` sur Host falsifié | SDK 1.24.0 + protection → `403` | rejet du Host illégitime |
+| CVE-2026-49257 | mcp-pinot 3.0.1 → outils exposés | n/a (preuve par logs fake-pinot) | confused deputy tracé |
+
 Les preuves expérimentales détaillées (requêtes exactes, logs de conteneurs, comparaison vulnérable/patché) sont documentées dans `docs/JOURNAL.md`.
 
 ---
 
-## Limites connues
+## Validation fonctionnelle de la détection
 
-Ce projet est une preuve de concept, pas un outil de production. Quelques points à garder en tête si on l'utilise ou qu'on le fait évoluer :
+Important : ce qui suit est une **validation fonctionnelle**, pas une
+évaluation de performance. Le corpus est un trafic que nous avons nous-mêmes
+fabriqué et nous-mêmes étiqueté, à partir de la définition des vulnérabilités.
+Il sert à vérifier que la logique de détection se comporte comme prévu sur des
+cas connus (y compris des cas bénins « piégeux »), et à empêcher les
+régressions. Il ne mesure pas la performance de l'outil sur du trafic réel :
+une telle évaluation, sur trafic tiers, est décrite comme proposition dans
+`docs/PROPOSITION_EVALUATION.md`.
 
-Les alertes sont produites par capture PCAP et non en temps réel continu. Pour un déploiement SOC réel, il faudrait coupler le script à une capture live permanente (Zeek ou une interface tcpdump en mode continu) plutôt qu'à des fichiers PCAP ponctuels.
+Le corpus (`tests/corpus.py`) mêle trafic malveillant et trafic bénin
+(requêtes authentifiées, `Host` cohérent, `tools/list` légitime, jeton MCP
+maison). Le même code que le chemin de production (`evaluer_requete`) est
+exercé, ce qui exclut toute divergence entre ce qui tourne et ce qui est
+vérifié.
 
-Les règles Sigma ne couvrent pas le trafic MCP chiffré (TLS). En production, la majorité des serveurs MCP exposés publiquement utilisent HTTPS. Une extension vers l'analyse de métadonnées TLS (JA3, SNI) serait nécessaire.
+```bash
+python3 tests/validation_detection.py        # matrice de confusion (corpus interne)
+pytest -q                                     # suite de tests, sans scapy ni Docker
+```
 
-Les codes de technique MITRE ATT&CK utilisés dans les règles Sigma sont des approximations. Aucune technique officielle n'existe encore dans MITRE ATT&CK ou MITRE ATLAS pour les vecteurs d'attaque MCP spécifiques. C'est précisément le vide que ce travail commence à documenter.
+Sur ce corpus interne (12 requêtes fabriquées, 6 malveillantes et 6 bénignes),
+la détection classe correctement tous les cas (aucun faux positif ni faux
+négatif). Ce résultat vaut pour ce corpus connu uniquement ; il valide le
+comportement, il ne généralise rien.
+
+---
+
+## Limites — et comment elles sont traitées
+
+Ce projet reste une preuve de concept. Les trois limites initialement
+identifiées ont fait l'objet d'un traitement concret ; elles sont listées ici
+avec leur état réel.
+
+**1. Capture temps réel (traitée).** La capture PCAP ponctuelle est complétée
+par un mode continu `analyzer/sentinel_live.py` : tcpdump tourne en rotation
+et déclenche l'analyse (empreinte + TLS) de chaque fichier dès sa clôture,
+produisant un flux d'alertes quasi temps réel avec les outils déjà présents.
+Zeek reste l'option recommandée au-delà d'un certain débit (voir ci-dessous).
+
+```bash
+sudo python3 analyzer/sentinel_live.py --iface lo --rotate 30 \
+    --filter 'tcp' --logfile logs/mcp-sentinel.log \
+    --tls-logfile logs/mcp-tls.log --purge
+```
+
+**2. Trafic chiffré TLS (traitée).** Le module `analyzer/tls_metadata.py`
+(bibliothèque standard uniquement, sans scapy) extrait le **SNI** et
+l'empreinte **JA3** des `ClientHello` TLS, qui circulent en clair avant le
+chiffrement. Il permet d'inventorier un endpoint MCP en HTTPS et de repérer un
+client JA3 inattendu. La portée est assumée : couverture par métadonnées, pas
+inspection de contenu. Règle associée : `rules/sigma/mcp_tls_observe.yml`.
+
+```bash
+python3 analyzer/tls_metadata.py capture.pcap --logfile logs/mcp-tls.log
+```
+
+**3. Correspondance MITRE (traitée).** Le document `docs/MITRE_MAPPING.md`
+formalise, règle par règle, la technique ATT&CK/ATLAS la plus proche avec un
+**niveau de confiance explicite**, et introduit un namespace interne stable
+`mcp-sentinel.mcp00x` pour le vecteur MCP réel. Les approximations ne sont plus
+subies mais documentées et traçables ; le double marquage des règles Sigma
+(technique approchée + namespace interne) est délibéré. Ce travail alimente le
+vide taxonomique identifié par la Cloud Security Alliance (mai 2026).
 
 ---
 

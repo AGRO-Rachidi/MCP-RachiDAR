@@ -14,7 +14,10 @@ references:
 author: AGRO-Rachidi (MCP-SENTINEL, ENSGMM/UNSTIM)
 date: 2026-09-18
 tags:
+    # Correspondance ATT&CK/ATLAS detaillee : voir docs/MITRE_MAPPING.md.
+    - attack.initial-access
     - attack.t1557
+    - attack.t1189
     - cve.2025-66414
 logsource:
     product: mcp-sentinel

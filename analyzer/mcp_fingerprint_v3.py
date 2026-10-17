@@ -32,7 +32,13 @@ import sys
 import argparse
 from datetime import datetime, timezone
 from collections import defaultdict
-from scapy.all import rdpcap, TCP, IP, Raw
+
+# Note : scapy n'est volontairement PAS importé ici, mais à l'intérieur de
+# analyser_pcap(). Cela permet d'importer les fonctions de détection pures
+# (verifier_auth_absente, verifier_incoherence_host, parser_requete_http,
+# extraire_json_rpc...) depuis la suite de tests et le module TLS SANS
+# dépendre de scapy ni d'une capture réseau. Seule la lecture de PCAP a
+# réellement besoin de scapy.
 
 
 # ---------------------------------------------------------------------------
@@ -76,9 +82,11 @@ def ecrire_jsonl(objet, chemin_fichier):
 # ---------------------------------------------------------------------------
 
 def extraire_payload(paquet):
-    if paquet.haslayer(Raw):
+    # haslayer/getlayer acceptent le nom de couche en chaîne : on évite
+    # ainsi de dépendre du symbole Raw importé au niveau module.
+    if paquet.haslayer("Raw"):
         try:
-            return paquet[Raw].load.decode("utf-8", errors="ignore")
+            return paquet.getlayer("Raw").load.decode("utf-8", errors="ignore")
         except Exception:
             return ""
     return ""
@@ -182,6 +190,42 @@ def verifier_incoherence_host(en_tetes, ip_destination):
     return nom_hote not in hotes_legit, nom_hote
 
 
+def evaluer_requete(en_tetes, methode, ip_destination):
+    """
+    Source unique de vérité des règles de détection côté requête.
+
+    À partir des en-têtes HTTP, de la méthode MCP et de l'IP de destination,
+    retourne un dict décrivant quelles classes de vulnérabilité sont levées.
+    analyser_pcap() (chemin PCAP réel) ET la suite de tests / le calcul de
+    métriques (tests/) appellent cette même fonction : il n'existe donc
+    aucune divergence possible entre la logique exécutée en production et
+    celle qui est mesurée. C'est la réponse directe à l'autocritique
+    « 30 paquets, pas de métriques de faux positifs » : le corpus étiqueté
+    de tests/ évalue exactement ce code-ci.
+
+    types_alertes : liste des types d'alerte déclenchés (vide = trafic jugé
+    sain par les règles actuelles).
+    """
+    auth_absente, entetes_auth = verifier_auth_absente(en_tetes)
+    incoherent, host_declare = verifier_incoherence_host(en_tetes, ip_destination)
+
+    types_alertes = []
+    if auth_absente:
+        types_alertes.append("AUTH_ABSENTE")
+    if incoherent:
+        types_alertes.append("REBINDING_DNS")
+    if methode == "tools/list" and auth_absente:
+        types_alertes.append("INVENTAIRE_OUTILS_EXPOSE")
+
+    return {
+        "auth_absente": auth_absente,
+        "entetes_auth_presents": entetes_auth,
+        "incoherent_host": incoherent,
+        "host_declare": host_declare,
+        "types_alertes": types_alertes,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Identifiant d'agent — NOUVEAU EN V3
 # ---------------------------------------------------------------------------
@@ -209,6 +253,14 @@ def identifiant_agent(client_info, ip_source):
 # ---------------------------------------------------------------------------
 
 def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None):
+    # Import paresseux : scapy n'est requis que pour lire un PCAP réel.
+    try:
+        from scapy.all import rdpcap, TCP, IP
+    except ImportError:
+        print("[ERREUR] scapy est requis pour lire un PCAP. "
+              "Installez-le : pip3 install scapy", file=sys.stderr)
+        sys.exit(1)
+
     print(f"[MCP-SENTINEL] Lecture : {chemin_fichier}", file=sys.stderr)
     try:
         paquets = rdpcap(chemin_fichier)
@@ -263,7 +315,10 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None):
             srv["requetes_totales"] += 1
             horodatages_appels[cle].append(ts)
 
-            auth_absente, _ = verifier_auth_absente(requete["en_tetes"])
+            # Évaluation des règles de détection via la source unique de
+            # vérité (même fonction que la suite de tests tests/).
+            evaluation = evaluer_requete(requete["en_tetes"], methode, ip_dst)
+            auth_absente = evaluation["auth_absente"]
 
             # ---- NOUVEAU V3 : extraction Agent depuis initialize ----
             if methode == "initialize":
@@ -297,8 +352,8 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None):
                     "authentifie": not auth_absente
                 }, chemin_graphlog)
 
-            # ---- Alertes de sécurité (identique v2) ----
-            if auth_absente:
+            # ---- Alertes de sécurité (pilotées par evaluer_requete) ----
+            if "AUTH_ABSENTE" in evaluation["types_alertes"]:
                 srv["requetes_sans_auth"] += 1
                 alerte = {
                     "timestamp": ts_iso, "source": "mcp-sentinel",
@@ -310,9 +365,8 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None):
                 alertes.append(alerte)
                 ecrire_jsonl(alerte, chemin_log)
 
-            incoherent, valeur_host = verifier_incoherence_host(
-                requete["en_tetes"], ip_dst)
-            if incoherent:
+            valeur_host = evaluation["host_declare"]
+            if "REBINDING_DNS" in evaluation["types_alertes"]:
                 srv["incoherences_host"].append(valeur_host)
                 alerte = {
                     "timestamp": ts_iso, "source": "mcp-sentinel",
@@ -326,7 +380,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None):
                 alertes.append(alerte)
                 ecrire_jsonl(alerte, chemin_log)
 
-            if methode == "tools/list" and auth_absente:
+            if "INVENTAIRE_OUTILS_EXPOSE" in evaluation["types_alertes"]:
                 srv["tools_list_sans_auth"] += 1
                 alerte = {
                     "timestamp": ts_iso, "source": "mcp-sentinel",

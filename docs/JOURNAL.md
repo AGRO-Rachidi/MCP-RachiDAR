@@ -201,3 +201,50 @@ essai. Toujours vérifier `Content-Type` avant de choisir l'outil de lecture.
 - **À faire (prochaines étapes)** : sélection/build des serveurs MCP cibles (1 correct +
   2-3 vulnérables reproduisant les CVE du tableau 3.2) ; ajout du service `analyzer` ;
   dimensionnement et ajout de la stack Wazuh (étape séparée, jamais simultanée avec Kali)
+
+## Session du 2026-10-17 — Traitement systématique des autocritiques
+
+**Objectif :** transformer les trois limites avouées du README et l'item
+« À faire » de CVE-2025-66414 en fonctionnalités développées et testées, afin
+de réduire la surface de critique des reviewers. Tout intégré, sans exception.
+
+**Autocritiques traitées :**
+
+1. **Temps réel** → `analyzer/sentinel_live.py` : capture tcpdump en rotation
+   (`-G`) avec analyse automatique de chaque fichier clos (`-z` via wrapper
+   mono-exécutable, car `tcpdump -z` n'accepte qu'un seul programme). Dégrade
+   proprement si scapy absent (le TLS, pur Python, continue). Testé en
+   `--dry-run` et en mode handler sur PCAP synthétique.
+
+2. **TLS/chiffré** → `analyzer/tls_metadata.py` : parseur PCAP pur Python
+   (struct + hashlib, sans scapy) extrayant SNI + empreinte JA3 des
+   ClientHello. Règle `rules/sigma/mcp_tls_observe.yml`. Portée assumée :
+   métadonnées, pas contenu. Testé (SNI + JA3 déterministe + chaîne pcap).
+
+3. **MITRE approximatif** → `docs/MITRE_MAPPING.md` : correspondance
+   ATT&CK/ATLAS par règle avec niveau de confiance (Fort/Moyen/Faible) +
+   namespace interne `mcp-sentinel.mcp00x`. Tags Sigma enrichis (double
+   marquage délibéré). L'approximation devient un choix méthodologique tracé.
+
+4. **Test de contrôle CVE-2025-66414 (item « À faire »)** → cible témoin
+   `targets/mcp-dnsrebind-patched/` (SDK 1.24.0 + `enableDnsRebindingProtection`
+   + `allowedHosts`), service compose `target-dnsrebind-patched` sur le port
+   6301. Contraste attendu : `403` sur Host falsifié (vuln : `200`). Clôt la
+   preuve par groupe témoin, sur le modèle Inspector 0.13.0 vs 0.14.1.
+
+**Renforcement anti-reviewer (au-delà des limites listées) :**
+
+- **Faux positifs mesurés** : `tests/corpus.py` (corpus étiqueté bénin +
+  malveillant) et `tests/validation_detection.py` (matrice de confusion,
+  précision/rappel/F1, taux de FP). Score actuel : 1.00 / 1.00 / 1.00, FP 0.00.
+- **Suite de tests automatisée** : `pytest -q` → 39 tests, sans scapy ni
+  Docker. Refactor clé : import scapy rendu paresseux dans
+  `mcp_fingerprint_v3.py`, et extraction d'une source unique de vérité
+  `evaluer_requete()` partagée entre le chemin PCAP de production et les tests
+  (aucune divergence possible entre code exécuté et code mesuré).
+
+**Vérifications passées :** `pytest -q` (39 OK), `validation_detection.py`
+(0 FP / 0 FN), `docker compose config` (valide), YAML des 4 règles Sigma
+(valide). Note : `sigma check` et l'exécution Docker/scapy complètes restent à
+rejouer sur la machine équipée (sigma-cli/scapy non installés dans cet
+environnement de développement).
