@@ -10,7 +10,7 @@ Lancer avec :  pytest -q
 
 import pytest
 
-import mcp_fingerprint_v3 as m
+import mcp_fingerprint as m
 from corpus import CORPUS
 
 

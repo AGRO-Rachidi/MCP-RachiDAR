@@ -32,7 +32,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RACINE, "analyzer"))
 sys.path.insert(0, os.path.join(RACINE, "tests"))
 
-import mcp_fingerprint_v3 as m          # noqa: E402
+import mcp_fingerprint as m          # noqa: E402
 from corpus import CORPUS                # noqa: E402
 
 CLASSES = ["AUTH_ABSENTE", "REBINDING_DNS", "INVENTAIRE_OUTILS_EXPOSE"]

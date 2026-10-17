@@ -50,10 +50,10 @@ Le labo reproduit trois classes d'attaques documentées dans la littérature ré
 mcp-sentinel-lab/
 │
 ├── analyzer/
-│   ├── mcp_fingerprint.py      # Script d'analyse PCAP (version 1)
-│   ├── mcp_fingerprint_v2.py   # Version 2 avec sortie JSON Lines pour Wazuh
-│   ├── mcp_fingerprint_v3.py   # Version 3 : + agents/outils (Neo4j), logique testable
-│   ├── tls_metadata.py         # Métadonnées TLS (SNI + JA3) — couverture HTTPS
+│   ├── mcp_common.py           # Briques partagées (constantes, parsing, règles)
+│   ├── mcp_fingerprint.py      # Analyse PCAP (sécurité + graphe agents/outils)
+│   ├── neo4j_peupler.py        # Peuplement du graphe Neo4j (couche 4)
+│   ├── tls_metadata.py         # Métadonnées TLS (SNI + JA3), couverture HTTPS
 │   └── sentinel_live.py        # Capture + analyse en continu (tcpdump rotatif)
 │
 ├── targets/
@@ -142,8 +142,9 @@ sudo kill $TCPDUMP_PID
 ### 5. Analyser la capture
 
 ```bash
-python3 analyzer/mcp_fingerprint_v2.py /tmp/mcp-test.pcap \
-  --logfile logs/mcp-sentinel.log
+python3 analyzer/mcp_fingerprint.py /tmp/mcp-test.pcap \
+  --logfile logs/mcp-sentinel.log \
+  --graphlog logs/mcp-graph.log
 ```
 
 ### 6. Valider les règles Sigma

@@ -58,7 +58,7 @@ def executer_handler(args):
 
     # --- Empreinte protocolaire (nécessite scapy ; dégrade si absent) ---
     try:
-        import mcp_fingerprint_v3 as fp
+        import mcp_fingerprint as fp
         try:
             rapport = fp.analyser_pcap(pcap, chemin_log=args.logfile,
                                        chemin_graphlog=args.graphlog)
