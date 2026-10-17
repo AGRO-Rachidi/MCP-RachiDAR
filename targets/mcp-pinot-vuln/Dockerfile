@@ -9,7 +9,7 @@
 # d'authentification, on prouve que la requête est traitée sans badge,
 # indépendamment de ce qu'il y a derrière.
 
-FROM python:3.12-slim
+FROM python:3.12.11-slim
 
 WORKDIR /app
 

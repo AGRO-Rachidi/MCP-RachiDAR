@@ -7,7 +7,7 @@ services:
   # mesuré ~140 Mo sur une petite base ; 1 Go laisse de la marge)
   # ---------------------------------------------------------------
   neo4j:
-    image: neo4j:5.26-community
+    image: neo4j:5.26.0-community
     container_name: sentinel-neo4j
     restart: unless-stopped
     environment:

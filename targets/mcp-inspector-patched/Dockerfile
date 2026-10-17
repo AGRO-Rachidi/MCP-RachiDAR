@@ -4,7 +4,7 @@
 # targets/mcp-inspector-vuln (0.13.0) pour prouver le contraste
 # attendu (401 immédiat vs traitement de la requête).
 
-FROM node:22-bookworm-slim
+FROM node:22.20.0-bookworm-slim
 
 WORKDIR /app
 

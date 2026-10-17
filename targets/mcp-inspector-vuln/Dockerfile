@@ -5,7 +5,7 @@
 #
 # NE JAMAIS exposer ce conteneur au-delà de 127.0.0.1 ou d'un réseau isolé.
 
-FROM node:22-bookworm-slim
+FROM node:22.20.0-bookworm-slim
 
 WORKDIR /app
 

@@ -102,7 +102,23 @@ Wazuh (optionnel pour la couche 3) : l'installation Docker officielle de Wazuh 4
 
 ---
 
-## Reproduire le labo
+## Reproduire en 5 commandes
+
+Le chemin le plus court, sans Docker, à partir du PCAP de démonstration versionné :
+
+```bash
+git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
+pip install -r requirements.txt --break-system-packages   # scapy, pytest, sigma-cli...
+pytest -q                                                 # suite de tests
+python3 analyzer/mcp_fingerprint.py tests/fixtures/demo-mcp.pcap \
+    --logfile logs/mcp-sentinel.log --graphlog logs/mcp-graph.log
+sigma check rules/sigma/*.yml                             # 0 erreur attendu
+```
+
+Pour la chaîne complète (analyse, Neo4j, dashboard) : `bash scripts/run_pipeline.sh`.
+La procédure détaillée avec conteneurs cibles suit ci-dessous.
+
+## Reproduire le labo (détaillé)
 
 ### 1. Cloner le dépôt
 

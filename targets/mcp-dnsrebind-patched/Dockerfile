@@ -2,7 +2,7 @@
 # SDK MCP TypeScript épinglé à 1.24.0 (première version qui permet
 # enableDnsRebindingProtection avec liste blanche d'hôtes).
 
-FROM node:22-bookworm-slim
+FROM node:22.20.0-bookworm-slim
 
 WORKDIR /app
 

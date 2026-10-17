@@ -15,3 +15,10 @@ CLAUDE.md
 # Captures réseau temporaires (volumineuses, regénérables)
 *.pcap
 *.pcapng
+
+# Exception : le PCAP de démonstration est petit et volontairement versionné
+!tests/fixtures/*.pcap
+
+# Journaux de sortie (générés à l exécution, non versionnés)
+logs/*.log
+!logs/.gitkeep

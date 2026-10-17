@@ -1,3 +1,0 @@
-{"timestamp": "2026-09-26T21:55:13.473837+00:00", "evenement": "AGENT_CONNECTE", "agent_id": "claude-desktop@2.1", "agent_nom": "claude-desktop", "agent_version": "2.1", "serveur_ip": "127.0.0.1", "serveur_port": 6300}
-{"timestamp": "2026-09-26T21:55:13.487972+00:00", "evenement": "OUTIL_EXPOSE", "outil": "echo", "description": "Renvoie le message reçu", "serveur_ip": "127.0.0.1", "serveur_port": 6300}
-{"timestamp": "2026-09-26T21:55:13.494178+00:00", "evenement": "OUTIL_INVOQUE", "agent_id": "claude-desktop@2.1", "outil": "echo", "arguments": {"message": "test"}, "serveur_ip": "127.0.0.1", "serveur_port": 6300, "authentifie": false}

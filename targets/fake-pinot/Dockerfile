@@ -2,7 +2,7 @@
 # pour prouver le mécanisme de confused deputy (CVE-2026-49257)
 # Pas de vulnérabilité ici, c'est notre outil de preuve
 
-FROM python:3.12-slim
+FROM python:3.12.11-slim
 
 WORKDIR /app
 
