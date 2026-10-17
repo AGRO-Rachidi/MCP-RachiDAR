@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL — Capture et analyse en continu (réponse à l'autocritique
+MCP-SENTINEL, Capture et analyse en continu (réponse à l'autocritique
 « Les alertes sont produites par capture PCAP et non en temps réel »).
 
 Principe : plutôt que d'analyser un PCAP figé a posteriori, on fait tourner
@@ -119,7 +119,7 @@ def ecrire_wrapper_rotation(args):
         + " \"$1\" " + " ".join(shlex.quote(x) for x in options)
     chemin = os.path.join(args.outdir, ".mcp_rotate_handler.sh")
     with open(chemin, "w", encoding="utf-8") as f:
-        f.write("#!/bin/sh\n# Généré par sentinel_live.py — appelé par tcpdump -z\n")
+        f.write("#!/bin/sh\n# Généré par sentinel_live.py, appelé par tcpdump -z\n")
         f.write(ligne + "\n")
     os.chmod(chemin, 0o755)
     return chemin
@@ -140,7 +140,7 @@ def construire_commande_tcpdump(args):
 
 def executer_lancement(args):
     cmd = construire_commande_tcpdump(args)
-    _log("MCP-SENTINEL live — capture en rotation")
+    _log("MCP-SENTINEL live, capture en rotation")
     _log(f"  interface : {args.iface}  rotation : {args.rotate}s  "
          f"filtre : {args.filter!r}")
     _log(f"  sorties   : alertes={args.logfile} tls={args.tls_logfile}")
@@ -162,7 +162,7 @@ def executer_lancement(args):
 
 def main():
     ap = argparse.ArgumentParser(
-        description="MCP-SENTINEL — capture/analyse réseau en continu")
+        description="MCP-SENTINEL, capture/analyse réseau en continu")
     ap.add_argument("--iface", default="lo", help="Interface d'écoute")
     ap.add_argument("--rotate", type=int, default=30,
                     help="Durée (s) de chaque fichier avant analyse")

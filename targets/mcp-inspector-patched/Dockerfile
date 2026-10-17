@@ -1,4 +1,4 @@
-# Cible témoin (contrôle) — version corrigée de la CVE-2025-49596
+# Cible témoin (contrôle), version corrigée de la CVE-2025-49596
 # MCP Inspector 0.14.1 : première version intégrant authMiddleware et
 # originValidationMiddleware. Sert de comparaison directe avec
 # targets/mcp-inspector-vuln (0.13.0) pour prouver le contraste

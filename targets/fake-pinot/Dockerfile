@@ -1,6 +1,6 @@
-# Faux serveur Pinot — intercepte et journalise les requêtes de mcp-pinot
+# Faux serveur Pinot, intercepte et journalise les requêtes de mcp-pinot
 # pour prouver le mécanisme de confused deputy (CVE-2026-49257)
-# Pas de vulnérabilité ici — c'est notre outil de preuve
+# Pas de vulnérabilité ici, c'est notre outil de preuve
 
 FROM python:3.12-slim
 

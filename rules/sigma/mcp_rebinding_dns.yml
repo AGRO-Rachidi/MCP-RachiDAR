@@ -11,7 +11,7 @@ description: >
 references:
     - https://github.com/advisories/GHSA-w48q-cv73-mx4w
     - https://nvd.nist.gov/vuln/detail/CVE-2025-66414
-author: AGRO-Rachidi (MCP-SENTINEL, ENSGMM/UNSTIM)
+author: AGRO-Rachidi (MCP-SENTINEL)
 date: 2026-09-18
 tags:
     # Correspondance ATT&CK/ATLAS detaillee : voir docs/MITRE_MAPPING.md.

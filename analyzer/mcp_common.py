@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL — Briques communes d'analyse MCP.
+MCP-SENTINEL, Briques communes d'analyse MCP.
 
 Pourquoi ce module existe : les constantes et les fonctions de parsing et de
 détection étaient auparavant recopiées à l'identique dans plusieurs scripts

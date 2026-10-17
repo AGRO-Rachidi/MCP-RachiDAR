@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL — Couche 5 : Dashboard SOAR (v2)
+MCP-SENTINEL, Couche 5 : Dashboard SOAR (v2)
 
 Améliorations v2 :
 - Configuration centralisée via config.py (plus de credentials dans le code)
@@ -24,7 +24,7 @@ from flask import Flask, render_template, jsonify, request, Response
 from neo4j import GraphDatabase
 import docker as docker_lib
 
-# Configuration centralisée — plus de valeurs hardcodées ici
+# Configuration centralisée, plus de valeurs hardcodées ici
 import sys
 sys.path.insert(0, str(Path(__file__).parent))
 from config import (
@@ -482,7 +482,7 @@ def soar_inventorier():
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    print(f"[{NOM} v{VERSION}] Dashboard SOAR — http://{FLASK_HOST}:{FLASK_PORT}")
+    print(f"[{NOM} v{VERSION}] Dashboard SOAR, http://{FLASK_HOST}:{FLASK_PORT}")
     print(f"[{NOM}] Neo4j  : {NEO4J_URI}")
     print(f"[{NOM}] Log    : {LOG_ALERTES}")
     app.run(host=FLASK_HOST, port=FLASK_PORT, debug=FLASK_DEBUG)

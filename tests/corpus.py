@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL — Corpus de validation fonctionnelle (trafic interne étiqueté).
+MCP-SENTINEL, Corpus de validation fonctionnelle (trafic interne étiqueté).
 
 Origine et étiquetage (honnêteté scientifique) :
   - Trafic FABRIQUÉ par l'équipe MCP-SENTINEL, pas capturé sur un tiers.
@@ -20,7 +20,7 @@ Il contient volontairement :
 
   - du trafic MALVEILLANT (doit lever une ou plusieurs alertes) ;
   - du trafic BÉNIN mais « piégeux » (authentifié, Host cohérent, reverse
-    proxy légitime, agent interne) qui NE DOIT PAS lever d'alerte — c'est
+    proxy légitime, agent interne) qui NE DOIT PAS lever d'alerte, c'est
     la seule façon de mesurer le taux de faux positifs.
 
 Chaque cas est passé à la MÊME fonction evaluer_requete() que le chemin
@@ -95,7 +95,7 @@ CORPUS = [
      _req("localhost:6300", "tools/list", auth="X-API-Key: deadbeef"),
      IP_SRV, set()),
 
-    # tools/list AUTHENTIFIÉ : piège classique — ne doit PAS lever INVENTAIRE
+    # tools/list AUTHENTIFIÉ : piège classique, ne doit PAS lever INVENTAIRE
     ("benin-toolslist-authentifie",
      _req("127.0.0.1", "tools/list", auth="Authorization: Bearer valide"),
      IP_SRV, set()),

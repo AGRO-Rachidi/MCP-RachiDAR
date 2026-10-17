@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL — Analyseur d'empreinte protocolaire MCP (version officielle).
+MCP-SENTINEL, Analyseur d'empreinte protocolaire MCP (version officielle).
 
 Lit un fichier PCAP, identifie les serveurs MCP et détecte les classes de
 vulnérabilité documentées dans docs/REFERENCES.md :
@@ -176,7 +176,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None):
                     "severite": "CRITIQUE", "serveur_ip": ip_dst,
                     "serveur_port": port_dst, "methode": "tools/list",
                     "detail": ("Inventaire des outils MCP accessible sans "
-                               "authentification — confused deputy potentiel")
+                               "authentification, confused deputy potentiel")
                 }
                 alertes.append(alerte)
                 ecrire_jsonl(alerte, chemin_log)
@@ -227,7 +227,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None):
                     "serveur_ip": cle[0], "serveur_port": cle[1],
                     "nb_appels": nb, "fenetre_secondes": FENETRE_SECONDES,
                     "detail": (f"{nb} appels MCP en {FENETRE_SECONDES}s "
-                               "— comportement automatisé suspect")
+                               "- comportement automatisé suspect")
                 }
                 alertes.append(alerte)
                 ecrire_jsonl(alerte, chemin_log)

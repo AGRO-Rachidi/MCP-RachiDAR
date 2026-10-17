@@ -14,7 +14,7 @@ description: >
 references:
     - https://nvd.nist.gov/vuln/detail/CVE-2026-49257
     - https://github.com/startreedata/mcp-pinot
-author: AGRO-Rachidi (MCP-SENTINEL, ENSGMM/UNSTIM)
+author: AGRO-Rachidi (MCP-SENTINEL)
 date: 2026-09-18
 tags:
     # Correspondance ATT&CK/ATLAS detaillee : voir docs/MITRE_MAPPING.md.

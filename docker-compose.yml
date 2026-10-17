@@ -3,7 +3,7 @@ services:
   # ---------------------------------------------------------------
   # Neo4j : inventaire des serveurs MCP découverts sur le réseau
   # Budget RAM lab : 1 Go (largement suffisant pour quelques
-  # dizaines/centaines de nœuds — la doc Neo4j indique un usage
+  # dizaines/centaines de nœuds, la doc Neo4j indique un usage
   # mesuré ~140 Mo sur une petite base ; 1 Go laisse de la marge)
   # ---------------------------------------------------------------
   neo4j:
@@ -114,7 +114,7 @@ services:
       - sentinel-lab
 
   # ---------------------------------------------------------------
-  # Faux serveur Pinot — outil de preuve du confused deputy
+  # Faux serveur Pinot, outil de preuve du confused deputy
   # Intercepte et journalise toutes les requêtes que mcp-pinot lui
   # envoie en son propre nom quand un attaquant non authentifié
   # lui ordonne d agir. Non exposé sur l hôte (pas de ports).
@@ -130,13 +130,7 @@ services:
   # ---------------------------------------------------------------
   # Emplacements réservés pour les prochaines étapes :
   #
-  #   analyzer   : script Python d'empreinte protocolaire JSON-RPC/SSE
-  #                (section 3.3 du mémoire) — ajouté semaine suivante
-  #
-  #   targets    : 1-2 autres serveurs MCP vulnérables restants à
-  #                sélectionner (rebinding DNS, confused deputy)
-  #
-  #   wazuh      : stack manager + indexer + dashboard — NE PAS ajouter
+  #   wazuh      : stack manager + indexer + dashboard. NE PAS ajouter
   #                avant d'avoir validé le budget RAM ; l'indexer seul
   #                recommande ~2-4 Go. À traiter dans une étape à part
   #                entière, jamais en même temps que Kali allumé.
@@ -146,10 +140,10 @@ networks:
   sentinel-lab:
     driver: bridge
     name: mcp-sentinel-net
-    # Note méthodologique (section 4.3 du mémoire) : ce réseau doit
+    # Note méthodologique (périmètre réseau, voir README) : ce réseau doit
     # rester isolé de tout accès externe, hors NAT temporaire pour les
     # mises à jour. Le durcissement réseau complet (restriction NAT,
-    # règles de pare-feu) est traité comme une étape ultérieure — pas
+    # règles de pare-feu) est traité comme une étape ultérieure, pas
     # bloquant pour valider Neo4j aujourd'hui.
 
 volumes:

@@ -1,21 +1,21 @@
-# Journal de bord — MCP-SENTINEL
+# Journal de bord, MCP-SENTINEL
 
-## Écarts assumés par rapport au mémoire officiel
+## Écarts assumés par rapport au cahier des charges initial
 
-| Date | Sujet | Mémoire officiel | Décision retenue | Justification |
+| Date | Sujet | Cahier des charges | Décision retenue | Justification |
 |------|-------|-------------------|-------------------|----------------|
 | 2026-09-01 | Planning | 36 semaines, soutenance oct. 2027, article IEEE | 16 semaines, objectif preprint mi-janvier | Rythme resserré assumé par l'auteur |
-| 2026-09-01 | Poste attaquant | Kali comme VM VirtualBox (2 Go / 2 vCPU), tableau 4.1 | Kali conservé comme VM (pas de conteneur) | Outils déjà installés et maîtrisés par l'auteur ; investissement à préserver |
+| 2026-09-01 | Poste attaquant | Kali comme VM VirtualBox (2 Go / 2 vCPU), cahier des charges (dimensionnement) | Kali conservé comme VM (pas de conteneur) | Outils déjà installés et maîtrisés par l'auteur ; investissement à préserver |
 | 2026-09-01 | Environnement de test | Metasploitable2 mentionné dans l'inventaire initial de la VM | Metasploitable2 désinstallé | Hors périmètre : cible des attaques réseau génériques, pas des serveurs MCP |
-| 2026-09-01 | Exécution du labo | Tableau 4.1 suppose une machine 16-32 Go RAM permettant l'exécution simultanée de tous les rôles | **Modèle séquentiel en deux phases** (voir ci-dessous) sur machine 7.2 Go RAM réelle | Contrainte matérielle réelle ; s'appuie sur le protocole de reproductibilité déjà prévu section 5.4 (capture PCAP + rejeu) |
+| 2026-09-01 | Exécution du labo | Le cahier des charges suppose une machine 16-32 Go RAM permettant l'exécution simultanée de tous les rôles | **Modèle séquentiel en deux phases** (voir ci-dessous) sur machine 7.2 Go RAM réelle | Contrainte matérielle réelle ; s'appuie sur le protocole de reproductibilité déjà prévu protocole de reproductibilité (capture PCAP + rejeu) |
 
-| 2026-09-03 | Tableau 3.2, classe "confused deputy" | CVE-2026-13341 citée comme référence | Remplacée par **CVE-2026-49257** (mcp-pinot) | CVE-2026-13341 concerne en réalité une injection de prompt indirecte (Kong Konnect), pas un cas de confused deputy — erreur de citation trouvée et corrigée avant construction de la cible |
+| 2026-09-03 | Liste des CVE cibles, classe "confused deputy" | CVE-2026-13341 citée comme référence | Remplacée par **CVE-2026-49257** (mcp-pinot) | CVE-2026-13341 concerne en réalité une injection de prompt indirecte (Kong Konnect), pas un cas de confused deputy, erreur de citation trouvée et corrigée avant construction de la cible |
 
 ## Modèle d'exécution séquentiel (semaine 1-2)
 
 Contrainte matérielle réelle : hôte Ubuntu 7.2 Go RAM / 4 cœurs, VM Kali fixe à 2.3 Go.
-Le tableau 4.1 du mémoire suppose un total de ~14 Go pour une exécution simultanée de tous
-les rôles — non réalisable ici. Le protocole de reproductibilité (section 5.4) prévoit déjà la
+Le cahier des charges (dimensionnement) suppose un total de ~14 Go pour une exécution simultanée de tous
+les rôles, non réalisable ici. Le protocole de reproductibilité (protocole de reproductibilité) prévoit déjà la
 capture de sessions (PCAP, export Neo4j, journal d'alertes), ce qui permet de découpler
 dans le temps la génération d'attaque et l'analyse, sans changer la méthodologie :
 
@@ -24,7 +24,7 @@ dans le temps la génération d'attaque et l'analyse, sans changer la méthodolo
 - **Phase Analyse** : VM Kali éteinte. Stack Docker complète allumée (Neo4j, analyseur,
   Wazuh, dashboard). Rejeu du PCAP capturé.
 
-## Preuve expérimentale — CVE-2025-49596 (2026-09-03)
+## Preuve expérimentale, CVE-2025-49596 (2026-09-03)
 
 **Cible :** `@modelcontextprotocol/inspector@0.13.0`, conteneur `sentinel-target-inspector-vuln`
 
@@ -43,13 +43,13 @@ Error in /sse route: Error: Invalid transport type specified
 ```
 
 **Interprétation :** la requête non authentifiée est acceptée et traitée par la logique
-applicative de la route (`createTransport`) — l'échec survient uniquement à cause d'un
+applicative de la route (`createTransport`), l'échec survient uniquement à cause d'un
 paramètre `transportType` manquant, pas d'un rejet d'autorisation. Absence confirmée de
 middleware d'authentification en amont de la route `/sse`, conforme à la description de
 GHSA-7f8r-222p-6f5g (patch 0.14.1 : ajout de `authMiddleware` et
 `originValidationMiddleware`).
 
-**Test de contrôle (2026-09-03) — version patchée 0.14.1, même requête exacte :**
+**Test de contrôle (2026-09-03), version patchée 0.14.1, même requête exacte :**
 ```
 curl -i http://127.0.0.1:6287/sse
 ```
@@ -62,18 +62,18 @@ curl -i http://127.0.0.1:6287/sse
 identique. La version 0.13.0 traite la requête sans vérification préalable d'autorisation
 (échec tardif, `500`) ; la version 0.14.1 la rejette immédiatement (`401`), conformément au
 correctif documenté dans GHSA-7f8r-222p-6f5g. Preuve reproductible de la classe
-d'attaque "absence d'authentification" (tableau 3.2), première cible du projet validée.
+d'attaque "absence d'authentification" (liste des CVE cibles (docs/REFERENCES.md)), première cible du projet validée.
 
-## Bilan — Session du 2026-09-03 (Semaine 1, Jour 2)
+## Bilan, Session du 2026-09-03 (Semaine 1, Jour 2)
 
-**Objectif du jour :** comprendre l'architecture en 5 couches (chapitre 3) + choisir et
+**Objectif du jour :** comprendre l'architecture en 5 couches (la conception en 5 couches) + choisir et
 commencer à construire la première cible vulnérable. **Atteint et dépassé ✅**
 (preuve expérimentale complète avec groupe témoin, alors que seule la construction
 était prévue).
 
 **Savoirs (concepts compris) :**
 - Architecture en 5 couches : découverte, empreinte protocolaire, détection, inventaire,
-  restitution — et le rôle précis de chacune
+  restitution, et le rôle précis de chacune
 - Nuance découverte réseau : empreinte comportementale nécessaire plutôt que simple
   scan de ports (MCP n'a pas de convention de port stricte)
 - Schéma exact du graphe Neo4j : nœuds `Host, MCPServer, Tool, Agent`, arêtes
@@ -94,7 +94,7 @@ commencer à construire la première cible vulnérable. **Atteint et dépassé �
 - Exécution de deux conteneurs en parallèle sur le même réseau isolé, ports distincts
 - Documentation d'une preuve expérimentale reproductible avec requêtes exactes et logs
 
-## Preuve expérimentale — CVE-2026-49257 (2026-09-08)
+## Preuve expérimentale, CVE-2026-49257 (2026-09-08)
 
 **Cible :** `mcp-pinot-server==3.0.1`, conteneur `sentinel-target-pinot-vuln`
 **Outil de preuve :** faux serveur Pinot (`sentinel-fake-pinot`), simulant Apache Pinot
@@ -102,16 +102,16 @@ sur le port 9000 du réseau Docker isolé `mcp-sentinel-net`
 
 **Chaîne de preuve complète (3 maillons) :**
 
-**Maillon 1 — Absence d'authentification (condition nécessaire) :**
+**Maillon 1, Absence d'authentification (condition nécessaire) :**
 Requête `initialize` sans jeton d'authentification → `200 OK`, session créée.
 mcp-pinot n'applique aucune vérification d'identité avant d'accorder une session.
 
-**Maillon 2 — Exposition de l'ensemble des outils admin :**
+**Maillon 2, Exposition de l'ensemble des outils admin :**
 Requête `tools/list` avec la session obtenue sans auth → 15 outils exposés dont :
 `read_query` (SQL SELECT), `create_schema`, `update_schema`, `create_table_config`,
-`update_table_config` — accès administrateur complet à Apache Pinot.
+`update_table_config`, accès administrateur complet à Apache Pinot.
 
-**Maillon 3 — Confused deputy confirmé par les logs :**
+**Maillon 3, Confused deputy confirmé par les logs :**
 Requête `tools/call` → `read_query` avec SQL arbitraire, sans authentification :
 ```
 curl -X POST http://127.0.0.1:8080/mcp
@@ -121,7 +121,7 @@ curl -X POST http://127.0.0.1:8080/mcp
 ```
 Logs `sentinel-fake-pinot` reçus immédiatement :
 ```
-⚠️  CONFUSED DEPUTY DÉTECTÉ — 2026-09-08T22:38:51
+⚠️  CONFUSED DEPUTY DÉTECTÉ, 2026-09-08T22:38:51
 mcp-pinot contacte le serveur Pinot EN SON PROPRE NOM
 Méthode : POST
 Chemin  : /query/sql
@@ -136,30 +136,30 @@ Réponse retournée à l'attaquant : `[DONNEE_EXFILTREE_VIA_CONFUSED_DEPUTY]`
 
 **Conclusion expérimentale :** La présence de `User-Agent: python-requests/2.34.2`
 dans les logs de fake-pinot prouve que c'est mcp-pinot lui-même (bibliothèque Python)
-qui a contacté "Pinot" — pas l'attaquant directement. L'attaquant a utilisé mcp-pinot
+qui a contacté "Pinot", pas l'attaquant directement. L'attaquant a utilisé mcp-pinot
 comme intermédiaire de confiance (deputy) pour exécuter du SQL arbitraire avec les
 credentials Pinot du serveur, auxquels il n'aurait jamais eu accès directement.
 CVE-2026-49257 reproduite dans un environnement contrôlé. CVSS 10.0 justifié.
 
-## Preuve expérimentale — CVE-2025-66414 (2026-09-07)
+## Preuve expérimentale, CVE-2025-66414 (2026-09-07)
 
 **Cible :** serveur MCP maison (`server.js`), SDK `@modelcontextprotocol/sdk@1.23.0`
 (dernière version avant le correctif 1.24.0), conteneur `sentinel-target-dnsrebind-vuln`
 
-**Test 1 — requête `initialize` légitime (sans en-tête Host falsifié) :**
+**Test 1, requête `initialize` légitime (sans en-tête Host falsifié) :**
 Réponse `200 OK`, session créée normalement, capacités du serveur renvoyées.
 
-**Test 2 — même requête exacte, avec `Host: attacker.evil.com` (simulation rebinding
-DNS) :** Réponse **strictement identique** — `200 OK`, mêmes capacités, même
+**Test 2, même requête exacte, avec `Host: attacker.evil.com` (simulation rebinding
+DNS) :** Réponse **strictement identique**, `200 OK`, mêmes capacités, même
 `serverInfo`. Le serveur n'a appliqué aucune vérification de l'en-tête `Host`.
 
-**Interprétation :** conforme au comportement documenté par GHSA-w48q-cv73-mx4w —
+**Interprétation :** conforme au comportement documenté par GHSA-w48q-cv73-mx4w -
 `StreamableHTTPServerTransport` n'active `enableDnsRebindingProtection` que si le
 développeur le configure explicitement, ce qui n'était pas le cas par défaut avant 1.24.0.
-Preuve reproductible de la classe d'attaque "rebinding DNS" (tableau 3.2).
+Preuve reproductible de la classe d'attaque "rebinding DNS" (liste des CVE cibles (docs/REFERENCES.md)).
 
 **Diagnostic technique intermédiaire (leçon méthodologique) :** confusion initiale entre
-un rejet du serveur et une erreur de lecture du client — le serveur répond en flux SSE
+un rejet du serveur et une erreur de lecture du client, le serveur répond en flux SSE
 (`Content-Type: text/event-stream`), pas en JSON brut ; `python3 -m json.tool` ne peut
 pas parser ce format directement, d'où une fausse alerte "Expecting value" au premier
 essai. Toujours vérifier `Content-Type` avant de choisir l'outil de lecture.
@@ -167,16 +167,16 @@ essai. Toujours vérifier `Content-Type` avant de choisir l'outil de lecture.
 **À faire (renforcer la preuve)** : test de contrôle avec le SDK ≥1.24.0 et
 `enableDnsRebindingProtection` activé, pour observer le rejet attendu (`403`).
 
-## Bilan — Session du 2026-09-01 (Semaine 1, Jour 1)
+## Bilan, Session du 2026-09-01 (Semaine 1, Jour 1)
 
-**Objectif du jour :** connecter le dépôt à GitHub + comprendre le chapitre 2 (état de l'art). **Atteint ✅**
+**Objectif du jour :** connecter le dépôt à GitHub + comprendre le l'état de l'art. **Atteint ✅**
 
 **Savoirs (concepts compris) :**
 - Isolation conteneur vs VM et impact sur le budget RAM
 - Modèle d'exécution séquentiel Attaque/Analyse, cohérent avec le protocole de
-  reproductibilité (section 5.4)
+  reproductibilité (protocole de reproductibilité)
 - Positionnement scientifique de MCP-SENTINEL : angle réseau/SOC, en aval de la
-  littérature applicative existante (Radosevich & Halloran 2025 ; Hasan et al. — étude sur
+  littérature applicative existante (Radosevich & Halloran 2025 ; Hasan et al., étude sur
   >1000 serveurs MCP publiés ; Jamshidi et al. ; Bhatt et al. ; MCPSecBench ; MCPThreatHive)
 - Vide identifié par la Cloud Security Alliance (mai 2026) dans MITRE ATLAS concernant le
   pivot MCP en architecture multi-agents
@@ -199,10 +199,10 @@ essai. Toujours vérifier `Content-Type` avant de choisir l'outil de lecture.
 - Squelette `docker-compose.yml` créé : réseau isolé `mcp-sentinel-net` + service Neo4j
   (limite 1 Go RAM)
 - **À faire (prochaines étapes)** : sélection/build des serveurs MCP cibles (1 correct +
-  2-3 vulnérables reproduisant les CVE du tableau 3.2) ; ajout du service `analyzer` ;
+  2-3 vulnérables reproduisant les CVE du liste des CVE cibles (docs/REFERENCES.md)) ; ajout du service `analyzer` ;
   dimensionnement et ajout de la stack Wazuh (étape séparée, jamais simultanée avec Kali)
 
-## Session du 2026-10-17 — Traitement systématique des autocritiques
+## Session du 2026-10-17, Traitement systématique des autocritiques
 
 **Objectif :** transformer les trois limites avouées du README et l'item
 « À faire » de CVE-2025-66414 en fonctionnalités développées et testées, afin

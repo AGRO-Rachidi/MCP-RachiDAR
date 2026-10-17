@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL — Couche 4 : Peuplement complet du graphe Neo4j
+MCP-SENTINEL, Couche 4 : Peuplement complet du graphe Neo4j
 
-Construit le graphe complet à 4 types de noeuds prévu par le mémoire
-(section 3.5) : Host, MCPServer, Tool, Agent — reliés par EXPOSES,
+Construit le graphe complet à 4 types de noeuds prévu par la conception du projet
+(section 3.5) : Host, MCPServer, Tool, Agent, reliés par EXPOSES,
 INVOKES, RUNS_ON.
 
-Schéma retenu (déduit du texte du mémoire "où sont les serveurs MCP,
+Schéma retenu (déduit de la conception du projet "où sont les serveurs MCP,
 qui les expose, quels outils sont accessibles") :
 
     (Host)   -[:EXPOSES]->  (MCPServer)
@@ -22,7 +22,7 @@ Usage :
   python3 neo4j_peupler.py
   python3 neo4j_peupler.py logs/mcp-sentinel.log logs/mcp-graph.log
 
-Auteur : AGRO-Rachidi (MCP-SENTINEL, ENSGMM/UNSTIM)
+Auteur : AGRO-Rachidi (MCP-SENTINEL)
 """
 
 import os
@@ -47,7 +47,7 @@ def creer_contraintes(session):
     """
     Une contrainte par type de noeud identifiable de façon unique.
     Tool n'a pas de clé naturelle unique à lui seul (le nom "echo" peut
-    exister sur plusieurs serveurs) — on ne met donc pas de contrainte
+    exister sur plusieurs serveurs), on ne met donc pas de contrainte
     dessus, MERGE se chargera de l'unicité via la combinaison de propriétés.
     """
     session.run("""
@@ -63,7 +63,7 @@ def creer_contraintes(session):
 
 # ---------------------------------------------------------------------------
 # Traitement des alertes de sécurité (logs/mcp-sentinel.log)
-# Identique à la version précédente — inchangé
+# Identique à la version précédente, inchangé
 # ---------------------------------------------------------------------------
 
 def peupler_depuis_alerte(tx, alerte):
@@ -174,7 +174,7 @@ def traiter_outil_invoque(tx, evt):
     """
     Crée (si besoin) le noeud Agent et le noeud Tool, puis la relation
     Agent -[:INVOKES]-> Tool. C'est ICI que la relation d'invocation
-    réelle est enregistrée — au moment où l'action a effectivement eu lieu,
+    réelle est enregistrée, au moment où l'action a effectivement eu lieu,
     pas au moment de la simple découverte de l'outil (tools/list).
 
     On enregistre aussi si cette invocation particulière était authentifiée
@@ -207,7 +207,7 @@ TRAITEMENTS_GRAPHE = {
 
 def afficher_resume(session):
     print("\n" + "=" * 68)
-    print("  RÉSUMÉ DU GRAPHE NEO4J — MCP-SENTINEL (Host/Server/Tool/Agent)")
+    print("  RÉSUMÉ DU GRAPHE NEO4J, MCP-SENTINEL (Host/Server/Tool/Agent)")
     print("=" * 68)
 
     compte = session.run("""

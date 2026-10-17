@@ -1,4 +1,4 @@
-# Cible vulnérable — CVE-2025-49596
+# Cible vulnérable, CVE-2025-49596
 # MCP Inspector < 0.14.1 : absence d'authentification entre le proxy et le
 # client UI, permettant une exécution de code à distance (RCE).
 # Référence : https://github.com/advisories/GHSA-7f8r-222p-6f5g

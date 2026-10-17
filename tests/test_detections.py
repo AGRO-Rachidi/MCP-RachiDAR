@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL — Suite de tests automatisés (réponse à l'autocritique
+MCP-SENTINEL, Suite de tests automatisés (réponse à l'autocritique
 « aucune suite de tests automatisée »).
 
 Ces tests n'exigent NI scapy NI Docker : ils exercent directement la

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL — Analyse de métadonnées TLS (réponse à l'autocritique
+MCP-SENTINEL, Analyse de métadonnées TLS (réponse à l'autocritique
 « Les règles Sigma ne couvrent pas le trafic MCP chiffré (TLS) »).
 
 En production, la majorité des serveurs MCP exposés publiquement parlent
@@ -309,7 +309,7 @@ def _ecrire_jsonl(objet, chemin):
 
 def main():
     ap = argparse.ArgumentParser(
-        description="MCP-SENTINEL — extraction de métadonnées TLS "
+        description="MCP-SENTINEL, extraction de métadonnées TLS "
                     "(SNI + JA3) pour couverture du trafic MCP chiffré")
     ap.add_argument("pcap", help="Fichier PCAP (format classique)")
     ap.add_argument("--logfile", "-l", default=None,

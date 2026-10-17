@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL — Validation quantitative de la détection.
+MCP-SENTINEL, Validation quantitative de la détection.
 
 Réponse directe à l'autocritique : « Sur une capture de 30 paquets… »
 sans analyse de faux positifs. Ce script évalue le détecteur sur le corpus
@@ -105,8 +105,8 @@ def rapport_texte(par_classe, details):
     lignes.append("(corpus interne fabrique et etiquete par nous, "
                   "pas une evaluation de performance)")
     lignes.append(f"Corpus : {len(CORPUS)} requêtes étiquetées "
-                  f"({sum(1 for *_ , a in CORPUS if a)} malveillantes, "
-                  f"{sum(1 for *_ , a in CORPUS if not a)} bénignes)")
+                  f"({sum(1 for *_, a in CORPUS if a)} malveillantes, "
+                  f"{sum(1 for *_, a in CORPUS if not a)} bénignes)")
     lignes.append("=" * 70)
     lignes.append("")
     lignes.append(f"{'Classe':<28}{'Préc.':>8}{'Rappel':>8}"

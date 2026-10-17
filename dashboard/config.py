@@ -1,5 +1,5 @@
 """
-MCP-SENTINEL — Configuration centralisée
+MCP-SENTINEL, Configuration centralisée
 
 Toutes les valeurs configurables sont ici, lues depuis les variables
 d'environnement avec des valeurs par défaut pour le développement.
@@ -28,7 +28,7 @@ DESCRIPTION = (
     "non autorisés pour analystes SOC à ressources limitées"
 )
 AUTEUR      = "Rachidi Tchêgoun AGRO"
-INSTITUTION = "ENSGMM / UNSTIM — Bénin"
+INSTITUTION = "Recherche indépendante (Bénin)"
 DEPOT_GITHUB = "https://github.com/AGRO-Rachidi/MCP-Sentinel"
 DATE_BUILD  = "Octobre 2026"
 
@@ -51,21 +51,21 @@ LOG_GRAPHE  = RACINE_PROJET / os.getenv(
 # ---- CVE couvertes et leurs références officielles ----
 CVE_REFERENCES = {
     "CVE-2025-49596": {
-        "titre":      "Absence d'authentification — MCP Inspector < 0.14.1",
+        "titre":      "Absence d'authentification, MCP Inspector < 0.14.1",
         "classe":     "Absence d'authentification",
         "cvss":       9.4,
         "nvd_url":    "https://nvd.nist.gov/vuln/detail/CVE-2025-49596",
         "sigma_rule": "mcp_auth_absente.yml"
     },
     "CVE-2025-66414": {
-        "titre":      "Rebinding DNS — SDK MCP TypeScript < 1.24.0",
+        "titre":      "Rebinding DNS, SDK MCP TypeScript < 1.24.0",
         "classe":     "Rebinding DNS",
         "cvss":       8.1,
         "nvd_url":    "https://nvd.nist.gov/vuln/detail/CVE-2025-66414",
         "sigma_rule": "mcp_rebinding_dns.yml"
     },
     "CVE-2026-49257": {
-        "titre":      "Confused Deputy — mcp-pinot ≤ 3.0.1",
+        "titre":      "Confused Deputy, mcp-pinot ≤ 3.0.1",
         "classe":     "Confused Deputy",
         "cvss":       10.0,
         "nvd_url":    "https://nvd.nist.gov/vuln/detail/CVE-2026-49257",

@@ -20,15 +20,15 @@ MCP-SENTINEL est une première réponse à ce manque. Ce n'est pas un produit fi
 
 Le système est organisé en cinq couches qui s'enchaînent :
 
-**Couche 1 : Découverte** — identification des flux HTTP/SSE sur le réseau, en mode passif (écoute) ou actif (sondage périodique).
+**Couche 1 : Découverte**, identification des flux HTTP/SSE sur le réseau, en mode passif (écoute) ou actif (sondage périodique).
 
-**Couche 2 : Empreinte protocolaire** — le trafic MCP a une signature reconnaissable : des messages JSON-RPC 2.0 avec des méthodes spécifiques (`initialize`, `tools/list`, `tools/call`...). Un script Python lit les captures réseau (PCAP) et identifie ces signatures.
+**Couche 2 : Empreinte protocolaire**, le trafic MCP a une signature reconnaissable : des messages JSON-RPC 2.0 avec des méthodes spécifiques (`initialize`, `tools/list`, `tools/call`...). Un script Python lit les captures réseau (PCAP) et identifie ces signatures.
 
-**Couche 3 : Détection** — des règles au format Sigma décrivent les patterns dangereux (absence d'en-tête Authorization, incohérence de l'en-tête Host, exposition non authentifiée de la liste d'outils). Ces règles sont converties en requêtes Lucene pour Wazuh.
+**Couche 3 : Détection**, des règles au format Sigma décrivent les patterns dangereux (absence d'en-tête Authorization, incohérence de l'en-tête Host, exposition non authentifiée de la liste d'outils). Ces règles sont converties en requêtes Lucene pour Wazuh.
 
-**Couche 4 : Inventaire** — les serveurs MCP détectés et leurs relations (quel agent parle à quel serveur, quels outils sont exposés) sont stockés dans un graphe Neo4j. Cela répond aux questions de gouvernance : où sont mes serveurs MCP, qui les expose, quels outils sont accessibles ?
+**Couche 4 : Inventaire**, les serveurs MCP détectés et leurs relations (quel agent parle à quel serveur, quels outils sont exposés) sont stockés dans un graphe Neo4j. Cela répond aux questions de gouvernance : où sont mes serveurs MCP, qui les expose, quels outils sont accessibles ?
 
-**Couche 5 : Restitution** — un tableau de bord web affiche l'inventaire, les alertes Wazuh et les métriques de fiabilité de la détection.
+**Couche 5 : Restitution**, un tableau de bord web affiche l'inventaire, les alertes Wazuh et les métriques de fiabilité de la détection.
 
 ---
 
@@ -159,7 +159,7 @@ Résultat attendu : `Found 0 errors, 0 condition errors and 0 issues.`
 
 ## Résultats obtenus
 
-Sur une capture de 30 paquets générée en conditions contrôlées, le système détecte correctement les trois classes de vulnérabilités du tableau 3.2 du mémoire :
+Sur une capture de 30 paquets générée en conditions contrôlées, le système détecte correctement les trois classes de vulnérabilités décrites dans `docs/REFERENCES.md` :
 
 | CVE | Type d'alerte | Sévérité | Détecté |
 |-----|---------------|----------|---------|
@@ -209,7 +209,7 @@ comportement, il ne généralise rien.
 
 ---
 
-## Limites — et comment elles sont traitées
+## Limites, et comment elles sont traitées
 
 Ce projet reste une preuve de concept. Les trois limites initialement
 identifiées ont fait l'objet d'un traitement concret ; elles sont listées ici
@@ -250,7 +250,7 @@ vide taxonomique identifié par la Cloud Security Alliance (mai 2026).
 
 ## Auteur
 
-**Rachidi Tchêgoun AGRO** — étudiant ingénieur à l'ENSGMM/UNSTIM (Abomey, Bénin), autodidacte en cybersécurité et ingénierie de la sécurité.
+**Rachidi Tchêgoun AGRO** (Bénin), autodidacte en cybersécurité et ingénierie de la sécurité.
 
 **Contact :** via GitHub
 

@@ -1,4 +1,4 @@
-# Cible TÉMOIN (patchée) — CVE-2025-66414 (rebinding DNS corrigé)
+# Cible TÉMOIN (patchée), CVE-2025-66414 (rebinding DNS corrigé)
 # SDK MCP TypeScript épinglé à 1.24.0 (première version qui permet
 # enableDnsRebindingProtection avec liste blanche d'hôtes).
 
