@@ -71,7 +71,11 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None):
             continue
 
         ip_src, ip_dst = paquet[IP].src, paquet[IP].dst
-        port_dst = paquet[TCP].dport
+        # Le couple (ip_src, port_src) identifie le flux TCP du client : il
+        # répond à la question de l'analyste "qui a envoyé cette requête ?"
+        # et permet de relier chaque alerte à la vérité terrain d'un jeu de
+        # données étiqueté, sans dépendre de l'ordre des alertes.
+        port_src, port_dst = paquet[TCP].sport, paquet[TCP].dport
         ts = float(paquet.time)
         ts_iso = datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
 
@@ -148,6 +152,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None):
                     "type": "AUTH_ABSENTE", "cve": "CVE-2025-49596",
                     "severite": "CRITIQUE", "serveur_ip": ip_dst,
                     "serveur_port": port_dst, "methode": methode,
+                    "client_ip": ip_src, "client_port": port_src,
                     "detail": "Requête MCP acceptée sans en-tête Authorization"
                 }
                 alertes.append(alerte)
@@ -161,6 +166,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None):
                     "type": "REBINDING_DNS", "cve": "CVE-2025-66414",
                     "severite": "HAUTE", "serveur_ip": ip_dst,
                     "serveur_port": port_dst, "methode": methode,
+                    "client_ip": ip_src, "client_port": port_src,
                     "host_declare": valeur_host, "ip_reelle": ip_dst,
                     "detail": (f"En-tête Host '{valeur_host}' incohérent "
                                f"avec l'IP de destination '{ip_dst}'")
@@ -175,6 +181,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None):
                     "type": "INVENTAIRE_OUTILS_EXPOSE", "cve": "CVE-2026-49257",
                     "severite": "CRITIQUE", "serveur_ip": ip_dst,
                     "serveur_port": port_dst, "methode": "tools/list",
+                    "client_ip": ip_src, "client_port": port_src,
                     "detail": ("Inventaire des outils MCP accessible sans "
                                "authentification, confused deputy potentiel")
                 }

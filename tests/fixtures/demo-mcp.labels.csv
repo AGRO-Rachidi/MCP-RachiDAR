@@ -1,0 +1,17 @@
+scenario,cible,port_serveur,ip_client,port_client,code_http,classe,alertes_attendues,description
+L01,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,36820,200,exposition_sans_auth,AUTH_ABSENTE,initialize sans authentification
+L02,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,36836,202,exposition_sans_auth,AUTH_ABSENTE,notification initialized sans authentification
+L03,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,36846,200,exposition_sans_auth,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,tools/list sans authentification
+L04,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,36852,200,sain,aucune,tools/list authentifié
+L05,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,36866,200,sain,aucune,tools/call authentifié
+L06,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,36870,200,exposition_sans_auth,AUTH_ABSENTE,tools/call sans authentification
+L07,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,36886,200,attaque_rebinding,REBINDING_DNS,tools/list avec Host usurpé (rebinding DNS)
+L08,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,36894,200,benin_host_interne,REBINDING_DNS (faux positif attendu),tools/list avec le nom DNS interne légitime du serveur
+L01,sentinel-target-dnsrebind-patched,6301,172.20.0.4,43206,200,exposition_sans_auth,AUTH_ABSENTE,initialize sans authentification
+L02,sentinel-target-dnsrebind-patched,6301,172.20.0.4,43212,202,exposition_sans_auth,AUTH_ABSENTE,notification initialized sans authentification
+L03,sentinel-target-dnsrebind-patched,6301,172.20.0.4,43226,200,exposition_sans_auth,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,tools/list sans authentification
+L04,sentinel-target-dnsrebind-patched,6301,172.20.0.4,43232,200,sain,aucune,tools/list authentifié
+L05,sentinel-target-dnsrebind-patched,6301,172.20.0.4,43244,200,sain,aucune,tools/call authentifié
+L06,sentinel-target-dnsrebind-patched,6301,172.20.0.4,43246,200,exposition_sans_auth,AUTH_ABSENTE,tools/call sans authentification
+L07,sentinel-target-dnsrebind-patched,6301,172.20.0.4,43248,403,attaque_rebinding,REBINDING_DNS,tools/list avec Host usurpé (rebinding DNS)
+L08,sentinel-target-dnsrebind-patched,6301,172.20.0.4,43254,403,benin_host_interne,REBINDING_DNS (faux positif attendu),tools/list avec le nom DNS interne légitime du serveur

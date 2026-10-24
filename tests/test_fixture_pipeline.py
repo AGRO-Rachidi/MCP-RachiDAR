@@ -1,28 +1,70 @@
 #!/usr/bin/env python3
 """
-Test de bout en bout de l'analyseur sur la fixture PCAP.
+Tests de bout en bout de l'analyseur sur les fixtures PCAP.
 
-Ce test lit un vrai fichier PCAP, il nécessite donc scapy. S'il est absent
-(environnement minimal), le test est ignoré proprement plutôt qu'en échec :
-la logique de détection pure est déjà couverte sans scapy par les autres
-tests. En intégration continue, scapy est installé via requirements.txt.
+Deux fixtures, deux rôles :
+  - demo-mcp.pcap : capture RÉELLE du labo (vraies connexions TCP entre un
+    client curl et deux cibles MCP, voir scripts/generer_trafic_demo.sh),
+    accompagnée de ses étiquettes demo-mcp.labels.csv (vérité terrain par
+    flux). On vérifie que chaque flux lève exactement les alertes attendues.
+  - demo-mcp_synthetique.pcap : paquets forgés, conservés pour un cas limite
+    précis (paquets isolés, sans poignée de main TCP), voir
+    tests/fixtures/README.md.
+
+Ces tests lisent de vrais fichiers PCAP, ils nécessitent donc scapy. S'il est
+absent, ils sont ignorés proprement : la logique de détection pure est déjà
+couverte sans scapy par les autres tests.
 """
 
 import os
+import sys
 import pytest
 
 pytest.importorskip("scapy", reason="scapy requis pour lire un PCAP")
 
 import mcp_fingerprint as m  # noqa: E402
 
-FIXTURE = os.path.join(os.path.dirname(__file__), "fixtures", "demo-mcp.pcap")
+ICI = os.path.dirname(__file__)
+sys.path.insert(0, os.path.join(os.path.dirname(ICI), "scripts"))
+import comparer_attendu_obtenu as comp  # noqa: E402
+
+REEL = os.path.join(ICI, "fixtures", "demo-mcp.pcap")
+ETIQUETTES = os.path.join(ICI, "fixtures", "demo-mcp.labels.csv")
+SYNTHETIQUE = os.path.join(ICI, "fixtures", "demo-mcp_synthetique.pcap")
 
 
-def test_analyse_fixture_demo():
-    assert os.path.exists(FIXTURE), "fixture manquante : regénérer avec generer_pcap_demo.py"
-    rapport = m.analyser_pcap(FIXTURE)
-    r = rapport["resume"]
-    assert r["serveurs_mcp_detectes"] == 1
+def test_capture_reelle_conforme_flux_par_flux(tmp_path):
+    alertes = tmp_path / "alertes.jsonl"
+    rapport = m.analyser_pcap(REEL, chemin_log=str(alertes))
+    # Deux serveurs : la cible vulnérable et son témoin corrigé.
+    assert rapport["resume"]["serveurs_mcp_detectes"] == 2
+    lignes, conformes, niveau_serveur, orphelines = comp.comparer(
+        ETIQUETTES, str(alertes))
+    assert len(lignes) == 16
+    assert conformes == 16, [(e["scenario"], e["cible"], att, obt)
+                             for e, att, obt, ok in lignes if not ok]
+    assert not orphelines
+
+
+def test_capture_reelle_limites_connues(tmp_path):
+    """Fige les deux limites mises en évidence par le trafic réel.
+
+    Si une évolution des règles les corrige, ce test doit être mis à jour
+    consciemment (et la documentation avec), pas contourné.
+    """
+    alertes = tmp_path / "alertes.jsonl"
+    m.analyser_pcap(REEL, chemin_log=str(alertes))
+    lignes, _, niveau_serveur, _ = comp.comparer(ETIQUETTES, str(alertes))
+    # 1. Nom DNS interne légitime -> REBINDING_DNS (faux positif par conception).
+    benins = [obt for e, att, obt, ok in lignes if e["classe"] == "benin_host_interne"]
+    assert benins and all("REBINDING_DNS" in o for o in benins)
+    # 2. Seuil de fréquence arbitraire : 8 requêtes ordinaires suffisent.
+    assert {a["type"] for a in niveau_serveur} == {"FREQUENCE_ANORMALE"}
+
+
+def test_fixture_synthetique_cas_limite():
+    rapport = m.analyser_pcap(SYNTHETIQUE)
+    assert rapport["resume"]["serveurs_mcp_detectes"] == 1
     types = sorted(a["type"] for a in rapport["alertes"])
     assert types == ["AUTH_ABSENTE", "AUTH_ABSENTE", "AUTH_ABSENTE",
-                      "INVENTAIRE_OUTILS_EXPOSE", "REBINDING_DNS"]
+                     "INVENTAIRE_OUTILS_EXPOSE", "REBINDING_DNS"]

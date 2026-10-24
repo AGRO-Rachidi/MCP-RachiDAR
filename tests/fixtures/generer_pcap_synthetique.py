@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Génère le PCAP de démonstration tests/fixtures/demo-mcp.pcap.
+Génère le PCAP SYNTHÉTIQUE (forgé) tests/fixtures/demo-mcp_synthetique.pcap.
 
 Honnêteté : ce trafic est FABRIQUÉ par ce script (paquets forgés avec scapy
 sur l'interface de bouclage 127.0.0.1), il n'est PAS capturé depuis les
@@ -9,7 +9,7 @@ paquets) pour la démonstration et la non-régression, avec des horodatages
 fixes pour que les sorties soient rejouables à l'identique.
 
 Pour le régénérer :
-  python3 tests/fixtures/generer_pcap_demo.py tests/fixtures/demo-mcp.pcap
+  python3 tests/fixtures/generer_pcap_synthetique.py tests/fixtures/demo-mcp_synthetique.pcap
 
 Contenu (6 paquets) :
   1. initialize sans auth, Host cohérent      -> AUTH_ABSENTE + AGENT_CONNECTE
@@ -70,6 +70,6 @@ for i, p in enumerate(paquets):
     p.time = t0 + i
 
 if __name__ == "__main__":
-    sortie = sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures/demo-mcp.pcap"
+    sortie = sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures/demo-mcp_synthetique.pcap"
     wrpcap(sortie, paquets)
     print(f"{len(paquets)} paquets écrits dans {sortie}")
