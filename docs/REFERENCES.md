@@ -1,21 +1,27 @@
-# Références des vulnérabilités, MCP-SENTINEL
+# Références des vulnérabilités et de la spécification, MCP-SENTINEL
 
-Ce fichier est la source unique des vulnérabilités reproduites dans le labo.
+Ce fichier est la source unique des vulnérabilités reproduites dans le labo et
+des exigences de la spécification MCP sur lesquelles reposent nos règles.
 Tout autre fichier (README, règles Sigma, Dockerfiles, dashboard) renvoie ici
 plutôt que de recopier les identifiants, pour éviter les divergences.
 
-Principe d'honnêteté : les identifiants et métriques CVSS ci-dessous sont
-repris des sources citées. Les éléments que nous n'avons pas pu vérifier
-publiquement sont marqués NON VÉRIFIÉ.
+Principe d'honnêteté : chaque élément ci-dessous a été vérifié le 2026-10-24
+sur une source primaire (NVD via son API, base GitHub Advisory, OSV, dépôt du
+projet concerné, site officiel de la spécification). Un score CVSS n'a de sens
+qu'avec sa version (3.1 ou 4.0) et son auteur (NVD ou CNA, ici GitHub) : les
+deux sont donc toujours indiqués. Ce qui n'a pas pu être vérifié est marqué
+NON VÉRIFIÉ.
 
 ## CVE-2025-49596 : absence d'authentification (MCP Inspector)
 
 - Composant : MCP Inspector (outil de débogage), versions antérieures à 0.14.1.
-- Nature : le proxy accepte des requêtes sans vérification d'identité, ce qui
-  peut mener à une exécution de code à distance côté poste de développement.
-- Correctif : 0.14.1 (ajout d'un middleware d'authentification et de
-  validation d'origine).
-- CVSS : 9.4 (repris des sources ci-dessous).
+- Nature (NVD) : absence d'authentification entre le client Inspector et son
+  proxy ; des requêtes non authentifiées peuvent lancer des commandes MCP sur
+  stdio, d'où une exécution de code à distance.
+- Correctif : 0.14.1 (authentification par défaut et validation d'origine).
+- CVSS : 9.4, CVSS 4.0, attribué par la CNA GitHub (statut NVD « Deferred » au
+  2026-10-24 : pas de score NIST propre).
+- Publication NVD : 2025-06-13.
 - Références :
   - https://nvd.nist.gov/vuln/detail/CVE-2025-49596
   - https://github.com/advisories/GHSA-7f8r-222p-6f5g
@@ -26,12 +32,17 @@ publiquement sont marqués NON VÉRIFIÉ.
 ## CVE-2025-66414 : rebinding DNS (SDK MCP TypeScript)
 
 - Composant : SDK MCP TypeScript, versions antérieures à 1.24.0.
-- Nature : `StreamableHTTPServerTransport` ne valide pas l'en-tête Host par
-  défaut ; une page malveillante peut faire contacter un serveur MCP local par
-  le navigateur d'une victime (rebinding DNS).
+- Nature (NVD) : la protection contre le rebinding DNS n'est pas activée par
+  défaut pour les serveurs HTTP ; un serveur local sans authentification peut
+  être contacté par une page malveillante via le navigateur de la victime.
 - Correctif : 1.24.0 (option `enableDnsRebindingProtection` avec liste blanche
   d'hôtes).
-- CVSS : 8.1 (repris des sources ci-dessous).
+- CVSS : deux scores coexistent et ne doivent pas être confondus :
+  - 8.1, CVSS 3.1, attribué par NVD
+    (`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N`) ;
+  - 7.6, CVSS 4.0, attribué par la CNA GitHub.
+  Le README cite 8.1 : c'est le score NVD en CVSS 3.1.
+- Publication NVD : 2025-12-02.
 - Références :
   - https://nvd.nist.gov/vuln/detail/CVE-2025-66414
   - https://github.com/advisories/GHSA-w48q-cv73-mx4w
@@ -41,24 +52,108 @@ publiquement sont marqués NON VÉRIFIÉ.
 
 ## CVE-2026-49257 : confused deputy (mcp-pinot)
 
-- Composant : serveur MCP `mcp-pinot`, versions antérieures à 3.1.0.
-- Nature : par configuration par défaut (OAuth désactivé, écoute sur
-  `0.0.0.0:8080`), la totalité des outils d'accès à Apache Pinot est exposée
-  sans authentification. Le serveur relaie les requêtes vers Pinot avec ses
-  propres identifiants : un appelant non authentifié détourne cette autorité
-  de confiance (confused deputy).
-- Correctif : 3.1.0.
-- CVSS : 10.0 (repris de la source projet ci-dessous).
+- Composant : serveur MCP `mcp-pinot` (paquet PyPI `mcp-pinot-server`),
+  versions 3.0.1 et antérieures.
+- Nature (NVD) : par défaut, serveur HTTP MCP lié à `0.0.0.0:8080` sans
+  authentification ; tous les outils (exécution SQL, création de schéma,
+  modification de configuration de table) sont joignables par tout appelant
+  du réseau. Le serveur relaie ces appels avec ses propres identifiants
+  Pinot : confused deputy donnant lecture et écriture complètes sur le
+  cluster Pinot configuré.
+- Faiblesse : CWE-306 (absence d'authentification pour une fonction critique).
+- Correctif : 3.1.0, publiée le 2026-05-25 (PR 95 fusionnée le même jour,
+  commit 1c7d3f9). Le correctif lie le serveur à 127.0.0.1 par défaut et
+  refuse une exposition hors boucle locale sans OAuth.
+- CVSS : 10.0, CVSS 3.1, attribué par la CNA GitHub
+  (`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H`). Statut NVD au 2026-10-24 :
+  « Deferred » (pas d'analyse NIST propre).
+- Publication : avis GitHub publié le 2026-06-26 ; entrée NVD publiée le
+  2026-06-18 (dernière modification le 2026-06-23).
 - Références :
   - https://nvd.nist.gov/vuln/detail/CVE-2026-49257
-  - Dépôt projet : https://github.com/startreedata/mcp-pinot
-    (issue 90, PR 95, commit 1c7d3f9)
-- Note de vérification : les anciennes citations `GHSA-73cv-556c-w3g6` et
-  `PYSEC-2026-410`, présentes dans une version antérieure du dépôt, ont été
-  retirées car NON VÉRIFIÉES (introuvables publiquement au moment de la
-  rédaction). À confronter de nouveau à NVD/GHSA avant publication.
+  - https://github.com/advisories/GHSA-73cv-556c-w3g6
+    (également https://github.com/startreedata/mcp-pinot/security/advisories/GHSA-73cv-556c-w3g6)
+  - https://osv.dev/vulnerability/PYSEC-2026-410 (alias OSV/PyPA du même CVE)
+  - Issue : https://github.com/startreedata/mcp-pinot/issues/90
+  - PR : https://github.com/startreedata/mcp-pinot/pull/95
+  - Commit : https://github.com/startreedata/mcp-pinot/commit/1c7d3f9cd384854bf72c127d230bdb32299475ad
+  - Version corrigée : https://github.com/startreedata/mcp-pinot/releases/tag/v3.1.0
+  - Base tierce citée par le relecteur : https://vulert.com/vuln-db/CVE-2026-49257
+- Correction d'une erreur de la mission 1 : `GHSA-73cv-556c-w3g6` et
+  `PYSEC-2026-410` avaient été retirés comme « introuvables ». Ils existent
+  bien (vérifiés le 2026-10-24 sur l'API GitHub Advisory et l'API OSV, qui les
+  donnent comme alias de CVE-2026-49257). Ils sont rétablis.
 - Reproduction labo : `targets/mcp-pinot-vuln` (3.0.1) avec `targets/fake-pinot`
   comme serveur Pinot instrumenté (preuve du relais par les journaux).
+
+## Spécification MCP, révision 2026-07-28, transport Streamable HTTP
+
+Source : https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+(consultée le 2026-10-24). Compléments :
+https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning et
+https://modelcontextprotocol.io/specification/2026-07-28/basic/transports.
+
+Ce que la spécification exige, et ce qui en découle pour la détection réseau :
+
+1. En-tête `MCP-Protocol-Version` : OBLIGATOIRE (MUST) sur chaque POST vers
+   l'endpoint MCP. Sa valeur DOIT égaler le champ
+   `io.modelcontextprotocol/protocolVersion` du `_meta` du corps. Sinon : rejet
+   `400 Bad Request` avec l'erreur JSON-RPC `HeaderMismatch`. Version non
+   supportée : `400` et `UnsupportedProtocolVersionError` (code -32022, champ
+   `data.supported`). Un serveur qui accepte les clients antérieurs à
+   2025-06-18 PEUT traiter l'absence de l'en-tête comme la version 2025-03-26 ;
+   sinon il DOIT rejeter la requête.
+2. En-tête `Mcp-Method` : OBLIGATOIRE pour toutes les requêtes ; il recopie le
+   champ `method` du corps JSON-RPC.
+3. En-tête `Mcp-Name` : OBLIGATOIRE pour `tools/call`, `resources/read` et
+   `prompts/get` ; il recopie `params.name` (outil, prompt) ou `params.uri`
+   (ressource). Une valeur non représentable en ASCII simple est encodée
+   `=?base64?...?=` ; le serveur DOIT la décoder avant de comparer.
+4. En-têtes `Mcp-Param-{Nom}` : facultatifs côté serveur (annotation
+   `x-mcp-header` dans le schéma d'un outil), obligatoires côté client quand
+   l'annotation existe.
+5. Validation serveur : un serveur qui traite le corps DOIT rejeter une
+   requête dont les en-têtes contredisent le corps, ou dont un en-tête
+   standard requis manque ou est mal formé : `400 Bad Request` et erreur
+   JSON-RPC code `-32020` (`HeaderMismatch`). Justification donnée par la
+   spécification : éviter qu'un répartiteur de charge route sur l'en-tête
+   pendant que le serveur exécute selon le corps. C'est le fondement de
+   l'alerte `DESYNC_EN_TETE_CORPS` (voir docs/DESYNC.md).
+6. Fonctionnement sans état : plus de poignée de main `initialize` ni de
+   sessions au niveau du protocole. Chaque requête porte sa version, l'identité
+   du client et ses capacités dans `_meta`. Le flux GET et l'en-tête
+   `Mcp-Session-Id` sont retirés : un serveur uniquement 2026-07-28 DEVRAIT
+   répondre `405` à GET et DELETE et ignorer `Mcp-Session-Id`. La méthode
+   `server/discover` est OBLIGATOIRE côté serveur.
+7. Époques : « moderne » (2026-07-28 et après, métadonnées par requête) et
+   « héritée » (2025-11-25 et avant, poignée de main `initialize`). Un serveur
+   « double époque » choisit le comportement selon la première requête :
+   `_meta` moderne, servi sans état ; `initialize`, sémantique héritée.
+8. Sécurité : le serveur DOIT valider l'en-tête `Origin` (rebinding DNS) et
+   répondre `403` si celui-ci est présent et invalide ; il DEVRAIT se lier à
+   127.0.0.1 en local et DEVRAIT implémenter une authentification.
+
+Écarts entre la consigne de mission et la spécification (la spécification
+fait foi) :
+
+- La consigne parle d'en-têtes « Mcp-Method, Mcp-Name » sans préciser leur
+  portée : la spécification rend `Mcp-Name` obligatoire seulement pour trois
+  méthodes (`tools/call`, `resources/read`, `prompts/get`), pas pour toutes.
+- La consigne parle de rejet sans code : la spécification impose précisément
+  `400` et le code JSON-RPC `-32020` (`HeaderMismatch`).
+- La spécification exige la validation d'`Origin`, pas de `Host`. Notre règle
+  `REBINDING_DNS` observe `Host` (ce que corrige CVE-2025-66414 dans le SDK) ;
+  les deux signaux sont complémentaires et la règle reste valable.
+- Les notifications client vers serveur sur Streamable HTTP ne sont pas
+  définies par cette révision (« header requirements for notification POSTs
+  are not defined ») : nos règles ne doivent pas exiger d'en-têtes sur elles.
+
+Implémentations officielles de la révision 2026-07-28 (vérifiées le
+2026-10-24 dans les notes de version) : SDK Python `mcp` à partir de 2.0.0
+(publié le 2026-07-28 ; 2.3.0 publié le 2026-10-02 ajoute la validation des
+`Mcp-Param-*` par nom d'outil) ; SDK TypeScript scindé en
+`@modelcontextprotocol/server` 2.x (la ligne `@modelcontextprotocol/sdk` 1.x
+reste sur l'ancienne époque).
 
 ## Rappel de périmètre
 

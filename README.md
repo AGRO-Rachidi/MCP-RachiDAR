@@ -36,11 +36,11 @@ Le système est organisé en cinq couches qui s'enchaînent :
 
 Le labo reproduit trois classes d'attaques documentées dans la littérature récente :
 
-**CVE-2025-49596** (CVSS 9.4) : MCP Inspector, l'outil officiel de débogage d'Anthropic, acceptait n'importe quelle requête sans vérification d'identité dans ses versions antérieures à 0.14.1. La preuve est simple : la version vulnérable répond `200 OK` à une requête sans jeton, la version corrigée répond `401 Unauthorized` avant même de traiter quoi que ce soit.
+**CVE-2025-49596** (CVSS 4.0 : 9.4, source GitHub) : MCP Inspector, l'outil officiel de débogage d'Anthropic, acceptait n'importe quelle requête sans vérification d'identité dans ses versions antérieures à 0.14.1. La preuve est simple : la version vulnérable répond `200 OK` à une requête sans jeton, la version corrigée répond `401 Unauthorized` avant même de traiter quoi que ce soit.
 
-**CVE-2025-66414** (CVSS 8.1) : le SDK MCP officiel en TypeScript (versions < 1.24.0) ne vérifiait pas l'en-tête `Host` des requêtes entrantes. Un site web malveillant peut exploiter cette faille pour faire parler le navigateur d'une victime à son serveur MCP local, sans que le serveur ne réalise que la requête vient d'ailleurs.
+**CVE-2025-66414** (CVSS 3.1 : 8.1, source NVD) : le SDK MCP officiel en TypeScript (versions < 1.24.0) ne vérifiait pas l'en-tête `Host` des requêtes entrantes. Un site web malveillant peut exploiter cette faille pour faire parler le navigateur d'une victime à son serveur MCP local, sans que le serveur ne réalise que la requête vient d'ailleurs.
 
-**CVE-2026-49257** (CVSS 10.0) : le serveur MCP `mcp-pinot` (versions <= 3.0.1) expose sans authentification la totalité de ses outils d'accès à une base de données Apache Pinot. Comme il dispose de ses propres identifiants d'administrateur, n'importe qui sur le réseau peut lui demander d'exécuter du SQL arbitraire en son nom. C'est ce qu'on appelle un "confused deputy" : le serveur utilise son autorité de confiance au profit d'un appelant qui ne devrait pas en bénéficier.
+**CVE-2026-49257** (CVSS 3.1 : 10.0, source GitHub) : le serveur MCP `mcp-pinot` (versions <= 3.0.1) expose sans authentification la totalité de ses outils d'accès à une base de données Apache Pinot. Comme il dispose de ses propres identifiants d'administrateur, n'importe qui sur le réseau peut lui demander d'exécuter du SQL arbitraire en son nom. C'est ce qu'on appelle un "confused deputy" : le serveur utilise son autorité de confiance au profit d'un appelant qui ne devrait pas en bénéficier.
 
 ---
 
