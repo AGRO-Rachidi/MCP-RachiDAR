@@ -7,24 +7,24 @@ des journaux structurés en continu. Ce module lit un http.log Zeek (format
 JSON ou TSV) et produit les MÊMES alertes JSON Lines que l'analyseur PCAP,
 en réutilisant les règles de analyzer/mcp_common.py (source unique).
 
-Ce que Zeek http.log permet de voir, et ce qu'il NE permet PAS :
+Deux niveaux de visibilité, selon que le paquet Zeek du projet
+(zeek-mcp-sentinel/) est chargé ou non :
 
-  Visible dans http.log :
-    - présence d'un serveur MCP : champ `uri` (ex. /mcp) et `method` (POST) ;
+  http.log standard (sans le paquet) :
+    - présence d'un serveur MCP : champ `uri` (ex. /mcp) ;
     - rebinding DNS : champ `host` comparé à l'IP serveur `id.resp_h` ;
-    - absence d'authentification : UNIQUEMENT si un champ d'en-tête
-      d'autorisation est journalisé (ce n'est PAS le cas par défaut dans
-      Zeek ; il faut un script Zeek qui journalise cet en-tête).
+    - PAS d'authentification ni de méthode MCP (ni en-têtes, ni corps).
 
-  NON visible dans http.log (le corps HTTP n'y est pas) :
-    - le corps JSON-RPC, donc la méthode MCP exacte (initialize, tools/list,
-      tools/call). Par conséquent la classe INVENTAIRE_OUTILS_EXPOSE (qui
-      exige method == tools/list) et le graphe agents/outils ne sont PAS
-      dérivables de http.log seul.
+  http.log enrichi par zeek-mcp-sentinel :
+    - `auth_present` : présence d'un en-tête d'authentification (jamais sa
+      valeur) -> AUTH_ABSENTE devient décidable ;
+    - `mcp_method_body` : méthode JSON-RPC lue au début du corps
+      -> INVENTAIRE_OUTILS_EXPOSE devient décidable ;
+    - `mcp_method_header`, `mcp_name_header`, `mcp_protocol_version` :
+      en-têtes de la révision 2026-07-28 du protocole.
 
-Pour couvrir le corps, il faudrait un script Zeek complémentaire capturant la
-charge utile MCP ; une proposition (non implémentée) est donnée dans
-docs/ZEEK.md.
+Ce qui reste invisible même avec le paquet : le contenu des réponses (liste
+des outils exposés) et clientInfo, donc le graphe agents/outils complet.
 
 Usage :
   python3 analyzer/zeek_parser.py http.log --logfile logs/mcp-sentinel.log
@@ -37,17 +37,27 @@ import argparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mcp_common import (                      # noqa: E402
-    AUTH_HEADERS, ecrire_jsonl,
-    verifier_auth_absente, verifier_incoherence_host,
+    MCP_METHODS, ecrire_jsonl, evaluer_requete, verifier_incoherence_host,
 )
 
 # Indices d'URI considérés comme révélateurs d'un endpoint MCP.
 INDICES_URI_MCP = ("/mcp", "/sse", "/messages")
 
-# Noms de champs Zeek pouvant porter une autorisation, SI un script Zeek les
-# journalise (absents du http.log par défaut).
-CHAMPS_AUTH_ZEEK = {"authorization", "x_api_key", "x_auth_token", "x_mcp_token",
-                    "request_header_authorization"}
+# Colonnes ajoutées par le paquet zeek-mcp-sentinel. Leur présence dans une
+# ligne prouve que le paquet était chargé lors de la production du journal.
+CHAMP_AUTH = "auth_present"
+CHAMP_METHODE_CORPS = "mcp_method_body"
+
+# Métadonnées de chaque type d'alerte (identiques à l'analyseur PCAP).
+META_ALERTES = {
+    "AUTH_ABSENTE": ("CVE-2025-49596", "CRITIQUE",
+                     "Requête MCP sans en-tête d'authentification (source Zeek)"),
+    "REBINDING_DNS": ("CVE-2025-66414", "HAUTE",
+                      "En-tête Host incohérent avec l'IP serveur (source Zeek)"),
+    "INVENTAIRE_OUTILS_EXPOSE": ("CVE-2026-49257", "CRITIQUE",
+                                 "Inventaire des outils MCP demandé sans "
+                                 "authentification (source Zeek)"),
+}
 
 
 def _lignes_utiles(flux):
@@ -96,95 +106,110 @@ def _lire_tsv(lignes):
 
 def _val(enreg, cle, defaut=""):
     v = enreg.get(cle, defaut)
-    # Zeek note les champs absents "-" en TSV
-    return "" if v in ("-", None) else v
+    # Zeek note les champs absents "-" en TSV ("(empty)" pour un ensemble vide)
+    return "" if v in ("-", "(empty)", None) else v
 
 
-def _est_mcp(uri):
-    return any(ind in uri for ind in INDICES_URI_MCP)
+def _booleen(valeur):
+    """Booléen Zeek : true/false en JSON, T/F en TSV. None si indéterminé."""
+    if isinstance(valeur, bool):
+        return valeur
+    if valeur in ("T", "true"):
+        return True
+    if valeur in ("F", "false"):
+        return False
+    return None
 
 
-def _auth_journalisee(enreg):
-    """Retourne (journalisee: bool, en_tetes: dict) si un champ d'auth existe."""
-    presents = {}
-    for champ in CHAMPS_AUTH_ZEEK:
-        if champ in enreg and _val(enreg, champ):
-            # ramène au nom d'en-tête canonique attendu par mcp_common
-            canon = champ.replace("request_header_", "").replace("_", "-")
-            presents[canon] = _val(enreg, champ)
-    journalisee = any(c in enreg for c in CHAMPS_AUTH_ZEEK)
-    return journalisee, presents
+def _est_mcp(enreg):
+    """Requête MCP si l'URI l'indique OU si le paquet a lu une méthode MCP.
+
+    Le second critère compte : un serveur MCP peut être exposé sur une URI
+    quelconque (par exemple /api/v1), seule la méthode JSON-RPC le trahit.
+    """
+    uri = _val(enreg, "uri")
+    if any(ind in uri for ind in INDICES_URI_MCP):
+        return True
+    return _val(enreg, CHAMP_METHODE_CORPS) in MCP_METHODS
 
 
-def analyser_zeek_http(chemin, chemin_log=None):
-    enregistrements = lire_http_log(chemin)
+def _paquet_charge(enregistrements):
+    return any(CHAMP_AUTH in e for e in enregistrements)
+
+
+def evaluer_enregistrement(enreg):
+    """Applique les règles de mcp_common à une ligne de http.log.
+
+    Retourne (types_alertes, host_declare). Quand l'authentification n'est
+    pas journalisée (paquet absent), les règles qui en dépendent sont
+    retirées plutôt que levées à tort : "inconnu" n'est pas "absent".
+    """
+    ip_serveur = _val(enreg, "id.resp_h") or _val(enreg, "id_resp_h")
+    host = _val(enreg, "host")
+    methode = _val(enreg, CHAMP_METHODE_CORPS)
+    auth = _booleen(enreg.get(CHAMP_AUTH))
+
+    if auth is None:
+        incoherent, host_declare = verifier_incoherence_host({"host": host}, ip_serveur)
+        return (["REBINDING_DNS"] if incoherent else []), host_declare
+
+    # Reconstitue les en-têtes tels que mcp_common les attend. La valeur de
+    # l'en-tête d'autorisation est inconnue (jamais journalisée) et inutile :
+    # les règles ne testent que sa présence.
+    en_tetes = {"host": host} if host else {}
+    if auth:
+        en_tetes["authorization"] = "(présent, valeur non journalisée)"
+    ev = evaluer_requete(en_tetes, methode, ip_serveur)
+    return ev["types_alertes"], ev["host_declare"]
+
+
+def analyser_enregistrements(enregistrements, chemin_log=None, origine="zeek-http.log"):
     alertes = []
     serveurs_vus = set()
 
     for enreg in enregistrements:
-        uri = _val(enreg, "uri")
-        if not _est_mcp(uri):
+        if not _est_mcp(enreg):
             continue
 
         ip_serveur = _val(enreg, "id.resp_h") or _val(enreg, "id_resp_h")
         port_serveur = _val(enreg, "id.resp_p") or _val(enreg, "id_resp_p")
-        methode_http = _val(enreg, "method")
-        host = _val(enreg, "host")
-        ts = _val(enreg, "ts")
+        serveurs_vus.add((ip_serveur, str(port_serveur)))
 
-        # Présence d'un serveur MCP (information d'inventaire, pas une alerte)
-        cle = (ip_serveur, port_serveur)
-        if cle not in serveurs_vus:
-            serveurs_vus.add(cle)
-            ecrire_jsonl({
-                "timestamp": ts, "source": "mcp-sentinel-zeek",
-                "evenement": "MCP_SERVEUR_VU",
-                "serveur_ip": ip_serveur, "serveur_port": port_serveur,
-                "methode_http": methode_http, "uri": uri,
-                "detail": "Endpoint MCP observé via http.log Zeek (URI MCP)"
-            }, None)  # information, pas dans le flux d'alertes
-
-        # REBINDING_DNS : host incohérent avec l'IP serveur (visible dans Zeek)
-        incoherent, host_declare = verifier_incoherence_host(
-            {"host": host}, ip_serveur)
-        if incoherent:
+        types, host_declare = evaluer_enregistrement(enreg)
+        for t in types:
+            cve, severite, detail = META_ALERTES[t]
             alerte = {
-                "timestamp": ts, "source": "mcp-sentinel",
-                "type": "REBINDING_DNS", "cve": "CVE-2025-66414",
-                "severite": "HAUTE", "serveur_ip": ip_serveur,
-                "serveur_port": port_serveur, "methode": methode_http,
-                "host_declare": host_declare, "ip_reelle": ip_serveur,
-                "origine": "zeek-http.log",
-                "detail": (f"En-tete Host '{host_declare}' incoherent avec "
-                           f"l'IP serveur '{ip_serveur}' (source Zeek)")
+                "timestamp": _val(enreg, "ts"), "source": "mcp-sentinel",
+                "type": t, "cve": cve, "severite": severite,
+                "serveur_ip": ip_serveur, "serveur_port": port_serveur,
+                "client_ip": _val(enreg, "id.orig_h") or _val(enreg, "id_orig_h"),
+                "client_port": _val(enreg, "id.orig_p") or _val(enreg, "id_orig_p"),
+                "methode": _val(enreg, CHAMP_METHODE_CORPS) or _val(enreg, "method"),
+                "code_http": _val(enreg, "status_code"),
+                "uid_zeek": _val(enreg, "uid"),
+                "origine": origine, "detail": detail,
             }
+            if t == "REBINDING_DNS":
+                alerte["host_declare"] = host_declare
+                alerte["ip_reelle"] = ip_serveur
             alertes.append(alerte)
             ecrire_jsonl(alerte, chemin_log)
 
-        # AUTH_ABSENTE : seulement si l'en-tete d'auth est journalise par Zeek
-        journalisee, en_tetes_auth = _auth_journalisee(enreg)
-        if journalisee:
-            auth_absente, _ = verifier_auth_absente(en_tetes_auth)
-            if auth_absente:
-                alerte = {
-                    "timestamp": ts, "source": "mcp-sentinel",
-                    "type": "AUTH_ABSENTE", "cve": "CVE-2025-49596",
-                    "severite": "CRITIQUE", "serveur_ip": ip_serveur,
-                    "serveur_port": port_serveur, "methode": methode_http,
-                    "origine": "zeek-http.log",
-                    "detail": "Requete MCP sans en-tete d'autorisation (source Zeek)"
-                }
-                alertes.append(alerte)
-                ecrire_jsonl(alerte, chemin_log)
+    return alertes, serveurs_vus
 
+
+def analyser_zeek_http(chemin, chemin_log=None):
+    enregistrements = lire_http_log(chemin)
+    alertes, serveurs_vus = analyser_enregistrements(enregistrements, chemin_log)
+    paquet = _paquet_charge(enregistrements)
     return {
         "fichier": chemin,
         "serveurs_mcp_vus": len(serveurs_vus),
         "alertes": alertes,
-        "auth_indeterminee": not any(
-            _auth_journalisee(e)[0] for e in enregistrements),
-        "note": ("INVENTAIRE_OUTILS_EXPOSE et le graphe agents/outils ne sont "
-                 "pas derivables de http.log (corps JSON-RPC absent)."),
+        "paquet_zeek_mcp_sentinel": paquet,
+        "auth_indeterminee": not paquet,
+        "note": ("Contenu des réponses (outils exposés) et clientInfo non "
+                 "visibles dans http.log : graphe agents/outils partiel."),
     }
 
 

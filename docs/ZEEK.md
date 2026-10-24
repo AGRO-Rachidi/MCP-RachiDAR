@@ -5,53 +5,61 @@ continu. `analyzer/zeek_parser.py` lit un `http.log` Zeek (JSON ou TSV) et
 produit les mêmes alertes JSON Lines que l'analyseur PCAP, en réutilisant les
 règles de `analyzer/mcp_common.py`.
 
-## Tableau de correspondance PCAP vs Zeek (http.log)
+Le projet fournit un paquet Zeek, `zeek-mcp-sentinel/` (format zkg), qui
+ajoute à `http.log` les cinq champs dont la détection MCP a besoin (voir
+`zeek-mcp-sentinel/README.md`). Sans lui, un Zeek standard ne voit qu'une
+partie des classes.
 
-| Classe / événement | Analyseur PCAP | Zeek http.log seul | Pourquoi |
-|--------------------|----------------|--------------------|----------|
-| Présence serveur MCP | Oui (URI, méthodes JSON-RPC, corps) | Oui (URI `/mcp`, méthode HTTP) | l'URI et la méthode HTTP sont dans http.log |
-| REBINDING_DNS | Oui (en-tête Host) | Oui (champ `host` vs `id.resp_h`) | le Host est journalisé par Zeek |
-| AUTH_ABSENTE | Oui (en-têtes de la requête) | Conditionnel | http.log ne journalise PAS l'en-tête Authorization par défaut ; détectable seulement si un script Zeek le journalise |
-| INVENTAIRE_OUTILS_EXPOSE | Oui (method == tools/list dans le corps) | Non | le corps JSON-RPC n'est pas dans http.log |
-| Graphe agents/outils | Oui (clientInfo, tools/list, tools/call) | Non | ces informations sont dans le corps JSON-RPC |
+## Environnement de mesure
 
-Conclusion honnête : Zeek http.log fournit une détection PARTIELLE (rebinding
-DNS et inventaire des endpoints, auth sous condition). Il ne remplace pas
-l'analyse du corps MCP, mais il est précieux comme source continue déjà en
-place pour le rebinding et l'inventaire.
+- Zeek 9.0.0 (version LTS), image officielle `zeek/zeek:9.0.0`, empreinte
+  `sha256:70733f4e540ba1608e37e00c6a93d009f79734262c9ec2ba09d90aa9abc16de5`,
+  536 Mo sur disque (environ 176 Mo compressés au téléchargement).
+- Conteneur jetable (`--rm`), option `-C`, sortie JSON, utilisateur non root.
+- Entrée : la capture RÉELLE `tests/fixtures/demo-mcp.pcap` (16 flux TCP,
+  voir `tests/fixtures/README.md`). Commande : `bash scripts/generer_logs_zeek.sh`.
 
-## Proposition (NON implémentée) : script Zeek complémentaire pour le corps MCP
+## Tableau de correspondance sur la même capture réelle (2026-10-24)
 
-Pour couvrir ce que http.log ne voit pas, on pourrait écrire un script Zeek
-(`.zeek`) qui :
+Comptages produits par les sondes elles-mêmes, pas déduits.
 
-1. s'abonne à l'évènement `http_entity_data` pour reconstituer le corps des
-   requêtes et réponses HTTP vers les endpoints MCP (`/mcp`, `/sse`,
-   `/messages`) ;
-2. extrait le JSON-RPC du corps (champ `method`), identique à ce que fait
-   `mcp_common.extraire_json_rpc` ;
-3. journalise dans un flux dédié `mcp.log` les champs : `method` MCP,
-   `clientInfo`, présence d'un en-tête d'autorisation, liste d'outils des
-   réponses `tools/list` ;
-4. éventuellement journalise l'en-tête `Authorization` (présence seulement,
-   jamais la valeur) pour permettre AUTH_ABSENTE de façon fiable.
+| Classe / événement | Analyseur PCAP | Zeek standard | Zeek + paquet | Explication des différences |
+|--------------------|----------------|---------------|---------------|-----------------------------|
+| Serveurs MCP vus | 2 | 2 | 2 | l'URI `/mcp` suffit, elle est dans http.log |
+| AUTH_ABSENTE | 8 | 0 (indéterminé) | 8 | Zeek standard ne journalise pas l'en-tête Authorization ; le paquet journalise sa présence (`auth_present`) |
+| INVENTAIRE_OUTILS_EXPOSE | 2 | 0 | 2 | exige la méthode `tools/list`, qui est dans le corps ; le paquet la lit (`mcp_method_body`) |
+| REBINDING_DNS | 4 | 4 | 4 | le champ `host` est dans http.log standard |
+| FREQUENCE_ANORMALE | 2 | 0 | 0 | règle implémentée seulement dans l'analyseur PCAP (fenêtre glissante) ; portage possible, non fait |
+| Conformité flux par flux | 16/16 | 8/16 | 16/16 | les 8 écarts du Zeek standard sont exactement les flux `exposition_sans_auth` |
+| Version du protocole | oui (corps et en-tête) | non | partielle | le paquet lit l'en-tête `MCP-Protocol-Version` ; sur l'époque héritée, la version d'`initialize` n'est que dans le corps |
+| Agent (clientInfo) | oui | non | non | clientInfo est dans le corps ; le paquet ne l'extrait pas (minimisation) |
+| Outil appelé | oui (corps) | non | époque moderne seulement | via l'en-tête `Mcp-Name` (révision 2026-07-28) ; absent de l'époque héritée |
+| Outils exposés (réponse tools/list) | oui | non | non | contenu des réponses non journalisé |
 
-Ce flux `mcp.log` serait ensuite lu par un futur `analyzer/zeek_mcp_parser.py`
-réutilisant `mcp_common.evaluer_requete`, ce qui porterait la couverture Zeek
-au niveau de l'analyseur PCAP. Cette piste n'est pas implémentée ici ; elle est
-laissée comme travail proposé, à discuter.
+Le test `tests/test_zeek_parser.py::test_coherence_avec_pcap_meme_capture`
+vérifie que, flux par flux, l'analyseur PCAP et le parser Zeek enrichi lèvent
+exactement les mêmes alertes de requête sur cette capture.
 
-## Générer de vrais journaux Zeek (étape soumise à accord)
+Conclusion : avec le paquet, Zeek couvre toutes les classes de requête au
+même niveau que l'analyseur PCAP, sans conserver ni corps ni secret. Il reste
+en deçà pour le graphe agents/outils (clientInfo, outils exposés), qui exige
+le contenu des messages.
 
-Le PCAP de démonstration étant forgé (sans poignée de main TCP complète), Zeek
-n'en tire pas de `http.log` exploitable. Il faut une capture issue des
-conteneurs réels. Le téléchargement de l'image Docker Zeek et l'exécution des
-conteneurs relèvent de l'installation lourde soumise à accord. Procédure une
-fois l'accord donné (image à version figée, conteneur jetable, nettoyage) :
+## Ce que le paquet ne fait pas, volontairement
 
-```bash
-df -h /                                  # vérifier l'espace avant
-docker run --rm -v "$PWD:/data" -w /data zeek/zeek:<version-figée> \
-    zeek -C -r capture-reelle.pcap LogAscii::use_json=T
-docker rmi zeek/zeek:<version-figée>     # nettoyage, noter taille et version
-```
+- Il ne journalise jamais la valeur d'un en-tête d'authentification.
+- Il ne journalise jamais le corps ni les arguments d'un outil. Seul le nom
+  de la méthode JSON-RPC est extrait des 4 premiers Ko du corps.
+- Il ne lit pas les réponses (liste d'outils exposés) : ce serait journaliser
+  des données métier, hors du strict nécessaire à la détection.
+
+## Limites connues
+
+- Trafic chiffré (HTTPS) : Zeek ne voit ni en-têtes ni corps sans
+  déchiffrement ; seules les métadonnées TLS restent (voir
+  `analyzer/tls_metadata.py`).
+- Extraction textuelle de `"method"` : un objet imbriqué contenant une clé
+  `method` placé avant la méthode principale tromperait l'extraction (les SDK
+  officiels placent `method` avant `params`).
+- Validé sur une seule capture de laboratoire (16 transactions HTTP) ; pas
+  encore sur trafic tiers.

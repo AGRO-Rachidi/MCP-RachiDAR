@@ -3,7 +3,23 @@
 #empty_field	(empty)
 #unset_field	-
 #path	http
-#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	method	host	uri	status_code	user_agent
-#types	time	string	addr	port	addr	port	count	string	string	count	string
-1760000000.0	C1	127.0.0.1	54321	127.0.0.1	6300	POST	127.0.0.1:6300	/mcp	200	demo-agent
-1760000003.0	C4	127.0.0.1	54321	127.0.0.1	6300	POST	attacker.evil.com	/mcp	200	demo-agent
+#open	2026-10-24-15-59-21
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	trans_depth	method	host	uri	referrer	version	user_agent	origin	request_body_len	response_body_len	status_code	status_msg	info_code	info_msg	tags	username	password	proxied	orig_fuids	orig_filenames	orig_mime_types	resp_fuids	resp_filenames	resp_mime_types	auth_present	mcp_method_header	mcp_name_header	mcp_protocol_version	mcp_method_body
+#types	time	string	addr	port	addr	port	count	string	string	string	string	string	string	string	count	count	count	string	count	string	set[enum]	string	string	set[string]	vector[string]	vector[string]	vector[string]	vector[string]	vector[string]	vector[string]	bool	string	string	string	string
+1792856260.966788	Cuf4DC4P9tyIWWsRbk	172.20.0.4	36820	172.20.0.2	6300	1	POST	localhost:6300	/mcp	-	1.1	curl/8.10.1	-	173	203	200	OK	-	-	(empty)	-	-	-	FA79JOEYKswSSa8Cc	-	text/json	F7BP3K1UWvk8KXK25l	-	text/plain	F	-	-	-	initialize
+1792856261.347442	CLrwQy2eA3AT3jcYtb	172.20.0.4	36836	172.20.0.2	6300	1	POST	localhost:6300	/mcp	-	1.1	curl/8.10.1	-	54	0	202	Accepted	-	-	(empty)	-	-	-	F9haSU1t3Yui1K8aAj	-	text/json	-	-	-	F	-	-	2025-06-18	notifications/initialized
+1792856261.728123	CSVQPg169VflGB6z3i	172.20.0.4	36846	172.20.0.2	6300	1	POST	localhost:6300	/mcp	-	1.1	curl/8.10.1	-	58	319	200	OK	-	-	(empty)	-	-	-	F82VN24oKJebGg9QLe	-	text/json	FLzlhpJtbWT4NlRHc	-	text/plain	F	-	-	2025-06-18	tools/list
+1792856262.111217	Cr4yGBNkyi8mfmFhi	172.20.0.4	36852	172.20.0.2	6300	1	POST	localhost:6300	/mcp	-	1.1	curl/8.10.1	-	58	319	200	OK	-	-	(empty)	-	-	-	FN54wHBNtMKIKENqb	-	text/json	Fi85t225pdc3IYZCM4	-	text/plain	T	-	-	2025-06-18	tools/list
+1792856262.489800	CZBhDz2K7eAlxW7V93	172.20.0.4	36866	172.20.0.2	6300	1	POST	localhost:6300	/mcp	-	1.1	curl/8.10.1	-	105	103	200	OK	-	-	(empty)	-	-	-	FFHEFGRjK9Na3EOD9	-	text/json	FZYKeX39gUc0A8ny9c	-	text/plain	T	-	-	2025-06-18	tools/call
+1792856262.869701	CxhPSx1ZttldDtMZik	172.20.0.4	36870	172.20.0.2	6300	1	POST	localhost:6300	/mcp	-	1.1	curl/8.10.1	-	105	103	200	OK	-	-	(empty)	-	-	-	FQHEzBITwQiZlZBJ8	-	text/json	FGX2TU1FIv3QErYBX	-	text/plain	F	-	-	2025-06-18	tools/call
+1792856263.251799	CFFvXm1u7312ceLiYj	172.20.0.4	36886	172.20.0.2	6300	1	POST	evil.attacker.example:6300	/mcp	-	1.1	curl/8.10.1	-	58	319	200	OK	-	-	(empty)	-	-	-	Fn0hLa24Mi4nvxbJmh	-	text/json	F786zNkFFitXCbvMi	-	text/plain	T	-	-	2025-06-18	tools/list
+1792856263.633904	CTzKXb2VKBqHe7yjFb	172.20.0.4	36894	172.20.0.2	6300	1	POST	sentinel-target-dnsrebind-vuln:6300	/mcp	-	1.1	curl/8.10.1	-	58	319	200	OK	-	-	(empty)	-	-	-	FGOMY63hNc5GnZSrd1	-	text/json	FwjUEA2QCo6hUOTWUa	-	text/plain	T	-	-	2025-06-18	tools/list
+1792856264.015269	CX1cXqy1QWxDWOiM3	172.20.0.4	43206	172.20.0.3	6301	1	POST	localhost:6301	/mcp	-	1.1	curl/8.10.1	-	173	204	200	OK	-	-	(empty)	-	-	-	FAb7tF2QQEAiuBN6y1	-	text/json	Fbg2QC2FJoIJfRYAja	-	text/plain	F	-	-	-	initialize
+1792856264.399353	Cdgpanp1BsKMRxj57	172.20.0.4	43212	172.20.0.3	6301	1	POST	localhost:6301	/mcp	-	1.1	curl/8.10.1	-	54	0	202	Accepted	-	-	(empty)	-	-	-	F6wVAuNp4WpUj0834	-	text/json	-	-	-	F	-	-	2025-06-18	notifications/initialized
+1792856264.778192	CGFIQ31vQEQi4iFhZ2	172.20.0.4	43226	172.20.0.3	6301	1	POST	localhost:6301	/mcp	-	1.1	curl/8.10.1	-	58	359	200	OK	-	-	(empty)	-	-	-	FO1gag2zMzd3XawTQi	-	text/json	FB0ZuH1C9iBEfLNfV3	-	text/plain	F	-	-	2025-06-18	tools/list
+1792856265.157284	CbkfeW3EvXXm2Z0CP	172.20.0.4	43232	172.20.0.3	6301	1	POST	localhost:6301	/mcp	-	1.1	curl/8.10.1	-	58	359	200	OK	-	-	(empty)	-	-	-	FLHB3N2zWBtkncpAl4	-	text/json	FKKOXr1HfnmsrU8Yu7	-	text/plain	T	-	-	2025-06-18	tools/list
+1792856265.540096	CmUoqx3EgG48OI1Emh	172.20.0.4	43244	172.20.0.3	6301	1	POST	localhost:6301	/mcp	-	1.1	curl/8.10.1	-	105	103	200	OK	-	-	(empty)	-	-	-	FUlQVE3CBlvqI9F5V2	-	text/json	FOP89C1el2yqbPXuHd	-	text/plain	T	-	-	2025-06-18	tools/call
+1792856265.958642	Cifnh04BsuO7Nnb9th	172.20.0.4	43246	172.20.0.3	6301	1	POST	localhost:6301	/mcp	-	1.1	curl/8.10.1	-	105	103	200	OK	-	-	(empty)	-	-	-	FFDq2o4Wf2yb4qsDWl	-	text/json	FP7XTp4qKij8GZAA0e	-	text/plain	F	-	-	2025-06-18	tools/call
+1792856266.344494	Crvwr33fmzG5Waxojh	172.20.0.4	43248	172.20.0.3	6301	1	POST	evil.attacker.example:6301	/mcp	-	1.1	curl/8.10.1	-	58	111	403	Forbidden	-	-	(empty)	-	-	-	FdPqCF7mhIz1Gt906	-	text/json	Fzh8682P2FFBXslmW3	-	text/json	T	-	-	2025-06-18	tools/list
+1792856266.722715	CfMK4f4kFgeabeGel7	172.20.0.4	43254	172.20.0.3	6301	1	POST	sentinel-target-dnsrebind-patched:6301	/mcp	-	1.1	curl/8.10.1	-	58	123	403	Forbidden	-	-	(empty)	-	-	-	FaR7i54u9oOAIWZg84	-	text/json	FghA9nomt9yD3erYh	-	text/json	T	-	-	2025-06-18	tools/list
+#close	2026-10-24-15-59-21

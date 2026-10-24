@@ -1,0 +1,9 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	http
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	method	host	uri	status_code	user_agent
+#types	time	string	addr	port	addr	port	count	string	string	count	string
+1760000000.0	C1	127.0.0.1	54321	127.0.0.1	6300	POST	127.0.0.1:6300	/mcp	200	demo-agent
+1760000003.0	C4	127.0.0.1	54321	127.0.0.1	6300	POST	attacker.evil.com	/mcp	200	demo-agent

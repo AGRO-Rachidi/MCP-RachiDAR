@@ -1,24 +1,24 @@
 # Fixtures Zeek
 
-Deux journaux `http.log` Zeek représentatifs du trafic de démonstration :
+## Journaux RÉELS (produits par Zeek, pas écrits à la main)
 
-- `http.json.log` : format JSON (équivaut à `LogAscii::use_json=T`), 5 requêtes.
-- `http.tsv.log` : format TSV classique avec en-têtes `#fields` / `#types`,
-  version réduite incluant le cas de rebinding.
+Produits le 2026-10-24 par `scripts/generer_logs_zeek.sh` : Zeek 9.0.0
+(image officielle `zeek/zeek:9.0.0`) lit la capture réelle
+`tests/fixtures/demo-mcp.pcap` (16 flux TCP, voir `../README.md`).
 
-Honnêteté sur l'origine : ces deux fichiers sont **forgés à la main**. Ils ne
-sont PAS produits par une exécution réelle de Zeek. Raison : le PCAP de
-démonstration est lui-même forgé (paquets sans poignée de main TCP complète),
-et Zeek ne reconstruirait pas de flux HTTP exploitable à partir de ce PCAP.
+| Fichier | Zeek | Format | Rôle |
+|---------|------|--------|------|
+| `http_standard.log` | sans paquet | JSON | ce dont dispose un SOC avec un Zeek par défaut |
+| `http.log` | + zeek-mcp-sentinel | JSON | journal enrichi (auth_present, en-têtes MCP, méthode du corps) |
+| `http.tsv.log` | + zeek-mcp-sentinel | TSV | même contenu au format par défaut de Zeek |
+| `conn.log` | + zeek-mcp-sentinel | JSON | connexions TCP (contrôle : 16 flux) |
 
-Pour produire de VRAIS journaux Zeek, il faut une capture issue des conteneurs
-cibles réels (poignée de main TCP complète), puis Zeek sur cette capture. Cette
-étape nécessite de télécharger une image Docker Zeek et de lancer les
-conteneurs, ce qui est soumis à l'accord explicite du superviseur (voir
-docs/ZEEK.md). Commande type une fois l'accord donné :
+Aucun de ces fichiers ne contient de valeur d'en-tête d'authentification
+(vérifié par `tests/test_zeek_parser.py`).
 
-```bash
-docker run --rm -v "$PWD:/data" -w /data zeek/zeek:<version-figée> \
-    zeek -C -r capture-reelle.pcap LogAscii::use_json=T
-# puis conserver conn.log et http.log ici (tests/fixtures/zeek/)
-```
+## Journaux SYNTHÉTIQUES (forgés à la main, cas limite)
+
+`http_synthetique.json.log` et `http_synthetique.tsv.log` : anciennes
+fixtures de la mission 1, écrites à la main. Elles ne sont PAS produites par
+Zeek. Conservées pour un cas limite : un http.log minimal, sans les colonnes
+optionnelles, que le parser doit lire sans erreur.
