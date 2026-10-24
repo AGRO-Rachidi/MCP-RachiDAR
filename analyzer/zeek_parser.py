@@ -26,19 +26,33 @@ Deux niveaux de visibilité, selon que le paquet Zeek du projet
 Ce qui reste invisible même avec le paquet : le contenu des réponses (liste
 des outils exposés) et clientInfo, donc le graphe agents/outils complet.
 
+Chasse rétroactive : l'argument peut être un DOSSIER de journaux archivés
+(par exemple l'arborescence logs/AAAA-MM-JJ/http.HH:MM:SS-HH:MM:SS.log.gz
+qu'écrit Zeek en production), filtré par --depuis et --jusqua. Un serveur MCP
+éphémère, disparu depuis, se retrouve ainsi dans les archives.
+
 Usage :
   python3 analyzer/zeek_parser.py http.log --logfile logs/mcp-sentinel.log
+  python3 analyzer/zeek_parser.py /archives/zeek --depuis 2026-10-01 \
+      --jusqua 2026-10-24 --graphlog logs/mcp-graph.log
 """
 
 import os
 import sys
+import gzip
 import json
 import argparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mcp_common import (                      # noqa: E402
     MCP_METHODS, ecrire_jsonl, evaluer_requete, verifier_incoherence_host,
+    detecter_version_protocole, verifier_desync, severite_desync,
+    evenement_serveur_observe,
 )
+from politique import (                       # noqa: E402
+    Politique, alertes_politique_requete, alertes_serveurs_non_declares,
+)
+from datetime import datetime, timezone       # noqa: E402
 
 # Indices d'URI considérés comme révélateurs d'un endpoint MCP.
 INDICES_URI_MCP = ("/mcp", "/sse", "/messages")
@@ -68,8 +82,13 @@ def _lignes_utiles(flux):
 
 
 def lire_http_log(chemin):
-    """Retourne une liste de dicts normalisés depuis un http.log JSON ou TSV."""
-    with open(chemin, encoding="utf-8") as f:
+    """Retourne une liste de dicts normalisés depuis un http.log JSON ou TSV.
+
+    Les archives Zeek sont compressées (.gz) : on les lit sans décompresser
+    sur disque, pour ne rien écrire chez l'utilisateur.
+    """
+    ouvrir = gzip.open if str(chemin).endswith(".gz") else open
+    with ouvrir(chemin, "rt", encoding="utf-8") as f:
         contenu = list(_lignes_utiles(f))
     if not contenu:
         return []
@@ -102,6 +121,56 @@ def _lire_tsv(lignes):
             enreg[nom] = valeurs[i] if i < len(valeurs) else "-"
         enregistrements.append(enreg)
     return enregistrements
+
+
+def trouver_journaux_http(dossier):
+    """Tous les http*.log et http*.log.gz sous un dossier, triés par chemin.
+
+    Le tri par chemin suit l'ordre chronologique de l'arborescence Zeek
+    (dossiers AAAA-MM-JJ, fichiers horodatés).
+    """
+    trouves = []
+    for racine, _dossiers, fichiers in os.walk(dossier):
+        for nom in fichiers:
+            if nom.startswith("http") and (nom.endswith(".log") or nom.endswith(".log.gz")):
+                trouves.append(os.path.join(racine, nom))
+    return sorted(trouves)
+
+
+def ts_epoch(enreg):
+    """Horodatage Zeek en secondes Unix (JSON : nombre ; TSV : chaîne ;
+    option json_timestamps ISO 8601 : chaîne datée). None si illisible."""
+    v = enreg.get("ts")
+    if v in (None, "", "-"):
+        return None
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        pass
+    try:
+        return datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def borne_date(texte, fin=False):
+    """'2026-10-24' ou date ISO complète -> secondes Unix (UTC).
+
+    Une date seule en borne de fin couvre toute la journée (jusqu'à 23:59:59),
+    ce qu'attend un analyste qui écrit --jusqua 2026-10-24.
+    """
+    if texte is None:
+        return None
+    d = datetime.fromisoformat(texte)
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    if fin and len(texte) == 10:
+        return d.timestamp() + 86400 - 1e-6
+    return d.timestamp()
+
+
+def _iso(t):
+    return datetime.fromtimestamp(t, tz=timezone.utc).isoformat() if t is not None else ""
 
 
 def _val(enreg, cle, defaut=""):
@@ -137,7 +206,18 @@ def _paquet_charge(enregistrements):
     return any(CHAMP_AUTH in e for e in enregistrements)
 
 
-def evaluer_enregistrement(enreg):
+def _en_tetes_mcp(enreg):
+    """En-têtes MCP journalisés par le paquet, au format de mcp_common."""
+    en_tetes = {}
+    for champ, nom in (("mcp_method_header", "mcp-method"),
+                       ("mcp_name_header", "mcp-name"),
+                       ("mcp_protocol_version", "mcp-protocol-version")):
+        if _val(enreg, champ):
+            en_tetes[nom] = _val(enreg, champ)
+    return en_tetes
+
+
+def evaluer_enregistrement(enreg, hotes_declares=None):
     """Applique les règles de mcp_common à une ligne de http.log.
 
     Retourne (types_alertes, host_declare). Quand l'authentification n'est
@@ -150,7 +230,8 @@ def evaluer_enregistrement(enreg):
     auth = _booleen(enreg.get(CHAMP_AUTH))
 
     if auth is None:
-        incoherent, host_declare = verifier_incoherence_host({"host": host}, ip_serveur)
+        incoherent, host_declare = verifier_incoherence_host(
+            {"host": host}, ip_serveur, hotes_declares)
         return (["REBINDING_DNS"] if incoherent else []), host_declare
 
     # Reconstitue les en-têtes tels que mcp_common les attend. La valeur de
@@ -159,13 +240,14 @@ def evaluer_enregistrement(enreg):
     en_tetes = {"host": host} if host else {}
     if auth:
         en_tetes["authorization"] = "(présent, valeur non journalisée)"
-    ev = evaluer_requete(en_tetes, methode, ip_serveur)
+    ev = evaluer_requete(en_tetes, methode, ip_serveur, hotes_declares)
     return ev["types_alertes"], ev["host_declare"]
 
 
-def analyser_enregistrements(enregistrements, chemin_log=None, origine="zeek-http.log"):
+def analyser_enregistrements(enregistrements, chemin_log=None,
+                             origine="zeek-http.log", politique=None):
     alertes = []
-    serveurs_vus = set()
+    hosts_par_serveur = {}
 
     for enreg in enregistrements:
         if not _est_mcp(enreg):
@@ -173,37 +255,122 @@ def analyser_enregistrements(enregistrements, chemin_log=None, origine="zeek-htt
 
         ip_serveur = _val(enreg, "id.resp_h") or _val(enreg, "id_resp_h")
         port_serveur = _val(enreg, "id.resp_p") or _val(enreg, "id_resp_p")
-        serveurs_vus.add((ip_serveur, str(port_serveur)))
+        serveur = (ip_serveur, int(port_serveur) if str(port_serveur).isdigit()
+                   else port_serveur)
+        client = (_val(enreg, "id.orig_h") or _val(enreg, "id_orig_h"),
+                  _val(enreg, "id.orig_p") or _val(enreg, "id_orig_p"))
+        hosts_par_serveur.setdefault(serveur, set()).add(_val(enreg, "host"))
+        methode = _val(enreg, CHAMP_METHODE_CORPS)
+        code = _val(enreg, "status_code")
+        ts = _iso(ts_epoch(enreg))
 
-        types, host_declare = evaluer_enregistrement(enreg)
+        # Version : Zeek ne voit que l'en-tête MCP-Protocol-Version et la
+        # méthode ; la version portée par le corps (_meta, initialize) lui
+        # échappe (voir docs/ZEEK.md).
+        en_tetes = _en_tetes_mcp(enreg)
+        rpc = {"method": methode} if methode else {}
+        version = detecter_version_protocole(en_tetes, rpc)
+
+        hotes = politique.hotes_declares(serveur[1]) if politique else None
+        types, host_declare = evaluer_enregistrement(enreg, hotes)
+
+        nouvelles = []
         for t in types:
             cve, severite, detail = META_ALERTES[t]
-            alerte = {
-                "timestamp": _val(enreg, "ts"), "source": "mcp-sentinel",
-                "type": t, "cve": cve, "severite": severite,
-                "serveur_ip": ip_serveur, "serveur_port": port_serveur,
-                "client_ip": _val(enreg, "id.orig_h") or _val(enreg, "id_orig_h"),
-                "client_port": _val(enreg, "id.orig_p") or _val(enreg, "id_orig_p"),
-                "methode": _val(enreg, CHAMP_METHODE_CORPS) or _val(enreg, "method"),
-                "code_http": _val(enreg, "status_code"),
-                "uid_zeek": _val(enreg, "uid"),
-                "origine": origine, "detail": detail,
-            }
+            alerte = {"type": t, "cve": cve, "severite": severite, "detail": detail}
             if t == "REBINDING_DNS":
                 alerte["host_declare"] = host_declare
                 alerte["ip_reelle"] = ip_serveur
+            nouvelles.append(alerte)
+
+        # Désynchronisation : seule la MÉTHODE est comparable côté Zeek (le
+        # paquet ne lit pas le nom d'outil du corps, par minimisation).
+        if methode:
+            desaccords = [d for d in verifier_desync(en_tetes, rpc)
+                          if d["entete"] == "Mcp-Method"]
+            if desaccords:
+                d = desaccords[0]
+                nouvelles.append({
+                    "type": "DESYNC_EN_TETE_CORPS", "cve": None,
+                    "severite": severite_desync(code), "desaccords": desaccords,
+                    "detail": (f"Mcp-Method='{d['valeur_entete']}' contre "
+                               f"corps='{d['valeur_corps']}' (source Zeek)")})
+
+        outil = _val(enreg, "mcp_name_header") if methode == "tools/call" else None
+        for a in alertes_politique_requete(politique, serveur, client,
+                                           methode or _val(enreg, "method"),
+                                           version, outil, hosts_par_serveur[serveur], ts):
+            nouvelles.append(a)
+
+        for a in nouvelles:
+            alerte = {
+                "timestamp": ts, "source": "mcp-sentinel",
+                "serveur_ip": ip_serveur, "serveur_port": serveur[1],
+                "client_ip": client[0], "client_port": client[1],
+                "methode": methode or _val(enreg, "method"),
+                "code_http": int(code) if str(code).isdigit() else code,
+                "protocole_version": version["protocole_version"],
+                "epoque": version["epoque"],
+                "uid_zeek": _val(enreg, "uid"), "origine": origine,
+            }
+            alerte.update(a)
             alertes.append(alerte)
-            ecrire_jsonl(alerte, chemin_log)
 
-    return alertes, serveurs_vus
+    alertes.extend(alertes_serveurs_non_declares(
+        politique, hosts_par_serveur, datetime.now(timezone.utc).isoformat()))
+    for a in alertes:
+        ecrire_jsonl(a, chemin_log)
+    return alertes, set(hosts_par_serveur)
 
 
-def analyser_zeek_http(chemin, chemin_log=None):
-    enregistrements = lire_http_log(chemin)
-    alertes, serveurs_vus = analyser_enregistrements(enregistrements, chemin_log)
-    paquet = _paquet_charge(enregistrements)
+def evenements_observation(enregistrements, source):
+    """SERVEUR_OBSERVE par serveur pour une fenêtre (un fichier de journal)."""
+    par_serveur = {}
+    for e in enregistrements:
+        if not _est_mcp(e):
+            continue
+        t = ts_epoch(e)
+        if t is None:
+            continue
+        ip = _val(e, "id.resp_h") or _val(e, "id_resp_h")
+        port = _val(e, "id.resp_p") or _val(e, "id_resp_p")
+        port = int(port) if str(port).isdigit() else port
+        en_tetes = _en_tetes_mcp(e)
+        methode = _val(e, CHAMP_METHODE_CORPS)
+        v = detecter_version_protocole(en_tetes, {"method": methode} if methode else {})
+        info = par_serveur.setdefault((ip, port), {"ts": [], "v": set(), "ep": set()})
+        info["ts"].append(t)
+        info["v"].add(v["protocole_version"])
+        info["ep"].add(v["epoque"])
+    return [evenement_serveur_observe(ip, port, min(i["ts"]), max(i["ts"]),
+                                      len(i["ts"]), source, i["v"], i["ep"])
+            for (ip, port), i in par_serveur.items()]
+
+
+def analyser_zeek_http(chemin, chemin_log=None, politique=None,
+                       depuis=None, jusqua=None, chemin_graphlog=None):
+    """Analyse un http.log, ou tous les http*.log(.gz) d'un dossier.
+
+    depuis / jusqua : dates ('AAAA-MM-JJ' ou ISO) bornant la chasse.
+    """
+    fichiers = trouver_journaux_http(chemin) if os.path.isdir(chemin) else [chemin]
+    t_min, t_max = borne_date(depuis), borne_date(jusqua, fin=True)
+    tous = []
+    for f in fichiers:
+        enregs = [e for e in lire_http_log(f)
+                  if (t_min is None or (ts_epoch(e) or 0) >= t_min)
+                  and (t_max is None or (ts_epoch(e) or 0) <= t_max)]
+        for evt in evenements_observation(enregs, f):
+            ecrire_jsonl(evt, chemin_graphlog)
+        tous.extend(enregs)
+    tous.sort(key=lambda e: ts_epoch(e) or 0)
+    alertes, serveurs_vus = analyser_enregistrements(
+        tous, chemin_log, politique=politique)
+    paquet = _paquet_charge(tous)
     return {
         "fichier": chemin,
+        "fichiers_lus": len(fichiers),
+        "enregistrements_retenus": len(tous),
         "serveurs_mcp_vus": len(serveurs_vus),
         "alertes": alertes,
         "paquet_zeek_mcp_sentinel": paquet,
@@ -216,12 +383,26 @@ def analyser_zeek_http(chemin, chemin_log=None):
 def main():
     ap = argparse.ArgumentParser(
         description="MCP-SENTINEL : parser de http.log Zeek (JSON ou TSV)")
-    ap.add_argument("httplog", help="Chemin du fichier http.log Zeek")
+    ap.add_argument("httplog", help="Fichier http.log Zeek, ou dossier "
+                    "d'archives (http*.log, http*.log.gz)")
     ap.add_argument("--logfile", "-l", default=None,
                     help="Fichier JSON Lines des alertes (meme schema que PCAP)")
+    ap.add_argument("--politique", "-p", default=None,
+                    help="Politique déclarative YAML (policy/mcp_autorises.yml)")
+    ap.add_argument("--graphlog", "-g", default=None,
+                    help="Fichier JSON Lines des événements de graphe "
+                         "(SERVEUR_OBSERVE, pour l'éphémérité dans Neo4j)")
+    ap.add_argument("--depuis", default=None,
+                    help="Début de la chasse (AAAA-MM-JJ ou date ISO)")
+    ap.add_argument("--jusqua", default=None,
+                    help="Fin de la chasse, incluse (AAAA-MM-JJ ou date ISO)")
     args = ap.parse_args()
 
-    rapport = analyser_zeek_http(args.httplog, chemin_log=args.logfile)
+    politique = Politique.charger(args.politique) if args.politique else None
+    rapport = analyser_zeek_http(args.httplog, chemin_log=args.logfile,
+                                 politique=politique, depuis=args.depuis,
+                                 jusqua=args.jusqua,
+                                 chemin_graphlog=args.graphlog)
     print(json.dumps(rapport, indent=2, ensure_ascii=False))
     if args.logfile:
         print(f"[MCP-SENTINEL] {len(rapport['alertes'])} alerte(s) ecrite(s) "

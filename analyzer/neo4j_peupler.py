@@ -130,6 +130,29 @@ TRAITEMENTS_ALERTE = {
         WITH s WHERE NOT $cve IN s.vulnerabilites
         SET s.vulnerabilites = s.vulnerabilites + [$cve]
     """, ip=a["serveur_ip"], port=a["serveur_port"], cve="CVE-2026-49257"),
+
+    # Gouvernance (policy/mcp_autorises.yml) et conformité 2026-07-28 : ces
+    # marques rendent la politique visible dans l'inventaire du dashboard.
+    "SERVEUR_NON_DECLARE": lambda tx, a: tx.run("""
+        MATCH (s:MCPServer {ip: $ip, port: $port}) SET s.declare = false
+    """, ip=a["serveur_ip"], port=a["serveur_port"]),
+
+    "OUTIL_NON_AUTORISE": lambda tx, a: tx.run("""
+        MATCH (s:MCPServer {ip: $ip, port: $port})
+        SET s.declare = true,
+            s.outils_non_autorises = [o IN coalesce(s.outils_non_autorises, [])
+                                      WHERE o <> $outil] + [$outil]
+    """, ip=a["serveur_ip"], port=a["serveur_port"], outil=a.get("outil", "")),
+
+    "VERSION_PROTOCOLE_OBSOLETE": lambda tx, a: tx.run("""
+        MATCH (s:MCPServer {ip: $ip, port: $port}) SET s.version_obsolete = true
+    """, ip=a["serveur_ip"], port=a["serveur_port"]),
+
+    "DESYNC_EN_TETE_CORPS": lambda tx, a: tx.run("""
+        MATCH (s:MCPServer {ip: $ip, port: $port})
+        SET s.desync_acceptee = coalesce(s.desync_acceptee, false) OR $acceptee
+    """, ip=a["serveur_ip"], port=a["serveur_port"],
+         acceptee=a.get("severite") == "HAUTE"),
 }
 
 
@@ -194,10 +217,58 @@ def traiter_outil_invoque(tx, evt):
          ts=evt["timestamp"], authentifie=evt.get("authentifie", False))
 
 
+def traiter_serveur_observe(tx, evt):
+    """Éphémérité : première et dernière observation, nombre d'observations.
+
+    Pourquoi ici et pas seulement depuis les alertes : un serveur MCP qui ne
+    déclenche aucune alerte doit quand même figurer dans l'inventaire, sinon
+    le SOC ignore jusqu'à son existence.
+
+    Idempotence : chaque fenêtre d'analyse a un identifiant stable
+    ("fenetre"). On ne compte une observation que si la fenêtre est nouvelle,
+    donc rejouer la même analyse ne gonfle pas les compteurs. Les dates sont
+    des chaînes ISO 8601 en UTC : leur ordre alphabétique est chronologique.
+    """
+    tx.run("""
+        MERGE (h:Host {ip: $ip})
+        ON CREATE SET h.premiere_detection = $debut
+        MERGE (s:MCPServer {ip: $ip, port: $port})
+        ON CREATE SET
+            s.premiere_detection       = $debut,
+            s.authentifie              = true,
+            s.inventorie               = false,
+            s.vulnerable_dns_rebinding = false,
+            s.outils_exposes_sans_auth = false,
+            s.vulnerabilites           = [],
+            s.statut                   = "actif",
+            s.fenetres                 = [],
+            s.nb_observations          = 0,
+            s.nb_requetes              = 0
+        MERGE (h)-[:EXPOSES]->(s)
+        WITH s, coalesce(s.fenetres, []) AS deja
+        WHERE NOT $fenetre IN deja
+        SET s.fenetres             = deja + [$fenetre],
+            s.nb_observations      = size(deja) + 1,
+            s.nb_requetes          = coalesce(s.nb_requetes, 0) + $nb,
+            s.premiere_observation = CASE
+                WHEN s.premiere_observation IS NULL OR $debut < s.premiere_observation
+                THEN $debut ELSE s.premiere_observation END,
+            s.derniere_observation = CASE
+                WHEN s.derniere_observation IS NULL OR $fin > s.derniere_observation
+                THEN $fin ELSE s.derniere_observation END,
+            s.versions_protocole   = [v IN coalesce(s.versions_protocole, [])
+                                      WHERE NOT v IN $versions] + $versions
+    """, ip=evt["serveur_ip"], port=evt["serveur_port"],
+         debut=evt["premiere_observation"], fin=evt["derniere_observation"],
+         nb=evt.get("nb_requetes", 0), fenetre=evt["fenetre"],
+         versions=evt.get("versions_protocole", []))
+
+
 TRAITEMENTS_GRAPHE = {
-    "AGENT_CONNECTE": traiter_agent_connecte,
-    "OUTIL_EXPOSE":   traiter_outil_expose,
-    "OUTIL_INVOQUE":  traiter_outil_invoque,
+    "AGENT_CONNECTE":  traiter_agent_connecte,
+    "OUTIL_EXPOSE":    traiter_outil_expose,
+    "OUTIL_INVOQUE":   traiter_outil_invoque,
+    "SERVEUR_OBSERVE": traiter_serveur_observe,
 }
 
 

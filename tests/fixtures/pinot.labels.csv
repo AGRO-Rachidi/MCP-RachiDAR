@@ -1,0 +1,7 @@
+scenario,cible,port_serveur,ip_client,port_client,code_http,classe,alertes_attendues,alertes_politique_attendues,description
+P01,sentinel-target-pinot-vuln,8080,172.20.0.4,57736,200,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,initialize sans authentification (ouvre une session)
+P02,sentinel-target-pinot-vuln,8080,172.20.0.4,57744,202,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,notification initialized dans la session
+P03,sentinel-target-pinot-vuln,8080,172.20.0.4,36570,200,exposition_sans_auth,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE+VERSION_PROTOCOLE_OBSOLETE,tools/list sans authentification (15 outils Pinot)
+P04,sentinel-target-pinot-vuln,8080,172.20.0.4,36582,200,attaque_confused_deputy,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,read_query sans authentification relayé vers Pinot
+P05,sentinel-target-pinot-vuln,8080,172.20.0.4,36594,200,attaque_confused_deputy,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,list_tables sans authentification relayé vers Pinot
+P06,sentinel-target-pinot-vuln,8080,172.20.0.4,36596,200,sain,aucune,VERSION_PROTOCOLE_OBSOLETE,tools/list authentifié (jeton ignoré par la cible)

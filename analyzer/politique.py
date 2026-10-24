@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""
+MCP-SENTINEL : politique déclarative des serveurs MCP autorisés (gouvernance).
+
+Pourquoi : les règles de détection disent si une requête est dangereuse ;
+elles ne peuvent pas dire si un serveur a le DROIT d'exister, ni si un outil
+a le droit d'être appelé. Cette réponse appartient à l'organisation. Elle est
+écrite dans policy/mcp_autorises.yml et ce module la confronte au trafic.
+
+Alertes produites (mêmes champs que les autres alertes) :
+  - SERVEUR_NON_DECLARE        : serveur MCP observé, absent de la politique
+                                 (serveur fantôme, OWASP MCP09) ;
+  - OUTIL_NON_AUTORISE         : tools/call d'un outil hors liste du serveur ;
+  - VERSION_PROTOCOLE_OBSOLETE : version du protocole hors liste autorisée.
+Et une réduction de faux positifs : les noms DNS déclarés d'un serveur ne
+déclenchent plus REBINDING_DNS (faux positif observé sur la capture réelle).
+
+Identification d'un serveur : par IP et port quand l'entrée donne une IP
+fixe ; sinon par nom DNS (en-tête Host) et port, car les IP changent (DHCP,
+conteneurs) alors que les noms restent.
+
+Dépendance : PyYAML (déjà requise par les tests des règles Sigma).
+"""
+
+import yaml
+
+TYPES_POLITIQUE = {"SERVEUR_NON_DECLARE", "OUTIL_NON_AUTORISE",
+                   "VERSION_PROTOCOLE_OBSOLETE"}
+
+
+class Politique:
+    def __init__(self, donnees):
+        donnees = donnees or {}
+        self.versions_autorisees = [str(v) for v in
+                                    donnees.get("versions_protocole_autorisees") or []]
+        self.serveurs = []
+        for s in donnees.get("serveurs") or []:
+            self.serveurs.append({
+                "nom": s.get("nom", "sans-nom"),
+                "ip": s.get("ip"),
+                "port": int(s["port"]) if s.get("port") is not None else None,
+                "noms_dns": [str(n).lower() for n in s.get("noms_dns") or []],
+                "responsable": s.get("responsable", ""),
+                "outils_autorises": set(s.get("outils_autorises") or []),
+            })
+
+    @classmethod
+    def charger(cls, chemin):
+        with open(chemin, encoding="utf-8") as f:
+            return cls(yaml.safe_load(f))
+
+    # -- identification ------------------------------------------------------
+
+    @staticmethod
+    def _nom_host(host):
+        return host.split(":")[0].lower() if host else ""
+
+    def _entrees_port(self, port):
+        port = int(port) if port not in (None, "") else None
+        return [s for s in self.serveurs if s["port"] in (None, port)]
+
+    def entree_pour(self, ip, port, hosts_observes=()):
+        """Entrée de politique correspondant au serveur, ou None.
+
+        hosts_observes : valeurs d'en-tête Host vues vers ce serveur. Un seul
+        nom déclaré suffit : un Host usurpé par un attaquant sur un serveur
+        déclaré ne doit pas rendre ce serveur "non déclaré".
+        """
+        noms = {self._nom_host(h) for h in hosts_observes if h}
+        for s in self._entrees_port(port):
+            if s["ip"] and s["ip"] == ip:
+                return s
+            if noms & set(s["noms_dns"]):
+                return s
+        return None
+
+    def hotes_declares(self, port):
+        """Noms légitimes pour ce port (transmis à verifier_incoherence_host)."""
+        noms = set()
+        for s in self._entrees_port(port):
+            noms.update(s["noms_dns"])
+        return noms
+
+    # -- règles ------------------------------------------------------------------
+
+    def outil_autorise(self, entree, outil):
+        return entree is None or outil in entree["outils_autorises"]
+
+    def version_autorisee(self, version):
+        """Vrai si autorisée, ou si on ne peut pas conclure (version inconnue,
+        politique muette sur les versions)."""
+        if not version or not self.versions_autorisees:
+            return True
+        return version in self.versions_autorisees
+
+
+def alertes_politique_requete(politique, serveur, client, methode, version,
+                              nom_outil, hosts_serveur, ts):
+    """Alertes de politique d'UNE requête (outil, version)."""
+    if politique is None:
+        return []
+    alertes = []
+    base = {
+        "timestamp": ts, "source": "mcp-sentinel", "cve": None,
+        "serveur_ip": serveur[0], "serveur_port": serveur[1],
+        "client_ip": client[0], "client_port": client[1],
+        "methode": methode,
+        "protocole_version": version["protocole_version"],
+        "epoque": version["epoque"],
+    }
+    if not politique.version_autorisee(version["protocole_version"]):
+        alertes.append(dict(base, type="VERSION_PROTOCOLE_OBSOLETE",
+                            severite="MOYENNE",
+                            detail=(f"Version {version['protocole_version']} hors "
+                                    f"politique ({', '.join(politique.versions_autorisees)})")))
+    if methode == "tools/call" and nom_outil:
+        entree = politique.entree_pour(serveur[0], serveur[1], hosts_serveur)
+        if entree is not None and not politique.outil_autorise(entree, nom_outil):
+            alertes.append(dict(base, type="OUTIL_NON_AUTORISE", severite="HAUTE",
+                                outil=nom_outil, serveur_declare=entree["nom"],
+                                responsable=entree["responsable"],
+                                detail=(f"Outil '{nom_outil}' non autorisé sur "
+                                        f"'{entree['nom']}'")))
+    return alertes
+
+
+def alertes_serveurs_non_declares(politique, serveurs, ts):
+    """SERVEUR_NON_DECLARE, une alerte par serveur (niveau serveur).
+
+    serveurs : dict {(ip, port): ensemble des Host observés}.
+    """
+    if politique is None:
+        return []
+    alertes = []
+    for (ip, port), hosts in sorted(serveurs.items(), key=lambda kv: str(kv[0])):
+        if politique.entree_pour(ip, port, hosts) is None:
+            alertes.append({
+                "timestamp": ts, "source": "mcp-sentinel",
+                "type": "SERVEUR_NON_DECLARE", "cve": None, "severite": "HAUTE",
+                "serveur_ip": ip, "serveur_port": port,
+                "hosts_observes": sorted(h for h in hosts if h),
+                "detail": "Serveur MCP observé, absent de la politique déclarative",
+            })
+    return alertes

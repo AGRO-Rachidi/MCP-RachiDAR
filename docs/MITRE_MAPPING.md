@@ -41,6 +41,10 @@ officielle).
 | `mcp_rebinding_dns.yml` | `REBINDING_DNS` | `mcp-sentinel.mcp002` | T1557 Adversary-in-the-Middle (**Faible**) + T1189 Drive-by Compromise (**Moyen**) |, | Initial Access / Credential Access |
 | `mcp_confused_deputy.yml` | `INVENTAIRE_OUTILS_EXPOSE` | `mcp-sentinel.mcp004` | T1213 Data from Information Repositories (**Faible**) + T1548 Abuse Elevation Control Mechanism (**Moyen**) | AML.T0053 LLM Plugin Compromise (**Moyen**) | Collection / Privilege Escalation |
 | `mcp_tls_observe.yml` | `MCP_TLS_OBSERVE` | `mcp-sentinel.mcp003` | T1590 Gather Victim Network Information (**Faible**) | AML.T0049 (**Faible**) | Reconnaissance |
+| `mcp_desync_en_tete_corps.yml` | `DESYNC_EN_TETE_CORPS` | `mcp-sentinel.mcp005` | T1190 Exploit Public-Facing Application (**Moyen**) |, | Initial Access (contournement de filtrage) |
+| (politique, pas de règle Sigma dédiée) | `SERVEUR_NON_DECLARE` | `mcp-sentinel.mcp006` | aucune technique adaptée (gouvernance, pas une action adverse) |, | n/a |
+| (politique) | `OUTIL_NON_AUTORISE` | `mcp-sentinel.mcp007` | aucune technique adaptée (écart de politique) |, | n/a |
+| (politique) | `VERSION_PROTOCOLE_OBSOLETE` | `mcp-sentinel.mcp008` | aucune technique adaptée (hygiène de configuration) |, | n/a |
 
 ## 3. Justification par vecteur
 
@@ -70,9 +74,28 @@ Plugin Compromise) est le plus proche côté IA.
 Pure reconnaissance par métadonnées (SNI/JA3) ; T1590 convient à la collecte
 d'informations réseau, mais appliqué ici à la sonde défensive : **Faible**.
 
+### `mcp-sentinel.mcp005`, Désynchronisation en-tête / corps (révision 2026-07-28)
+Une requête dont `Mcp-Method` ou `Mcp-Name` contredit le corps vise à faire
+autoriser par une passerelle (qui lit l'en-tête) une action que le serveur
+exécutera (il lit le corps). Le mécanisme est celui de la contrebande de
+requêtes HTTP, sans technique ATT&CK dédiée. T1190 couvre l'exploitation d'un
+service exposé qui accepte une requête qu'il devrait rejeter : **Moyen**.
+L'aspect « contournement d'un contrôle de sécurité » relèverait d'une
+tactique d'évasion ; l'étiquette `attack.defense-evasion` est refusée par la
+version de sigma check utilisée le 2026-10-24 (tactiques ATT&CK
+réorganisées), elle n'est donc pas posée dans la règle. Voir docs/DESYNC.md.
+
+### `mcp-sentinel.mcp006` à `mcp008`, Gouvernance (policy/mcp_autorises.yml)
+Ces alertes signalent un écart entre le trafic et la politique de
+l'organisation (serveur non déclaré, outil non autorisé, version obsolète).
+Ce ne sont pas des actions adverses : les rattacher à une technique ATT&CK
+serait trompeur. MCP-SENTINEL les laisse volontairement sans correspondance.
+`SERVEUR_NON_DECLARE` correspond en revanche au risque MCP09 « Shadow MCP
+Servers » de l'OWASP MCP Top 10 (voir docs/ETAT_DE_L_ART.md).
+
 ## 4. Proposition soumise aux référentiels
 
-MCP-SENTINEL propose que les quatre identifiants `mcp-sentinel.mcp00x`
+MCP-SENTINEL propose que les identifiants `mcp-sentinel.mcp00x`
 servent de base de discussion à une future sous-matrice « Model Context
 Protocol » dans ATLAS. Dans les règles Sigma, seuls les tags des namespaces
 reconnus (`attack.*`, `cve.*`) sont conservés, pour que `sigma check` reste

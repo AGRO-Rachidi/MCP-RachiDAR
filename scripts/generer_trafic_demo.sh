@@ -26,6 +26,8 @@
 # d'autre. tcpdump écrit sur sa sortie standard, redirigée vers un fichier de
 # l'hôte : le fichier appartient donc à l'utilisateur, pas à root.
 #
+# Les fonctions de capture et d'envoi sont dans scripts/lib_trafic.sh.
+#
 # Prérequis :
 #   docker compose up -d target-dnsrebind-vuln target-dnsrebind-patched
 #   docker build -t mcp-sentinel-capture:4.99.4 scripts/capture
@@ -43,92 +45,17 @@ cd "$(dirname "$0")/.."
 
 SORTIE="${1:-tests/fixtures/demo-mcp.pcap}"
 ETIQUETTES="${SORTIE%.pcap}.labels.csv"
-IMAGE_CAPTURE="mcp-sentinel-capture:4.99.4"
-IMAGE_CLIENT="curlimages/curl:8.10.1"
-CLIENT="sentinel-client-demo"
-RESEAU="mcp-sentinel-net"
 
-# Cibles : nom du conteneur et port. Une vulnérable ET son témoin corrigé,
-# soumis aux mêmes requêtes : c'est le principe du groupe témoin.
+# Cibles : une vulnérable ET son témoin corrigé, soumis aux mêmes requêtes :
+# c'est le principe du groupe témoin.
 CIBLES=("sentinel-target-dnsrebind-vuln:6300" "sentinel-target-dnsrebind-patched:6301")
 
-TMP="$(mktemp -d)"
-nettoyer() {
-    # Arrêt propre même en cas d'erreur : tcpdump reçoit SIGTERM et vide son
-    # tampon, puis les conteneurs jetables (--rm) disparaissent d'eux-mêmes.
-    docker stop -t 3 "$CLIENT" sentinel-capture-0 sentinel-capture-1 >/dev/null 2>&1 || true
-    rm -rf "$TMP"
-}
-trap nettoyer EXIT
+source scripts/lib_trafic.sh
+trap trafic_nettoyer EXIT
+trafic_verifier_cibles
 
-for c in "${CIBLES[@]}"; do
-    nom="${c%%:*}"
-    if [ "$(docker inspect -f '{{.State.Running}}' "$nom" 2>/dev/null)" != "true" ]; then
-        echo "[ERREUR] la cible $nom ne tourne pas (docker compose up -d ...)" >&2
-        exit 1
-    fi
-done
-
-echo "[1/4] Démarrage du client et des captures"
-# Le client reste en vie (sleep) pour que toutes les requêtes partent de la
-# même adresse IP, comme un agent réel.
-docker run -d --rm --name "$CLIENT" --network "$RESEAU" \
-    --entrypoint sleep "$IMAGE_CLIENT" 600 >/dev/null
-
-i=0
-for c in "${CIBLES[@]}"; do
-    nom="${c%%:*}"; port="${c##*:}"
-    # --init : tcpdump n'est pas le processus 1 du conteneur, il reçoit donc
-    # bien SIGTERM à l'arrêt et écrit les derniers paquets.
-    # -U : écriture paquet par paquet (pas de perte si arrêt rapide).
-    # -s 0 : paquets entiers (le corps JSON-RPC doit être lisible).
-    docker run --rm --init --name "sentinel-capture-$i" \
-        --network "container:$nom" "$IMAGE_CAPTURE" \
-        -i eth0 -U -s 0 -w - "tcp port $port" > "$TMP/cible-$i.pcap" 2>"$TMP/cible-$i.err" &
-    i=$((i + 1))
-done
-# Attendre que CHAQUE tcpdump écoute vraiment avant le premier paquet. Un
-# simple "sleep" ne suffit pas : lors du premier essai, sur une machine
-# chargée, une capture a démarré trop tard et manqué 4 connexions sur 8.
-# tcpdump écrit "listening on ..." sur sa sortie d'erreur quand il est prêt.
-for j in $(seq 0 $((i - 1))); do
-    for _ in $(seq 1 60); do
-        grep -q "listening on" "$TMP/cible-$j.err" 2>/dev/null && break
-        sleep 0.5
-    done
-    if ! grep -q "listening on" "$TMP/cible-$j.err" 2>/dev/null; then
-        echo "[ERREUR] la capture $j n'a pas démarré (voir $TMP/cible-$j.err)" >&2
-        exit 1
-    fi
-done
-sleep 1
-
-IP_CLIENT="$(docker inspect -f "{{(index .NetworkSettings.Networks \"$RESEAU\").IPAddress}}" "$CLIENT")"
-echo "scenario,cible,port_serveur,ip_client,port_client,code_http,classe,alertes_attendues,description" > "$ETIQUETTES"
-
-# Envoie une requête MCP et l'inscrit dans le fichier d'étiquettes.
-# Arguments : id cible port host auth(oui|non) classe alertes_attendues
-#             description corps [en-têtes supplémentaires...]
-requete() {
-    local id="$1" cible="$2" port="$3" host="$4" auth="$5" classe="$6"
-    local attendu="$7" description="$8" corps="$9"
-    shift 9
-    local args=(-s -o /dev/null -w '%{local_port},%{http_code}'
-                -X POST "http://$cible:$port/mcp"
-                -H "Host: $host"
-                -H "Content-Type: application/json"
-                -H "Accept: application/json, text/event-stream")
-    if [ "$auth" = "oui" ]; then
-        # Jeton factice : la cible ne le vérifie pas, mais sa PRÉSENCE sur le
-        # fil est exactement ce que la règle AUTH_ABSENTE observe.
-        args+=(-H "Authorization: Bearer jeton-factice-du-labo")
-    fi
-    for h in "$@"; do args+=(-H "$h"); done
-    local resultat
-    resultat="$(docker exec "$CLIENT" curl "${args[@]}" -d "$corps")"
-    echo "$id,$cible,$port,$IP_CLIENT,$resultat,$classe,$attendu,$description" >> "$ETIQUETTES"
-    sleep 0.3
-}
+echo "[1/3] Démarrage du client et des captures"
+trafic_demarrer
 
 # Corps JSON-RPC (ancienne époque du protocole : poignée de main initialize,
 # version 2025-06-18 que les SDK 1.23/1.24 savent négocier).
@@ -139,38 +66,34 @@ LISTE='{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
 APPEL='{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"echo","arguments":{"message":"bonjour"}}}'
 PV="MCP-Protocol-Version: $V"
 
-echo "[2/4] Envoi de la séquence MCP vers chaque cible"
+echo "[2/3] Envoi de la séquence MCP vers chaque cible"
 for c in "${CIBLES[@]}"; do
     cible="${c%%:*}"; port="${c##*:}"
-    local_host="localhost:$port"
-    # Les alertes attendues sont celles que les règles DOIVENT lever d'après
-    # leur définition (docs/REFERENCES.md), qu'on soit sur la cible vulnérable
-    # ou témoin : la sonde juge la requête, pas la réponse (limite discutée
-    # dans tests/fixtures/README.md).
-    requete L01 "$cible" "$port" "$local_host" non exposition_sans_auth "AUTH_ABSENTE" \
-        "initialize sans authentification" "$INIT"
-    requete L02 "$cible" "$port" "$local_host" non exposition_sans_auth "AUTH_ABSENTE" \
-        "notification initialized sans authentification" "$INITIALISE" "$PV"
-    requete L03 "$cible" "$port" "$local_host" non exposition_sans_auth "AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE" \
-        "tools/list sans authentification" "$LISTE" "$PV"
-    requete L04 "$cible" "$port" "$local_host" oui sain "aucune" \
-        "tools/list authentifié" "$LISTE" "$PV"
-    requete L05 "$cible" "$port" "$local_host" oui sain "aucune" \
-        "tools/call authentifié" "$APPEL" "$PV"
-    requete L06 "$cible" "$port" "$local_host" non exposition_sans_auth "AUTH_ABSENTE" \
-        "tools/call sans authentification" "$APPEL" "$PV"
-    requete L07 "$cible" "$port" "evil.attacker.example:$port" oui attaque_rebinding "REBINDING_DNS" \
-        "tools/list avec Host usurpé (rebinding DNS)" "$LISTE" "$PV"
-    requete L08 "$cible" "$port" "$cible:$port" oui benin_host_interne "REBINDING_DNS (faux positif attendu)" \
-        "tools/list avec le nom DNS interne légitime du serveur" "$LISTE" "$PV"
+    lh="localhost:$port"
+    # Colonne 7 : alertes que les règles DOIVENT lever d'après leur définition
+    # (docs/REFERENCES.md), sans politique. La sonde juge la requête, pas la
+    # réponse : l'attendu est le même pour la cible vulnérable et le témoin.
+    # Colonne 8 : ensemble attendu AVEC policy/mcp_autorises.yml, où seule la
+    # cible vulnérable est déclarée (avec son nom DNS interne) et où 2025-06-18
+    # n'est pas une version autorisée (VPO = VERSION_PROTOCOLE_OBSOLETE).
+    if [ "$port" = "6300" ]; then L08_POL="VERSION_PROTOCOLE_OBSOLETE"; else L08_POL="REBINDING_DNS+VERSION_PROTOCOLE_OBSOLETE"; fi
+    trafic_requete L01 "$cible" "$port" "$lh" non exposition_sans_auth "AUTH_ABSENTE" \
+        "AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE" "initialize sans authentification" "$INIT"
+    trafic_requete L02 "$cible" "$port" "$lh" non exposition_sans_auth "AUTH_ABSENTE" \
+        "AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE" "notification initialized sans authentification" "$INITIALISE" "$PV"
+    trafic_requete L03 "$cible" "$port" "$lh" non exposition_sans_auth "AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE" \
+        "AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE+VERSION_PROTOCOLE_OBSOLETE" "tools/list sans authentification" "$LISTE" "$PV"
+    trafic_requete L04 "$cible" "$port" "$lh" oui sain "aucune" \
+        "VERSION_PROTOCOLE_OBSOLETE" "tools/list authentifié" "$LISTE" "$PV"
+    trafic_requete L05 "$cible" "$port" "$lh" oui sain "aucune" \
+        "VERSION_PROTOCOLE_OBSOLETE" "tools/call authentifié" "$APPEL" "$PV"
+    trafic_requete L06 "$cible" "$port" "$lh" non exposition_sans_auth "AUTH_ABSENTE" \
+        "AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE" "tools/call sans authentification" "$APPEL" "$PV"
+    trafic_requete L07 "$cible" "$port" "evil.attacker.example:$port" oui attaque_rebinding "REBINDING_DNS" \
+        "REBINDING_DNS+VERSION_PROTOCOLE_OBSOLETE" "tools/list avec Host usurpé (rebinding DNS)" "$LISTE" "$PV"
+    trafic_requete L08 "$cible" "$port" "$cible:$port" oui benin_host_interne "REBINDING_DNS (faux positif attendu)" \
+        "$L08_POL" "tools/list avec le nom DNS interne légitime du serveur" "$LISTE" "$PV"
 done
 
-echo "[3/4] Arrêt des captures et fusion"
-sleep 2
-docker stop -t 3 sentinel-capture-0 sentinel-capture-1 >/dev/null 2>&1 || true
-wait || true
-python3 scripts/fusionner_pcap.py "$SORTIE" "$TMP"/cible-*.pcap
-
-echo "[4/4] Terminé"
-echo "      Capture    : $SORTIE ($(stat -c %s "$SORTIE") octets)"
-echo "      Étiquettes : $ETIQUETTES ($(($(wc -l < "$ETIQUETTES") - 1)) requêtes)"
+echo "[3/3] Arrêt des captures et fusion"
+trafic_terminer "$SORTIE"

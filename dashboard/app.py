@@ -185,6 +185,15 @@ def api_stats():
 # API : inventaire
 # ---------------------------------------------------------------------------
 
+def duree_secondes(debut, fin):
+    """Écart en secondes entre deux dates ISO 8601, ou None si inconnu."""
+    from datetime import datetime
+    try:
+        return (datetime.fromisoformat(fin) - datetime.fromisoformat(debut)).total_seconds()
+    except (TypeError, ValueError):
+        return None
+
+
 @app.route("/api/inventaire")
 def api_inventaire():
     d = neo4j_driver()
@@ -207,6 +216,12 @@ def api_inventaire():
                     srv.outils_exposes_sans_auth  AS outils_exposes,
                     srv.vulnerabilites            AS cves,
                     srv.statut                    AS statut,
+                    srv.premiere_observation      AS premiere_obs,
+                    srv.derniere_observation      AS derniere_obs,
+                    srv.nb_observations           AS nb_obs,
+                    srv.declare                   AS declare,
+                    srv.versions_protocole        AS versions,
+                    srv.desync_acceptee           AS desync,
                     collect(DISTINCT t.nom)       AS outils,
                     collect(DISTINCT ag.agent_id) AS agents,
                     count(DISTINCT al)            AS nb_alertes
@@ -227,6 +242,16 @@ def api_inventaire():
                     "outils":         [o for o in r["outils"] if o],
                     "agents":         [a for a in r["agents"] if a],
                     "nb_alertes":     r["nb_alertes"],
+                    # Éphémérité : la durée de vie observée (dernière moins
+                    # première observation) aide à repérer les serveurs qui
+                    # apparaissent puis disparaissent (MCP09 Shadow MCP).
+                    "premiere_obs":   r["premiere_obs"],
+                    "derniere_obs":   r["derniere_obs"],
+                    "duree_vie_s":    duree_secondes(r["premiere_obs"], r["derniere_obs"]),
+                    "nb_obs":         r["nb_obs"] or 0,
+                    "declare":        r["declare"],
+                    "versions":       r["versions"] or [],
+                    "desync":         bool(r["desync"]),
                     "conteneur":      MAPPING_CONTENEURS.get((ip, port))
                 })
         return jsonify({"serveurs": serveurs})

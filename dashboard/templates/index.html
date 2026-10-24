@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MCP-SENTINEL — Dashboard SOC</title>
+  <title>MCP-SENTINEL : Dashboard SOC</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.css">
   <style>
@@ -120,8 +120,8 @@
   <div class="section active" id="section-inventaire">
     <div class="refresh-bar"><h2>Inventaire des serveurs MCP</h2><button class="refresh-btn" onclick="chargerInventaire()">&#8635; Actualiser</button></div>
     <div class="card" style="padding:0;overflow:hidden">
-      <table><thead><tr><th>Serveur MCP</th><th>H&#244;te</th><th>Auth</th><th>Inventori&#233;</th><th>CVE d&#233;tect&#233;es</th><th>Agents</th><th>Outils</th><th>Alertes</th><th>Statut</th></tr></thead>
-      <tbody id="inv-body"><tr><td colspan="9" class="empty"><span class="spinner"></span> Chargement&#8230;</td></tr></tbody></table>
+      <table><thead><tr><th>Serveur MCP</th><th>H&#244;te</th><th>Auth</th><th>Inventori&#233;</th><th>D&#233;clar&#233;</th><th>CVE d&#233;tect&#233;es</th><th>Agents</th><th>Outils</th><th>Premi&#232;re vue</th><th>Derni&#232;re vue</th><th>Dur&#233;e de vie</th><th>Obs.</th><th>Alertes</th><th>Statut</th></tr></thead>
+      <tbody id="inv-body"><tr><td colspan="14" class="empty"><span class="spinner"></span> Chargement&#8230;</td></tr></tbody></table>
     </div>
   </div>
   <div class="section" id="section-alertes">
@@ -247,24 +247,32 @@ async function chargerStats(){
 async function chargerVersion(){
   try{const d=await(await fetch("/api/version")).json();document.getElementById("version-badge").textContent="v"+d.version;}catch(e){}
 }
+// Échappement HTML : les noms d'outils, d'agents et les en-têtes Host
+// viennent du TRAFIC observé, donc potentiellement d'un attaquant. Les
+// insérer tels quels dans innerHTML permettrait d'exécuter du code dans le
+// navigateur de l'analyste (XSS stocké). Toute donnée dynamique passe par esc().
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function dureeLisible(s){if(s===null||s===undefined)return"&#8212;";if(s<60)return Math.round(s)+" s";if(s<3600)return Math.round(s/60)+" min";if(s<86400)return(s/3600).toFixed(1)+" h";return(s/86400).toFixed(1)+" j";}
+function dateCourte(d){return d?esc(String(d).replace("T"," ").slice(0,19)):"&#8212;";}
 async function chargerInventaire(){
   const tb=document.getElementById("inv-body");
-  tb.innerHTML='<tr><td colspan="9" class="empty"><span class="spinner"></span> Chargement&#8230;</td></tr>';
+  tb.innerHTML='<tr><td colspan="14" class="empty"><span class="spinner"></span> Chargement&#8230;</td></tr>';
   try{
     const d=await(await fetch("/api/inventaire")).json();
-    if(d.erreur){tb.innerHTML='<tr><td colspan="9" class="empty">&#9888;&#65039; '+d.erreur+'</td></tr>';return;}
-    if(!d.serveurs.length){tb.innerHTML='<tr><td colspan="9" class="empty">Aucun serveur d&#233;tect&#233;.</td></tr>';return;}
+    if(d.erreur){tb.innerHTML='<tr><td colspan="14" class="empty">&#9888;&#65039; '+esc(d.erreur)+'</td></tr>';return;}
+    if(!d.serveurs.length){tb.innerHTML='<tr><td colspan="14" class="empty">Aucun serveur d&#233;tect&#233;.</td></tr>';return;}
     const sc={actif:"var(--moyenne)",surveille:"var(--haute)",isole:"var(--critique)"};
     tb.innerHTML=d.serveurs.map(s=>{
       const authB=s.authentifie?'<span class="badge b-vert">&#10003; Oui</span>':'<span class="badge b-rouge">&#10007; Non</span>';
       const invB=s.inventorie?'<span class="badge b-vert">&#10003; Oui</span>':'<span class="badge b-orange">Shadow</span>';
-      const cveBadges=(s.cves||[]).map(c=>'<a href="https://nvd.nist.gov/vuln/detail/'+c+'" target="_blank" style="text-decoration:none"><span class="badge b-rouge">'+c.replace("CVE-","")+'</span></a>').join(" ")||"&#8212;";
-      const outils=(s.outils||[]).map(o=>'<span class="badge b-violet">'+o+'</span>').join(" ")||"&#8212;";
-      const agents=(s.agents||[]).join(", ")||"&#8212;";
+      const cveBadges=(s.cves||[]).map(c=>'<a href="https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(c)+'" target="_blank" rel="noopener" style="text-decoration:none"><span class="badge b-rouge">'+esc(c.replace("CVE-",""))+'</span></a>').join(" ")||"&#8212;";
+      const outils=(s.outils||[]).map(o=>'<span class="badge b-violet">'+esc(o)+'</span>').join(" ")||"&#8212;";
+      const agents=(s.agents||[]).map(esc).join(", ")||"&#8212;";
+      const decB=s.declare===false?'<span class="badge b-rouge">Non</span>':(s.declare===true?'<span class="badge b-vert">Oui</span>':"&#8212;");
       const c=sc[s.statut]||"var(--text-dim)";
-      return'<tr><td><span class="server-id">'+s.ip+':'+s.port+'</span></td><td style="font-family:monospace;font-size:.8rem">'+s.host_ip+'</td><td>'+authB+'</td><td>'+invB+'</td><td>'+cveBadges+'</td><td style="font-size:.78rem;color:var(--text-dim)">'+agents+'</td><td>'+outils+'</td><td><span class="badge b-grey">'+s.nb_alertes+'</span></td><td><span class="dot-status" style="background:'+c+'"></span>'+s.statut+'</td></tr>';
+      return'<tr><td><span class="server-id">'+esc(s.ip)+':'+esc(s.port)+'</span></td><td style="font-family:monospace;font-size:.8rem">'+esc(s.host_ip)+'</td><td>'+authB+'</td><td>'+invB+'</td><td>'+decB+'</td><td>'+cveBadges+'</td><td style="font-size:.78rem;color:var(--text-dim)">'+agents+'</td><td>'+outils+'</td><td style="font-size:.75rem">'+dateCourte(s.premiere_obs)+'</td><td style="font-size:.75rem">'+dateCourte(s.derniere_obs)+'</td><td>'+dureeLisible(s.duree_vie_s)+'</td><td><span class="badge b-grey">'+esc(s.nb_obs)+'</span></td><td><span class="badge b-grey">'+esc(s.nb_alertes)+'</span></td><td><span class="dot-status" style="background:'+c+'"></span>'+esc(s.statut)+'</td></tr>';
     }).join("");
-  }catch(e){tb.innerHTML='<tr><td colspan="9" class="empty">Erreur : '+e.message+'</td></tr>';}
+  }catch(e){tb.innerHTML='<tr><td colspan="14" class="empty">Erreur : '+esc(e.message)+'</td></tr>';}
 }
 async function chargerAlertes(filtre){
   if(filtre!==undefined)filtreActif=filtre;
@@ -277,13 +285,13 @@ async function chargerAlertes(filtre){
     if(!d.alertes.length){c.innerHTML='<div class="empty">Aucune alerte.\</div>';return;}
     const col={CRITIQUE:"var(--critique)",HAUTE:"var(--haute)",MOYENNE:"var(--moyenne)"};
     c.innerHTML=d.alertes.map(a=>{
-      const ts=(a.timestamp||"").slice(11,19);
-      const sev=a.severite||"&#8212;";
+      const ts=esc(String(a.timestamp||"").slice(11,19));
+      const sev=esc(a.severite||"\u2014");
       const cl=col[sev]||"var(--text-dim)";
-      const cveLink=a.cve?'<a href="https://nvd.nist.gov/vuln/detail/'+a.cve+'" target="_blank" style="color:'+cl+';font-family:monospace;font-size:.78rem">'+a.cve+' &#8599;</a>':"&#8212;";
-      return'<div class="alerte-row"><div class="ts">'+ts+'</div><div><strong style="color:var(--text)">'+(a.type||"?")+'</strong><span style="font-size:.76rem;color:var(--text-dim);margin-left:7px">'+(a.serveur_ip||"")+':'+(a.serveur_port||"")+(a.methode?" &middot; "+a.methode:"")+'</span><br><span style="font-size:.76rem;color:var(--text-dim)">'+(a.detail||"")+'</span></div><div>'+cveLink+'</div><div><span class="badge" style="color:'+cl+';border:1px solid '+cl+';background:rgba(0,0,0,.2)">'+sev+'</span></div></div>';
+      const cveLink=a.cve?'<a href="https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(a.cve)+'" target="_blank" rel="noopener" style="color:'+cl+';font-family:monospace;font-size:.78rem">'+esc(a.cve)+' &#8599;</a>':"&#8212;";
+      return'<div class="alerte-row"><div class="ts">'+ts+'</div><div><strong style="color:var(--text)">'+esc(a.type||"?")+'</strong><span style="font-size:.76rem;color:var(--text-dim);margin-left:7px">'+esc(a.serveur_ip)+':'+esc(a.serveur_port)+(a.methode?" &middot; "+esc(a.methode):"")+'</span><br><span style="font-size:.76rem;color:var(--text-dim)">'+esc(a.detail)+'</span></div><div>'+cveLink+'</div><div><span class="badge" style="color:'+cl+';border:1px solid '+cl+';background:rgba(0,0,0,.2)">'+sev+'</span></div></div>';
     }).join("");
-  }catch(e){c.innerHTML='<div class="empty">Erreur : '+e.message+'</div>';}
+  }catch(e){c.innerHTML='<div class="empty">Erreur : '+esc(e.message)+'</div>';}
 }
 function filtrer(btn,f){document.querySelectorAll(".filtre-btn").forEach(b=>b.classList.remove("active"));btn.classList.add("active");chargerAlertes(f);}
 async function chargerGraphe(){
@@ -291,12 +299,12 @@ async function chargerGraphe(){
   try{
     const d=await(await fetch("/api/graphe")).json();
     const pal={Host:{background:"#e91e8c",border:"#c2185b"},MCPServer_ok:{background:"#00bcd4",border:"#0097a7"},MCPServer_vuln:{background:"#f85149",border:"#c62828"},Tool:{background:"#7c4dff",border:"#512da8"},Agent:{background:"#c6c642",border:"#9e9d24"}};
-    const vn=new vis.DataSet(d.nodes.map(n=>({id:n.id,label:n.label,title:n.title,color:pal[n.group]||{background:"#555",border:"#333"},font:{color:"#fff",size:12},shape:n.group.startsWith("MCPServer")?"diamond":n.group==="Host"?"box":n.group==="Agent"?"ellipse":"dot",size:n.group.startsWith("MCPServer")?26:18})));
+    const vn=new vis.DataSet(d.nodes.map(n=>({id:n.id,label:String(n.label??""),title:esc(n.title),color:pal[n.group]||{background:"#555",border:"#333"},font:{color:"#fff",size:12},shape:n.group.startsWith("MCPServer")?"diamond":n.group==="Host"?"box":n.group==="Agent"?"ellipse":"dot",size:n.group.startsWith("MCPServer")?26:18})));
     const ve=new vis.DataSet(d.edges.map((e,i)=>({id:i,from:e.from,to:e.to,label:e.label,arrows:{to:{enabled:true,scaleFactor:.65}},font:{size:9,color:"#8b949e",align:"middle"},color:{color:"#444c56",highlight:"#58a6ff"},smooth:{type:"continuous"}})));
     const cont=document.getElementById("graphe");
     if(networkVis)networkVis.destroy();
     networkVis=new vis.Network(cont,{nodes:vn,edges:ve},{layout:{improvedLayout:true},physics:{enabled:true,stabilization:{iterations:120},forceAtlas2Based:{gravitationalConstant:-45,springLength:110}},interaction:{hover:true,tooltipDelay:80}});
-  }catch(e){document.getElementById("graphe").innerHTML='<div class="empty" style="padding-top:80px">Erreur : '+e.message+'</div>';}
+  }catch(e){document.getElementById("graphe").innerHTML='<div class="empty" style="padding-top:80px">Erreur : '+esc(e.message)+'</div>';}
 }
 async function chargerSOAR(){
   soarOk=true;
@@ -307,9 +315,9 @@ async function chargerSOAR(){
     if(!d.serveurs?.length){g.innerHTML='<div class="empty">Aucun serveur dans l\'inventaire.</div>';return;}
     g.innerHTML=d.serveurs.map((s,i)=>{
       const iso=s.statut==="isole";
-      return'<div class="soar-card'+(iso?" isole":"")+'" id="sc-'+i+'"><div class="soar-title">'+s.ip+':'+s.port+'</div><div class="soar-meta">Auth : <strong style="color:'+(s.authentifie?"var(--moyenne)":"var(--critique)")+'">'+(s.authentifie?"Oui":"Non")+'</strong> &nbsp;|&nbsp; Inventori&#233; : <strong>'+(s.inventorie?"Oui":"Non")+'</strong> &nbsp;|&nbsp; Statut : <strong>'+s.statut+'</strong><br>CVE : <span style="font-family:monospace;font-size:.76rem">'+((s.cves||[]).join(", ")||"&#8212;")+'</span></div><div class="soar-actions"><button class="btn btn-auto" onclick="soarSurveiller(\''+s.ip+'\','+s.port+','+i+')" '+(iso?"disabled":"")+'>&#128994; Surveiller (auto)</button><button class="btn btn-danger" onclick="demander(\'isoler\',\''+s.ip+'\','+s.port+','+i+')" '+(iso?"disabled":"")+'>&#128308; Isoler</button><button class="btn btn-info" onclick="demander(\'inventorier\',\''+s.ip+'\','+s.port+','+i+')" '+(s.inventorie?"disabled":"")+'>&#128309; Inventorier</button></div><div class="soar-result" id="sr-'+i+'"></div></div>';
+      return'<div class="soar-card'+(iso?" isole":"")+'" id="sc-'+i+'"><div class="soar-title">'+esc(s.ip)+':'+esc(s.port)+'</div><div class="soar-meta">Auth : <strong style="color:'+(s.authentifie?"var(--moyenne)":"var(--critique)")+'">'+(s.authentifie?"Oui":"Non")+'</strong> &nbsp;|&nbsp; Inventori&#233; : <strong>'+(s.inventorie?"Oui":"Non")+'</strong> &nbsp;|&nbsp; Statut : <strong>'+esc(s.statut)+'</strong><br>CVE : <span style="font-family:monospace;font-size:.76rem">'+(esc((s.cves||[]).join(", "))||"&#8212;")+'</span></div><div class="soar-actions"><button class="btn btn-auto" onclick="soarSurveiller(\''+s.ip+'\','+s.port+','+i+')" '+(iso?"disabled":"")+'>&#128994; Surveiller (auto)</button><button class="btn btn-danger" onclick="demander(\'isoler\',\''+s.ip+'\','+s.port+','+i+')" '+(iso?"disabled":"")+'>&#128308; Isoler</button><button class="btn btn-info" onclick="demander(\'inventorier\',\''+s.ip+'\','+s.port+','+i+')" '+(s.inventorie?"disabled":"")+'>&#128309; Inventorier</button></div><div class="soar-result" id="sr-'+i+'"></div></div>';
     }).join("");
-  }catch(e){g.innerHTML='<div class="empty">Erreur : '+e.message+'</div>';}
+  }catch(e){g.innerHTML='<div class="empty">Erreur : '+esc(e.message)+'</div>';}
 }
 async function soarSurveiller(ip,port,idx){
   const el=document.getElementById("sr-"+idx);

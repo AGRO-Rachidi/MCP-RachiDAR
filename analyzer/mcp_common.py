@@ -16,6 +16,8 @@ des dictionnaires. La lecture du réseau (scapy) reste dans mcp_fingerprint.py.
 """
 
 import json
+import os
+import re
 import sys
 
 
@@ -24,15 +26,32 @@ import sys
 # ---------------------------------------------------------------------------
 
 # Méthodes JSON-RPC définies par la spécification MCP (Model Context Protocol).
+# Les deux époques sont couvertes : "héritée" (2025-11-25 et avant, poignée de
+# main initialize) et "moderne" (2026-07-28, sans état, server/discover et
+# subscriptions/listen). Voir docs/REFERENCES.md.
 MCP_METHODS = {
-    "initialize",
-    "tools/list",
-    "tools/call",
-    "resources/list",
-    "prompts/list",
-    "notifications/initialized",
-    "ping",
+    # communes aux deux époques
+    "tools/list", "tools/call", "resources/list", "resources/read",
+    "resources/templates/list", "prompts/list", "prompts/get",
+    "completion/complete", "ping",
+    # époque héritée uniquement
+    "initialize", "notifications/initialized",
+    # époque moderne uniquement
+    "server/discover", "subscriptions/listen",
 }
+
+# Première révision "moderne" (métadonnées par requête, sans état). Les dates
+# de révision sont au format AAAA-MM-JJ : l'ordre alphabétique est l'ordre
+# chronologique, d'où des comparaisons de chaînes simples et sûres.
+VERSION_MODERNE_MIN = "2026-07-28"
+
+# Clé du _meta qui porte la version dans le corps (révision 2026-07-28).
+META_VERSION = "io.modelcontextprotocol/protocolVersion"
+
+# Méthodes pour lesquelles l'en-tête Mcp-Name est obligatoire, et le champ du
+# corps qu'il recopie (spécification 2026-07-28, "Standard Request Headers").
+METHODES_AVEC_NOM = {"tools/call": "name", "prompts/get": "name",
+                     "resources/read": "uri"}
 
 # En-têtes HTTP qui portent une authentification. Leur absence sur une requête
 # MCP est le signal de la classe "absence d'authentification".
@@ -153,17 +172,25 @@ def verifier_auth_absente(en_tetes):
     return len(presents) == 0, presents
 
 
-def verifier_incoherence_host(en_tetes, ip_destination):
-    """(incoherent: bool, nom_hote). Host absent -> pas d'incohérence."""
+def verifier_incoherence_host(en_tetes, ip_destination, hotes_declares=None):
+    """(incoherent: bool, nom_hote). Host absent -> pas d'incohérence.
+
+    hotes_declares : noms légitimes supplémentaires (par exemple
+    "mcp.usine.local"), issus de la politique déclarative. Sans eux, tout nom
+    DNS interne légitime serait pris pour un rebinding : c'est le faux positif
+    observé sur la capture réelle (tests/fixtures/README.md, scénario L08).
+    """
     host = en_tetes.get("host", "")
     if not host:
         return False, ""
     nom_hote = host.split(":")[0]
     hotes_legit = {"localhost", "127.0.0.1", ip_destination}
+    if hotes_declares:
+        hotes_legit |= set(hotes_declares)
     return nom_hote not in hotes_legit, nom_hote
 
 
-def evaluer_requete(en_tetes, methode, ip_destination):
+def evaluer_requete(en_tetes, methode, ip_destination, hotes_declares=None):
     """Source unique de vérité des règles de détection côté requête.
 
     Le chemin PCAP (mcp_fingerprint.py), le parser Zeek (zeek_parser.py) et la
@@ -173,7 +200,8 @@ def evaluer_requete(en_tetes, methode, ip_destination):
     types_alertes : liste des classes levées (vide = sain selon les règles).
     """
     auth_absente, entetes_auth = verifier_auth_absente(en_tetes)
-    incoherent, host_declare = verifier_incoherence_host(en_tetes, ip_destination)
+    incoherent, host_declare = verifier_incoherence_host(
+        en_tetes, ip_destination, hotes_declares)
 
     types_alertes = []
     if auth_absente:
@@ -199,3 +227,275 @@ def identifiant_agent(client_info, ip_source):
         version = client_info.get("version", "inconnue")
         return f"{nom}@{version}"
     return f"agent-non-identifie@{ip_source}"
+
+
+# ---------------------------------------------------------------------------
+# Version du protocole (deux époques) et désynchronisation en-tête / corps
+# ---------------------------------------------------------------------------
+
+def detecter_version_protocole(en_tetes, rpc):
+    """Renvoie {"protocole_version", "epoque"} d'une requête MCP.
+
+    Ordre des indices, du plus fiable au moins fiable :
+      1. le _meta du corps (révision 2026-07-28 : le corps fait foi) ;
+      2. l'en-tête MCP-Protocol-Version (2025-06-18 et après) ;
+      3. params.protocolVersion d'un initialize (époque héritée) ;
+      4. un en-tête Mcp-Method seul trahit l'époque moderne sans la version.
+    "epoque" vaut "moderne", "heritee" ou "inconnue".
+    """
+    rpc = rpc or {}
+    params = rpc.get("params") or {}
+    meta = params.get("_meta") or {} if isinstance(params, dict) else {}
+    version = meta.get(META_VERSION) if isinstance(meta, dict) else None
+    if not version:
+        version = en_tetes.get("mcp-protocol-version", "")
+    if not version and rpc.get("method") == "initialize":
+        version = params.get("protocolVersion", "")
+    if version:
+        epoque = "moderne" if version >= VERSION_MODERNE_MIN else "heritee"
+        return {"protocole_version": version, "epoque": epoque}
+    if "mcp-method" in en_tetes or rpc.get("method") in ("server/discover",
+                                                          "subscriptions/listen"):
+        return {"protocole_version": "", "epoque": "moderne"}
+    if rpc.get("method") in ("initialize", "notifications/initialized"):
+        return {"protocole_version": "", "epoque": "heritee"}
+    return {"protocole_version": "", "epoque": "inconnue"}
+
+
+def decoder_valeur_entete(valeur):
+    """Décode le format sentinelle =?base64?...?= de la spécification.
+
+    Le serveur DOIT décoder avant de comparer au corps ; la sonde fait de
+    même, sinon un nom d'outil non ASCII serait faussement vu comme désaccord.
+    """
+    import base64
+    if valeur.startswith("=?base64?") and valeur.endswith("?="):
+        try:
+            return base64.b64decode(valeur[9:-2]).decode("utf-8")
+        except Exception:
+            return valeur
+    return valeur
+
+
+def verifier_desync(en_tetes, rpc):
+    """Compare Mcp-Method et Mcp-Name au corps JSON-RPC.
+
+    Renvoie la liste des désaccords, chacun {"entete", "valeur_entete",
+    "valeur_corps"}. Liste vide = cohérent (ou en-têtes absents : l'absence
+    d'un en-tête requis est une autre non-conformité, non traitée ici).
+
+    Pourquoi c'est grave : une passerelle route et filtre sur l'en-tête, le
+    serveur exécute le corps (docs/DESYNC.md).
+    """
+    rpc = rpc or {}
+    desaccords = []
+    methode_corps = rpc.get("method", "")
+    if "mcp-method" in en_tetes and en_tetes["mcp-method"] != methode_corps:
+        desaccords.append({"entete": "Mcp-Method",
+                           "valeur_entete": en_tetes["mcp-method"],
+                           "valeur_corps": methode_corps})
+    champ = METHODES_AVEC_NOM.get(methode_corps)
+    if champ and "mcp-name" in en_tetes:
+        params = rpc.get("params") or {}
+        nom_corps = params.get(champ, "") if isinstance(params, dict) else ""
+        nom_entete = decoder_valeur_entete(en_tetes["mcp-name"])
+        if nom_entete != nom_corps:
+            desaccords.append({"entete": "Mcp-Name",
+                               "valeur_entete": nom_entete,
+                               "valeur_corps": nom_corps})
+    return desaccords
+
+
+def severite_desync(code_http):
+    """HAUTE si le serveur a accepté (2xx) : il aurait dû rejeter (400).
+
+    MOYENNE sinon : tentative visible, mais le serveur s'est montré conforme.
+    Code inconnu (réponse absente de la capture) : HAUTE par prudence.
+    """
+    try:
+        code = int(code_http)
+    except (TypeError, ValueError):
+        return "HAUTE"
+    return "HAUTE" if 200 <= code < 300 else "MOYENNE"
+
+
+def version_obsolete(version, versions_autorisees):
+    """Vrai si la version n'est pas dans la liste autorisée par la politique.
+
+    Version inconnue (vide) : on ne conclut pas, faute d'indice.
+    """
+    if not version or not versions_autorisees:
+        return False
+    return version not in versions_autorisees
+
+
+# ---------------------------------------------------------------------------
+# Éphémérité : observation d'un serveur sur une fenêtre d'analyse
+# ---------------------------------------------------------------------------
+
+def evenement_serveur_observe(ip, port, ts_min, ts_max, nb_requetes, source,
+                              versions=(), epoques=()):
+    """Événement de graphe SERVEUR_OBSERVE, commun aux sondes PCAP et Zeek.
+
+    Pourquoi : des travaux récents observent que des serveurs MCP exposés
+    disparaissent en quelques jours (docs/ETAT_DE_L_ART.md). Un inventaire qui
+    ne garde que "vu / pas vu" perd cette information. On enregistre donc,
+    par fenêtre d'analyse (un fichier PCAP, un journal Zeek), la première et
+    la dernière observation et le nombre de requêtes.
+
+    "fenetre" identifie la fenêtre de façon stable (même source, même début,
+    même serveur -> même identifiant) : rejouer deux fois la même analyse ne
+    compte pas deux observations dans Neo4j (peuplement idempotent).
+    """
+    import hashlib
+    from datetime import datetime, timezone
+    iso = lambda t: datetime.fromtimestamp(t, tz=timezone.utc).isoformat()
+    cle = f"{os.path.basename(str(source))}|{ts_min:.6f}|{ip}|{port}"
+    return {
+        "timestamp": iso(ts_max), "evenement": "SERVEUR_OBSERVE",
+        "serveur_ip": ip, "serveur_port": port,
+        "premiere_observation": iso(ts_min), "derniere_observation": iso(ts_max),
+        "nb_requetes": nb_requetes,
+        "fenetre": hashlib.sha256(cle.encode()).hexdigest()[:16],
+        "versions_protocole": sorted(v for v in versions if v),
+        "epoques": sorted(e for e in epoques if e),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Réassemblage TCP et découpage des messages HTTP
+# ---------------------------------------------------------------------------
+#
+# Pourquoi : sur du trafic réel, un message HTTP ne tient pas toujours dans un
+# seul paquet. Constat sur la capture réelle de mcp-pinot (uvicorn) : les
+# en-têtes de la réponse à tools/list arrivent dans un segment, le corps
+# (6 795 octets, en transfer-encoding chunked) dans un autre. Lu paquet par
+# paquet, le corps était perdu, et avec lui la liste des 15 outils exposés.
+
+def reassembler_flux(segments):
+    """Reconstitue le flux d'octets d'UN sens d'une connexion TCP.
+
+    segments : liste de (seq, ts, octets). Renvoie (flux, reperes) où reperes
+    est une liste croissante de (position_dans_flux, ts) pour dater chaque
+    message par l'arrivée de son premier octet.
+
+    Recouvrements : une vraie retransmission (mêmes octets aux mêmes numéros
+    de séquence) est ignorée. Un recouvrement au contenu DIFFÉRENT est gardé
+    en plus, à la suite : c'est soit une capture forgée, soit une tentative
+    d'évasion de sonde (segments contradictoires, Ptacek et Newsham 1998).
+    Garder les deux versions évite qu'un attaquant choisisse celle que la
+    sonde verra. Un trou (paquet perdu à la capture) est simplement sauté.
+    """
+    flux, reperes = bytearray(), []
+    blocs = []            # (seq_debut, position_dans_flux, longueur)
+    prochain = None
+
+    def deja_recu(seq, n):
+        """Octets déjà placés pour [seq, seq+n), ou None si non couverts."""
+        for b_seq, b_pos, b_len in blocs:
+            if b_seq <= seq and seq + n <= b_seq + b_len:
+                debut = b_pos + (seq - b_seq)
+                return bytes(flux[debut:debut + n])
+        return None
+
+    for seq, ts, octets in sorted(segments, key=lambda x: (x[0], x[1])):
+        if not octets:
+            continue
+        if prochain is not None and seq < prochain:
+            n = min(prochain - seq, len(octets))
+            if deja_recu(seq, n) == octets[:n]:
+                if n >= len(octets):
+                    continue                 # retransmission complète
+                octets, seq = octets[n:], seq + n   # recouvrement cohérent
+            else:
+                # Contenu contradictoire : on l'ajoute tel quel à la suite.
+                reperes.append((len(flux), ts))
+                flux.extend(octets)
+                continue
+        reperes.append((len(flux), ts))
+        blocs.append((seq, len(flux), len(octets)))
+        flux.extend(octets)
+        prochain = seq + len(octets)
+    # Limite assumée : le rebouclage des numéros de séquence (après 4 Go dans
+    # un même sens) n'est pas traité ; sans effet sur des flux MCP courts.
+    return bytes(flux), reperes
+
+
+def _decoder_chunked(donnees, debut):
+    """Décode un corps chunked à partir de 'debut'. Renvoie (corps, fin)."""
+    corps, pos = bytearray(), debut
+    while True:
+        fin_ligne = donnees.find(b"\r\n", pos)
+        if fin_ligne < 0:
+            return bytes(corps), len(donnees)       # flux tronqué
+        taille_txt = donnees[pos:fin_ligne].split(b";")[0].strip()
+        try:
+            taille = int(taille_txt, 16)
+        except ValueError:
+            return bytes(corps), len(donnees)
+        pos = fin_ligne + 2
+        if taille == 0:
+            # Fin du corps : sauter les éventuels en-têtes de fin + CRLF.
+            fin = donnees.find(b"\r\n\r\n", pos - 2)
+            return bytes(corps), (fin + 4 if fin >= 0 else len(donnees))
+        corps.extend(donnees[pos:pos + taille])
+        pos += taille + 2
+
+
+_DEBUT_REQUETE = re.compile(
+    rb"(?:GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH) [^ \r\n]+ HTTP/1\.[01]\r\n")
+
+
+def decouper_messages_http(flux):
+    """Découpe un flux d'octets en messages HTTP successifs (keep-alive).
+
+    Renvoie une liste de dicts {position, premiere_ligne, en_tetes, corps}.
+    Longueur du corps : Content-Length, sinon chunked, sinon (réponse sans
+    longueur, par exemple un flux SSE) jusqu'à la fin des données.
+    """
+    messages, pos = [], 0
+    while pos < len(flux):
+        fin_entetes = flux.find(b"\r\n\r\n", pos)
+        if fin_entetes < 0:
+            break
+        bloc = flux[pos:fin_entetes].decode("utf-8", errors="ignore")
+        lignes = bloc.split("\r\n")
+        premiere = lignes[0].strip()
+        if not (premiere.startswith("HTTP/") or " HTTP/" in premiere):
+            # Pas un début de message HTTP (données hors protocole) : on
+            # cherche le prochain début plausible plutôt que d'abandonner.
+            suivant = flux.find(b"\r\n", pos)
+            if suivant < 0:
+                break
+            pos = suivant + 2
+            continue
+        en_tetes = {}
+        for ligne in lignes[1:]:
+            if ":" in ligne:
+                cle, _, valeur = ligne.partition(":")
+                en_tetes[cle.strip().lower()] = valeur.strip()
+        debut_corps = fin_entetes + 4
+        if "content-length" in en_tetes:
+            try:
+                n = int(en_tetes["content-length"])
+            except ValueError:
+                n = 0
+            corps, fin = flux[debut_corps:debut_corps + n], debut_corps + n
+        elif "chunked" in en_tetes.get("transfer-encoding", "").lower():
+            corps, fin = _decoder_chunked(flux, debut_corps)
+        elif premiere.startswith("HTTP/"):
+            corps, fin = flux[debut_corps:], len(flux)
+        else:
+            # Requête sans longueur déclarée : HTTP/1.1 voudrait un corps
+            # vide, mais un client malformé (ou une capture forgée) peut y
+            # mettre des données. On prend tout jusqu'à la prochaine ligne de
+            # requête valide : sans effet sur le trafic conforme, qui déclare
+            # toujours sa longueur, et plus robuste face au trafic anormal.
+            suite = _DEBUT_REQUETE.search(flux, debut_corps)
+            fin = suite.start() if suite else len(flux)
+            corps = flux[debut_corps:fin]
+        messages.append({"position": pos, "premiere_ligne": premiere,
+                         "en_tetes": en_tetes,
+                         "corps": corps.decode("utf-8", errors="ignore")})
+        pos = max(fin, pos + 1)
+    return messages

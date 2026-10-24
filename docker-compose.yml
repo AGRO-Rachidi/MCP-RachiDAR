@@ -7,7 +7,11 @@ services:
   # mesuré ~140 Mo sur une petite base ; 1 Go laisse de la marge)
   # ---------------------------------------------------------------
   neo4j:
-    image: neo4j:5.26.0-community
+    # Version EXACTE qui a initialisé le volume neo4j-data du labo (5.26.31,
+    # relevée dans les journaux du conteneur). Épingler 5.26.0, comme avant,
+    # aurait fait démarrer une version plus ANCIENNE sur des données écrites
+    # par une plus récente : Neo4j ne garantit pas une telle rétrogradation.
+    image: neo4j:5.26.31-community
     container_name: sentinel-neo4j
     restart: unless-stopped
     environment:
@@ -122,6 +126,38 @@ services:
   fake-pinot:
     build: ./targets/fake-pinot
     container_name: sentinel-fake-pinot
+    mem_limit: 128m
+    cpus: 0.25
+    networks:
+      - sentinel-lab
+
+  # ---------------------------------------------------------------
+  # Cible révision 2026-07-28 : SDK officiel Python mcp 2.3.0
+  # (sans état, en-têtes Mcp-Method / Mcp-Name / MCP-Protocol-Version,
+  # et ancienne époque initialize servie par le même serveur).
+  # Témoin CONFORME de la désynchronisation en-tête / corps (M3.2) :
+  # doit répondre 400 / -32020 HeaderMismatch.
+  # ---------------------------------------------------------------
+  target-mcp-2026:
+    build: ./targets/mcp-2026
+    container_name: sentinel-target-mcp-2026
+    ports:
+      - "127.0.0.1:6400:6400"
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      - sentinel-lab
+
+  # ---------------------------------------------------------------
+  # Cible de NON-CONFORMITÉ minimale (écrite par nous, stdlib) :
+  # exécute le corps sans comparer les en-têtes. Sert à éprouver
+  # l'alerte DESYNC_EN_TETE_CORPS (voir docs/DESYNC.md).
+  # ---------------------------------------------------------------
+  target-mcp-2026-nonconforme:
+    build: ./targets/mcp-2026-nonconforme
+    container_name: sentinel-target-mcp-2026-nonconforme
+    ports:
+      - "127.0.0.1:6401:6401"
     mem_limit: 128m
     cpus: 0.25
     networks:

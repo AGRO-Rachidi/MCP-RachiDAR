@@ -1,0 +1,58 @@
+# =============================================================================
+# MCP-SENTINEL : politique déclarative des serveurs MCP autorisés.
+#
+# Pourquoi ce fichier : détecter une faille ne suffit pas à un SOC industriel.
+# Il doit aussi répondre à "ce serveur MCP a-t-il le droit d'exister ?" (les
+# serveurs fantômes, OWASP MCP Top 10, MCP09 Shadow MCP Servers) et "cet outil
+# a-t-il le droit d'être appelé ?". Ces réponses ne peuvent pas venir du
+# trafic : elles viennent de l'organisation. On les écrit donc ici, sous une
+# forme lisible par un humain et versionnable (revue, historique).
+#
+# Alertes produites quand le trafic s'écarte de ce fichier :
+#   SERVEUR_NON_DECLARE        serveur MCP observé absent de la liste
+#   OUTIL_NON_AUTORISE         outil appelé ou exposé hors liste du serveur
+#   VERSION_PROTOCOLE_OBSOLETE version de protocole hors liste autorisée
+# Et une réduction de faux positifs :
+#   noms_dns                   noms légitimes : plus de REBINDING_DNS dessus
+#
+# Ce fichier est un EXEMPLE pour le labo (réseau mcp-sentinel-net). En
+# production, chaque organisation écrit le sien.
+# =============================================================================
+
+# Versions du protocole MCP acceptées. Exemple : n'autoriser que la révision
+# 2026-07-28 (sans état, validation en-tête/corps imposée) et la dernière
+# révision héritée, pour une période de transition.
+versions_protocole_autorisees:
+  - "2026-07-28"
+  - "2025-11-25"
+
+serveurs:
+  # Serveur conforme à la révision 2026-07-28 (SDK officiel).
+  - nom: capteurs-atelier
+    # Identification : par nom DNS (Host) et port. Les IP Docker changent à
+    # chaque démarrage ; un nom stable est plus robuste qu'une IP. Une entrée
+    # "ip" est aussi possible quand l'adresse est fixe.
+    noms_dns:
+      - sentinel-target-mcp-2026
+      - localhost
+    port: 6400
+    responsable: equipe-ot@exemple.invalid
+    outils_autorises:
+      - echo
+      - lire_capteur
+
+  # Cible vulnérable de démonstration, déclarée pour l'exemple : déclarer un
+  # serveur ne le rend pas sûr, AUTH_ABSENTE et les autres règles restent
+  # actives. La politique décide de ce qui est autorisé, pas de ce qui est sain.
+  - nom: demo-rebinding
+    noms_dns:
+      - sentinel-target-dnsrebind-vuln
+      - localhost
+    port: 6300
+    responsable: equipe-securite@exemple.invalid
+    outils_autorises:
+      - echo
+
+  # Non déclarés volontairement : target-dnsrebind-patched (6301) et
+  # target-mcp-2026-nonconforme (6401), pour que SERVEUR_NON_DECLARE soit
+  # observable dans le labo.

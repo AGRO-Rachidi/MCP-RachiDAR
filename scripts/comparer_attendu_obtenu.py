@@ -16,14 +16,24 @@ validation fonctionnelle sur trafic réel de laboratoire.
 Les alertes de niveau serveur (FREQUENCE_ANORMALE) ne se rattachent à aucun
 flux : elles sont listées à part.
 
+Deux colonnes d'attendu dans les étiquettes :
+  - alertes_attendues : règles de base, sans politique déclarative ;
+  - alertes_politique_attendues : ensemble complet attendu quand la sonde
+    tourne avec policy/mcp_autorises.yml (option --politique).
+Sans --politique, les alertes de gouvernance éventuellement présentes sont
+ignorées, pour comparer des choses comparables.
+
 Usage :
-  python3 scripts/comparer_attendu_obtenu.py etiquettes.csv alertes.jsonl
+  python3 scripts/comparer_attendu_obtenu.py etiquettes.csv alertes.jsonl [--politique]
 """
 
 import csv
 import json
 import sys
 from collections import defaultdict
+
+TYPES_POLITIQUE = {"SERVEUR_NON_DECLARE", "OUTIL_NON_AUTORISE",
+                   "VERSION_PROTOCOLE_OBSOLETE"}
 
 
 def alertes_attendues(texte):
@@ -38,7 +48,7 @@ def alertes_attendues(texte):
     return {t.strip() for t in texte.split("+") if t.strip()}
 
 
-def comparer(chemin_etiquettes, chemin_alertes):
+def comparer(chemin_etiquettes, chemin_alertes, avec_politique=False):
     obtenues = defaultdict(set)      # (ip, port) -> types
     niveau_serveur = []
     with open(chemin_alertes, encoding="utf-8") as f:
@@ -46,6 +56,8 @@ def comparer(chemin_etiquettes, chemin_alertes):
             if not ligne.strip():
                 continue
             a = json.loads(ligne)
+            if not avec_politique and a["type"] in TYPES_POLITIQUE:
+                continue
             if a.get("client_port") in (None, ""):
                 niveau_serveur.append(a)
                 continue
@@ -56,7 +68,10 @@ def comparer(chemin_etiquettes, chemin_alertes):
     with open(chemin_etiquettes, encoding="utf-8") as f:
         for e in csv.DictReader(f):
             cle = (e["ip_client"], e["port_client"])
-            att = alertes_attendues(e["alertes_attendues"])
+            colonne = "alertes_politique_attendues" if avec_politique else "alertes_attendues"
+            if colonne not in e:
+                raise SystemExit(f"Colonne '{colonne}' absente de {chemin_etiquettes}")
+            att = alertes_attendues(e[colonne])
             obt = obtenues.pop(cle, set())
             ok = att == obt
             conformes += ok
@@ -87,7 +102,8 @@ def afficher(lignes, conformes, niveau_serveur, orphelines):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    args = [a for a in sys.argv[1:] if a != "--politique"]
+    if len(args) != 2:
         print(__doc__, file=sys.stderr)
         sys.exit(2)
-    afficher(*comparer(sys.argv[1], sys.argv[2]))
+    afficher(*comparer(args[0], args[1], "--politique" in sys.argv))

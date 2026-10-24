@@ -1,0 +1,43 @@
+title: Désynchronisation en-tête / corps sur requête MCP (révision 2026-07-28)
+id: f84db750-314f-4a09-91d6-2973aac73374
+status: experimental
+description: >
+    Détecte une requête MCP dont l'en-tête Mcp-Method ou Mcp-Name contredit
+    la méthode ou l'outil du corps JSON-RPC. La spécification MCP 2026-07-28
+    impose au serveur de rejeter une telle requête (400, HeaderMismatch
+    -32020), car une passerelle route et filtre sur l'en-tête alors que le
+    serveur exécute le corps. Sévérité haute si le serveur a répondu 2xx
+    (requête acceptée, non-conformité), moyenne s'il l'a rejetée.
+references:
+    - https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+author: AGRO-Rachidi (MCP-SENTINEL)
+date: 2026-10-24
+tags:
+    # Correspondance ATT&CK/ATLAS détaillée : voir docs/MITRE_MAPPING.md.
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    product: mcp-sentinel
+    category: mcp-alert
+detection:
+    selection:
+        source: mcp-sentinel
+        type: DESYNC_EN_TETE_CORPS
+    acceptee:
+        severite: HAUTE
+    condition: selection and acceptee
+fields:
+    - timestamp
+    - serveur_ip
+    - serveur_port
+    - client_ip
+    - client_port
+    - methode
+    - code_http
+    - protocole_version
+    - desaccords
+    - detail
+falsepositives:
+    - Client bogué qui recopie mal un nom d'outil (encodage Base64 non décodé)
+    - Passerelle qui réécrit le corps sans mettre à jour les en-têtes
+level: high
