@@ -323,7 +323,7 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
     return alertes, set(hosts_par_serveur)
 
 
-def evenements_observation(enregistrements, source):
+def evenements_observation(enregistrements, source, politique=None):
     """SERVEUR_OBSERVE par serveur pour une fenêtre (un fichier de journal)."""
     par_serveur = {}
     for e in enregistrements:
@@ -338,12 +338,17 @@ def evenements_observation(enregistrements, source):
         en_tetes = _en_tetes_mcp(e)
         methode = _val(e, CHAMP_METHODE_CORPS)
         v = detecter_version_protocole(en_tetes, {"method": methode} if methode else {})
-        info = par_serveur.setdefault((ip, port), {"ts": [], "v": set(), "ep": set()})
+        info = par_serveur.setdefault((ip, port), {"ts": [], "v": set(), "ep": set(),
+                                                   "hosts": set()})
+        info["hosts"].add(_val(e, "host"))
         info["ts"].append(t)
         info["v"].add(v["protocole_version"])
         info["ep"].add(v["epoque"])
-    return [evenement_serveur_observe(ip, port, min(i["ts"]), max(i["ts"]),
-                                      len(i["ts"]), source, i["v"], i["ep"])
+    return [evenement_serveur_observe(
+                ip, port, min(i["ts"]), max(i["ts"]), len(i["ts"]), source,
+                i["v"], i["ep"],
+                declare=(politique.entree_pour(ip, port, i["hosts"]) is not None)
+                if politique else None)
             for (ip, port), i in par_serveur.items()]
 
 
@@ -360,7 +365,7 @@ def analyser_zeek_http(chemin, chemin_log=None, politique=None,
         enregs = [e for e in lire_http_log(f)
                   if (t_min is None or (ts_epoch(e) or 0) >= t_min)
                   and (t_max is None or (ts_epoch(e) or 0) <= t_max)]
-        for evt in evenements_observation(enregs, f):
+        for evt in evenements_observation(enregs, f, politique):
             ecrire_jsonl(evt, chemin_graphlog)
         tous.extend(enregs)
     tous.sort(key=lambda e: ts_epoch(e) or 0)

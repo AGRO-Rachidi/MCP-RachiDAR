@@ -248,3 +248,89 @@ de réduire la surface de critique des reviewers. Tout intégré, sans exception
 (valide). Note : `sigma check` et l'exécution Docker/scapy complètes restent à
 rejouer sur la machine équipée (sigma-cli/scapy non installés dans cet
 environnement de développement).
+
+## Session du 2026-10-24, Missions 2 et 3 : du labo fabriqué au labo réel
+
+**Objectif :** remplacer tout trafic fabriqué par du trafic et des journaux
+réels du labo, puis étendre la détection à la révision MCP 2026-07-28, à la
+gouvernance et à la publication d'un jeu de données. Exigence : un outil
+destiné à des industriels et un article scientifique demandent des données
+réelles.
+
+### M2.1, Références vérifiées (2026-10-24)
+- Réalisation : CVE-2026-49257 confirmée sur NVD (API), GitHub Advisory,
+  OSV et le dépôt startreedata/mcp-pinot. Spécification 2026-07-28 lue et
+  consignée dans docs/REFERENCES.md.
+- Preuves : GHSA-73cv-556c-w3g6 et PYSEC-2026-410 renvoyés par les API
+  GitHub et OSV comme alias du CVE.
+- Limites / erreurs corrigées : ces deux identifiants avaient été retirés à
+  tort en mission 1 (« introuvables ») ; rétablis. Scores CVSS désormais
+  qualifiés (9.4 = CVSS 4.0 GitHub ; 8.1 = CVSS 3.1 NVD, GitHub donne 7.6 en
+  4.0 ; 10.0 = CVSS 3.1 GitHub).
+
+### M2.2, PCAP de démonstration réel (2026-10-24)
+- Réalisation : capture sans sudo (tcpdump épinglé dans un conteneur attaché
+  à l'espace réseau des cibles), client curl réel, vulnérable + témoin.
+- Preuves : 160 paquets, 16 flux TCP complets, étiquettes par port client ;
+  16/16 flux conformes.
+- Limites découvertes : faux positif REBINDING_DNS sur nom DNS interne ;
+  tentative bloquée et succès indistincts ; FREQUENCE_ANORMALE sur séquence
+  ordinaire ; une capture a démarré trop tard au premier essai (corrigé).
+
+### M2.3, Zeek réel et paquet zeek-mcp-sentinel (2026-10-24)
+- Réalisation : paquet zkg ajoutant auth_present, mcp_method_header,
+  mcp_name_header, mcp_protocol_version, mcp_method_body à http.log.
+- Preuves : Zeek 9.0.0 sur la même capture : standard 8/16, avec paquet
+  16/16 (JSON et TSV), alertes par flux identiques à la sonde PCAP ; aucun
+  jeton dans les journaux.
+- Limites : Zeek ne lit ni le nom d'outil ni la version portés par le corps.
+
+### M3.1 à M3.4, Protocole 2026-07-28, désynchronisation, éphémérité, politique
+- Réalisation : cible SDK officiel Python mcp 2.3.0 et cible non conforme
+  minimale ; alerte DESYNC_EN_TETE_CORPS (sévérité selon la réponse) ;
+  SERVEUR_OBSERVE et durée de vie ; chasse dans des archives Zeek ;
+  policy/mcp_autorises.yml et alertes SERVEUR_NON_DECLARE,
+  OUTIL_NON_AUTORISE, VERSION_PROTOCOLE_OBSOLETE.
+- Preuves : SDK officiel 400/-32020 contre 200 pour la cible non conforme ;
+  capture 2026 18/18 (PCAP).
+- Défaut majeur trouvé grâce au trafic réel : réponse mcp-pinot découpée en
+  3 segments et encodée en chunked, liste des 15 outils perdue par une
+  lecture paquet par paquet. Corrigé par réassemblage TCP (segments
+  contradictoires conservés tous deux, contre l'évasion de sonde).
+- Défaut de sécurité trouvé : XSS stocké possible dans le dashboard (noms
+  d'outils issus du trafic insérés sans échappement). Corrigé.
+
+### M3.5, Jeu de données public (2026-10-24)
+- Réalisation : datasets/mcp-sentinel-corpus-v1 (3 captures, 40 flux MCP
+  étiquetés, journaux Zeek, fiche Datasheets for Datasets, CC BY 4.0).
+- Preuves : PCAP 40/40 sans et avec politique ; Zeek 38/40 et 33/40.
+- Limites : trafic de laboratoire choisi par nous ; classes équilibrées
+  artificiellement ; pas une mesure de performance.
+- Erreur évitée : un premier jet de la fiche citait des chiffres de mémoire,
+  faux ; recalculés par scripts/evaluer_corpus.py avant commit.
+
+### M3.6, État de l'art (2026-10-24)
+- Réalisation : docs/ETAT_DE_L_ART.md, sept sources vérifiées.
+- Écart signalé : le guide NSA est daté de mai 2026 (et non juin) d'après la
+  presse ; nsa.gov a refusé l'accès automatisé (403) : NON VÉRIFIÉ en source
+  primaire. Source ajoutée : arXiv 2609.19091 (Suricata et RITA aveugles au
+  trafic MCP dans le banc de l'auteur).
+
+### M2.4, Pipeline de bout en bout réel (2026-10-24)
+- Réalisation : `scripts/run_pipeline.sh` exécuté sur les trois captures
+  réelles, Neo4j compris, puis dashboard interrogé.
+- Preuves : analyse (32, 13 et 18 alertes), peuplement Neo4j (6 serveurs,
+  23 outils, 5 agents), rejeu idempotent (nb_observations reste à 1), API
+  /api/inventaire avec durée de vie, statut déclaré et désynchronisation ;
+  /api/health tout vert.
+- Corrections nécessaires découvertes en l'exécutant : le script ne chargeait
+  pas `.env` (le peupleur aurait tenté le mot de passe de repli) ; Python
+  imposé en dur (`PYTHON=` désormais possible) ; image Neo4j épinglée sur
+  5.26.0 alors que le volume avait été écrit par 5.26.31 (rétrogradation
+  évitée en épinglant 5.26.31) ; statut « déclaré » absent pour un serveur
+  déclaré sans alerte de politique (porté désormais par SERVEUR_OBSERVE).
+- Limite : dans le labo, Docker réattribue les mêmes IP à des conteneurs
+  différents d'une session à l'autre ; les nœuds Host fusionnent donc des
+  cibles distinctes. Artefact de laboratoire, moins probable en production.
+- Mot de passe Neo4j non modifié ; procédure de changement documentée dans
+  le README (NEO4J_AUTH n'est lu qu'au premier démarrage d'un volume vide).

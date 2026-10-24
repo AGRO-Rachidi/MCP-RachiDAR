@@ -22,11 +22,11 @@ Le système est organisé en cinq couches qui s'enchaînent :
 
 **Couche 1 : Découverte**, identification des flux HTTP/SSE sur le réseau, en mode passif (écoute) ou actif (sondage périodique).
 
-**Couche 2 : Empreinte protocolaire**, le trafic MCP a une signature reconnaissable : des messages JSON-RPC 2.0 avec des méthodes spécifiques (`initialize`, `tools/list`, `tools/call`...). Un script Python lit les captures réseau (PCAP) et identifie ces signatures.
+**Couche 2 : Empreinte protocolaire**, le trafic MCP a une signature reconnaissable : des messages JSON-RPC 2.0 avec des méthodes spécifiques (`initialize`, `tools/list`, `tools/call`...) et, depuis la révision 2026-07-28, des en-têtes `Mcp-Method`, `Mcp-Name` et `MCP-Protocol-Version`. Deux sondes passives reconnaissent les deux époques du protocole : un analyseur de captures (PCAP, avec réassemblage TCP) et un paquet Zeek.
 
-**Couche 3 : Détection**, des règles au format Sigma décrivent les patterns dangereux (absence d'en-tête Authorization, incohérence de l'en-tête Host, exposition non authentifiée de la liste d'outils). Ces règles sont converties en requêtes Lucene pour Wazuh.
+**Couche 3 : Détection**, des règles au format Sigma décrivent les patterns dangereux (absence d'en-tête Authorization, incohérence de l'en-tête Host, exposition non authentifiée de la liste d'outils, désynchronisation entre en-têtes et corps). Ces règles sont converties en requêtes Lucene pour Wazuh.
 
-**Couche 4 : Inventaire**, les serveurs MCP détectés et leurs relations (quel agent parle à quel serveur, quels outils sont exposés) sont stockés dans un graphe Neo4j. Cela répond aux questions de gouvernance : où sont mes serveurs MCP, qui les expose, quels outils sont accessibles ?
+**Couche 4 : Inventaire**, les serveurs MCP détectés et leurs relations (quel agent parle à quel serveur, quels outils sont exposés) sont stockés dans un graphe Neo4j. Cela répond aux questions de gouvernance : où sont mes serveurs MCP, qui les expose, quels outils sont accessibles, depuis quand ? Une politique déclarative (`policy/mcp_autorises.yml`) signale les serveurs non déclarés, les outils non autorisés et les versions obsolètes du protocole.
 
 **Couche 5 : Restitution**, un tableau de bord web affiche l'inventaire, les alertes Wazuh et les métriques de fiabilité de la détection.
 
@@ -50,12 +50,18 @@ Le labo reproduit trois classes d'attaques documentées dans la littérature ré
 mcp-sentinel-lab/
 │
 ├── analyzer/
-│   ├── mcp_common.py           # Briques partagées (constantes, parsing, règles)
-│   ├── mcp_fingerprint.py      # Analyse PCAP (sécurité + graphe agents/outils)
+│   ├── mcp_common.py           # Source unique : règles, époques du protocole,
+│   │                           # désynchronisation, réassemblage TCP/HTTP
+│   ├── mcp_fingerprint.py      # Sonde PCAP (sécurité + graphe agents/outils)
+│   ├── zeek_parser.py          # Sonde Zeek (http.log, dossiers d'archives)
+│   ├── politique.py            # Politique déclarative (gouvernance)
 │   ├── neo4j_peupler.py        # Peuplement du graphe Neo4j (couche 4)
 │   ├── tls_metadata.py         # Métadonnées TLS (SNI + JA3), couverture HTTPS
-│   ├── sentinel_live.py        # Capture + analyse en continu (tcpdump rotatif)
-│   └── zeek_parser.py          # Lecture de http.log Zeek (voir docs/ZEEK.md)
+│   └── sentinel_live.py        # Capture + analyse en continu (tcpdump rotatif)
+│
+├── zeek-mcp-sentinel/          # Paquet Zeek (zkg) : champs MCP dans http.log
+├── policy/mcp_autorises.yml    # Exemple de politique : serveurs, outils, versions
+├── datasets/mcp-sentinel-corpus-v1/  # Jeu de données public (CC BY 4.0)
 │
 ├── targets/
 │   ├── mcp-inspector-vuln/     # CVE-2025-49596 : Inspector 0.13.0 (vulnérable)
@@ -63,166 +69,148 @@ mcp-sentinel-lab/
 │   ├── mcp-dnsrebind-vuln/     # CVE-2025-66414 : SDK MCP 1.23.0 (vulnérable)
 │   ├── mcp-dnsrebind-patched/  # Témoin : SDK 1.24.0 + protection active (403)
 │   ├── mcp-pinot-vuln/         # CVE-2026-49257 : mcp-pinot 3.0.1
-│   └── fake-pinot/             # Faux serveur Pinot pour prouver le confused deputy
+│   ├── fake-pinot/             # Faux serveur Pinot pour prouver le confused deputy
+│   ├── mcp-2026/               # Révision 2026-07-28 : SDK officiel Python mcp 2.3.0
+│   └── mcp-2026-nonconforme/   # Cible minimale qui ignore les en-têtes Mcp-*
 │
-├── rules/
-│   ├── sigma/                  # Règles de détection au format Sigma (universel)
-│   │   ├── mcp_auth_absente.yml
-│   │   ├── mcp_rebinding_dns.yml
-│   │   ├── mcp_confused_deputy.yml
-│   │   └── mcp_tls_observe.yml      # Couverture TLS (SNI/JA3)
-│   └── wazuh/                  # Requêtes Lucene générées pour Wazuh Indexer
-│       └── mcp_sentinel_queries.txt
-│
-├── tests/                      # Suite pytest + corpus étiqueté + métriques
-│   ├── corpus.py               # Trafic malveillant + bénin annoté (faux positifs)
-│   ├── validation_detection.py # Matrice de confusion, précision/rappel/F1
-│   ├── test_detections.py      # Tests de la logique de détection
-│   └── test_tls_metadata.py    # Tests du parseur TLS (SNI/JA3)
-│
-├── logs/                       # Alertes produites par le script (JSON Lines)
-├── docs/
-│   ├── JOURNAL.md              # Journal de bord : décisions, preuves, bilans
-│   └── MITRE_MAPPING.md        # Correspondance ATT&CK/ATLAS formalisée
-└── docker-compose.yml          # Orchestration de l'ensemble du labo
+├── rules/sigma/                # Règles Sigma (5) ; rules/wazuh/ : requêtes Lucene
+├── scripts/                    # Capture sans sudo, génération de trafic réel,
+│                               # journaux Zeek, comparaison attendu/obtenu, corpus
+├── tests/                      # pytest (83 tests) + fixtures réelles étiquetées
+├── docs/                       # Références, Zeek, désynchronisation, MITRE,
+│                               # état de l'art, proposition d'évaluation, journal
+└── docker-compose.yml          # Orchestration du labo (ports liés à 127.0.0.1)
 ```
 
 ---
 
 ## Prérequis
 
-Pour reproduire ce labo, il faut :
+- Ubuntu 22.04 ou 24.04 (testé sur 7,2 Go de RAM et 4 cœurs)
+- Docker et Docker Compose (aucun `sudo` nécessaire si l'utilisateur est
+  dans le groupe `docker`)
+- Python 3.10 ou supérieur et `pip install -r requirements.txt`
+  (scapy, neo4j, flask, PyYAML, pytest, sigma-cli)
 
-- Ubuntu 22.04 ou 24.04 (testé sur 7.2 Go de RAM et 4 cœurs)
-- Docker et Docker Compose
-- Python 3.10 ou supérieur
-- Les bibliothèques Python : `scapy`, `sigma-cli`, `pysigma-backend-opensearch`
-- `tcpdump` (généralement préinstallé sur Ubuntu)
+Images Docker utilisées, toutes à version figée : `node:22.20.0-bookworm-slim`,
+`python:3.12.11-slim`, `neo4j:5.26.31-community`, `zeek/zeek:9.0.0`,
+`alpine:3.20.3` (capture), `curlimages/curl:8.10.1` (client).
 
-Wazuh (optionnel pour la couche 3) : l'installation Docker officielle de Wazuh 4.x fonctionne, mais elle nécessite au moins 4 Go de RAM disponibles. Sur une machine de 8 Go, il vaut mieux ne pas faire tourner les conteneurs cibles et Wazuh en même temps.
+Wazuh (optionnel pour la couche 3) demande au moins 4 Go de RAM libres : ne
+pas le faire tourner en même temps que les cibles sur une machine de 8 Go.
 
 ---
 
 ## Reproduire en 5 commandes
 
-Le chemin le plus court, sans Docker, à partir du PCAP de démonstration versionné :
+Sans Docker, à partir des captures réelles versionnées :
 
 ```bash
 git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
-pip install -r requirements.txt --break-system-packages   # scapy, pytest, sigma-cli...
-pytest -q                                                 # suite de tests
-python3 analyzer/mcp_fingerprint.py tests/fixtures/demo-mcp.pcap \
-    --logfile logs/mcp-sentinel.log --graphlog logs/mcp-graph.log
-sigma check rules/sigma/*.yml                             # 0 erreur attendu
+pip install -r requirements.txt --break-system-packages
+pytest -q                                          # 83 tests
+python3 scripts/evaluer_corpus.py                  # validation sur le corpus public
+sigma check rules/sigma/*.yml                      # 0 erreur attendu
 ```
 
-Pour la chaîne complète (analyse, Neo4j, dashboard) : `bash scripts/run_pipeline.sh`.
-La procédure détaillée avec conteneurs cibles suit ci-dessous.
+Chaîne complète (analyse, Neo4j, dashboard) : `bash scripts/run_pipeline.sh`.
 
 ## Reproduire le labo (détaillé)
 
-### 1. Cloner le dépôt
+Toute la capture se fait **sans sudo** : un conteneur `tcpdump` épinglé
+s'attache à l'espace réseau de la cible (`--network container:<cible>`).
 
 ```bash
-git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git
-cd MCP-Sentinel
+docker build -t mcp-sentinel-capture:4.99.4 scripts/capture
+
+# Époque héritée, CVE-2025-66414 (cible vulnérable + témoin)
+docker compose up -d target-dnsrebind-vuln target-dnsrebind-patched
+bash scripts/generer_trafic_demo.sh          # -> tests/fixtures/demo-mcp.pcap + étiquettes
+docker compose stop target-dnsrebind-vuln target-dnsrebind-patched
+
+# Révision 2026-07-28 (SDK officiel conforme + cible non conforme)
+docker compose up -d target-mcp-2026 target-mcp-2026-nonconforme
+bash scripts/generer_trafic_2026.sh
+docker compose stop target-mcp-2026 target-mcp-2026-nonconforme
+
+# Journaux Zeek réels (avec et sans le paquet zeek-mcp-sentinel)
+bash scripts/generer_logs_zeek.sh
+
+# Analyse et comparaison flux par flux à la vérité terrain
+python3 analyzer/mcp_fingerprint.py tests/fixtures/demo-mcp.pcap -l alertes.jsonl \
+    --politique policy/mcp_autorises.yml
+python3 scripts/comparer_attendu_obtenu.py tests/fixtures/demo-mcp.labels.csv \
+    alertes.jsonl --politique
 ```
 
-### 2. Installer les dépendances Python
+Le corpus complet se régénère avec `bash datasets/mcp-sentinel-corpus-v1/generer.sh`.
+
+### Neo4j : mot de passe et premier démarrage
+
+Neo4j lit la variable `NEO4J_AUTH` (ici `neo4j/${NEO4J_PASSWORD}`, valeur
+prise dans `.env`) **uniquement au premier démarrage, sur un volume de
+données vide**. Ensuite, le mot de passe est stocké dans le volume
+`neo4j-data` : modifier `.env` ne change plus rien, et un `.env` différent du
+mot de passe réel fait échouer la connexion du peupleur et du dashboard.
+
+Procédure de changement (à exécuter par l'administrateur du labo, sans
+supprimer le volume) :
 
 ```bash
-pip3 install scapy sigma-cli pysigma-backend-opensearch --break-system-packages
+docker compose up -d neo4j
+docker exec -it sentinel-neo4j cypher-shell -u neo4j -p 'ANCIEN' -d system \
+    "ALTER CURRENT USER SET PASSWORD FROM 'ANCIEN' TO 'NOUVEAU';"
+# puis reporter NOUVEAU dans .env (NEO4J_PASSWORD=NOUVEAU), jamais dans le dépôt
 ```
 
-### 3. Construire et démarrer une cible vulnérable
-
-```bash
-docker compose build target-dnsrebind-vuln
-docker compose up -d target-dnsrebind-vuln
-```
-
-### 4. Capturer du trafic MCP
-
-```bash
-sudo tcpdump -i lo -w /tmp/mcp-test.pcap 'tcp port 6300' &
-TCPDUMP_PID=$!
-
-# Générer du trafic de test
-curl -s -X POST http://127.0.0.1:6300/mcp \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json, text/event-stream" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' > /dev/null
-
-sudo kill $TCPDUMP_PID
-```
-
-### 5. Analyser la capture
-
-```bash
-python3 analyzer/mcp_fingerprint.py /tmp/mcp-test.pcap \
-  --logfile logs/mcp-sentinel.log \
-  --graphlog logs/mcp-graph.log
-```
-
-### 6. Valider les règles Sigma
-
-```bash
-sigma check rules/sigma/*.yml
-```
-
-Résultat attendu : `Found 0 errors, 0 condition errors and 0 issues.`
+L'image est épinglée sur `5.26.31`, la version qui a initialisé le volume du
+labo : démarrer une version plus ancienne sur ces données serait une
+rétrogradation, que Neo4j ne garantit pas.
 
 ---
 
-## Résultats obtenus
+## Résultats obtenus (validation fonctionnelle)
 
-Sur une capture de 30 paquets générée en conditions contrôlées, le système détecte correctement les trois classes de vulnérabilités décrites dans `docs/REFERENCES.md` :
+Les résultats ci-dessous portent sur du **trafic réel de laboratoire** (vraies
+connexions TCP, vrais serveurs MCP, requêtes choisies par nous), étiqueté flux
+par flux indépendamment des sondes. Ce sont des résultats de **conformité aux
+règles**, pas une mesure de performance sur trafic d'entreprise.
 
-| CVE | Type d'alerte | Sévérité | Détecté |
-|-----|---------------|----------|---------|
-| CVE-2025-49596 | AUTH_ABSENTE | CRITIQUE | Oui |
-| CVE-2025-66414 | REBINDING_DNS | HAUTE | Oui |
-| CVE-2026-49257 | INVENTAIRE_OUTILS_EXPOSE | CRITIQUE | Oui |
+| Sonde | Sans politique | Avec politique |
+|-------|----------------|----------------|
+| Analyseur PCAP | 40/40 flux | 40/40 flux |
+| Zeek + paquet zeek-mcp-sentinel | 38/40 | 33/40 |
+| Zeek standard (sans paquet), capture de démonstration | 8/16 | n/a |
 
-Chaque classe dispose d'un **groupe témoin** (version corrigée) validant le
-contraste sur un test identique :
+Écarts expliqués dans `docs/ZEEK.md` : Zeek ne lit pas le nom d'outil ni la
+version portés par le seul corps. Contraste vulnérable / témoin observé sur
+le fil :
 
-| CVE | Cible vulnérable | Cible témoin (corrigée) | Contraste attendu |
-|-----|------------------|-------------------------|-------------------|
-| CVE-2025-49596 | Inspector 0.13.0 → `200`/`500` | Inspector 0.14.1 → `401` | rejet avant traitement |
-| CVE-2025-66414 | SDK 1.23.0 → `200` sur Host falsifié | SDK 1.24.0 + protection → `403` | rejet du Host illégitime |
-| CVE-2026-49257 | mcp-pinot 3.0.1 → outils exposés | n/a (preuve par logs fake-pinot) | confused deputy tracé |
+| Scénario | Cible vulnérable | Cible témoin |
+|----------|------------------|--------------|
+| CVE-2025-66414, Host usurpé | SDK 1.23.0 : `200` | SDK 1.24.0 : `403` |
+| CVE-2026-49257, outils sans authentification | mcp-pinot 3.0.1 : 15 outils exposés, SQL relayé vers Pinot | n/a |
+| Désynchronisation en-tête / corps (2026-07-28) | cible non conforme : `200` | SDK officiel mcp 2.3.0 : `400`, `-32020 HeaderMismatch` |
+| CVE-2025-49596 | Inspector 0.13.0 : `200`/`500` (journal) | Inspector 0.14.1 : `401` (journal) |
 
-Les preuves expérimentales détaillées (requêtes exactes, logs de conteneurs, comparaison vulnérable/patché) sont documentées dans `docs/JOURNAL.md`.
+Détails : `tests/fixtures/README.md`, `docs/DESYNC.md`,
+`datasets/mcp-sentinel-corpus-v1/DATASHEET.md`.
 
 ---
 
 ## Validation fonctionnelle de la détection
 
-Important : ce qui suit est une **validation fonctionnelle**, pas une
-évaluation de performance. Le corpus est un trafic que nous avons nous-mêmes
-fabriqué et nous-mêmes étiqueté, à partir de la définition des vulnérabilités.
-Il sert à vérifier que la logique de détection se comporte comme prévu sur des
-cas connus (y compris des cas bénins « piégeux »), et à empêcher les
-régressions. Il ne mesure pas la performance de l'outil sur du trafic réel :
-une telle évaluation, sur trafic tiers, est décrite comme proposition dans
-`docs/PROPOSITION_EVALUATION.md`.
+Deux niveaux, tous deux de la validation fonctionnelle (pas de la performance) :
 
-Le corpus (`tests/corpus.py`) mêle trafic malveillant et trafic bénin
-(requêtes authentifiées, `Host` cohérent, `tools/list` légitime, jeton MCP
-maison). Le même code que le chemin de production (`evaluer_requete`) est
-exercé, ce qui exclut toute divergence entre ce qui tourne et ce qui est
-vérifié.
+- **Corpus réel de laboratoire** (`datasets/mcp-sentinel-corpus-v1`, 40 flux
+  MCP étiquetés, trois captures, deux époques du protocole) : voir le tableau
+  ci-dessus, recalculable par `python3 scripts/evaluer_corpus.py`.
+- **Corpus interne de requêtes fabriquées** (`tests/corpus.py`, 12 requêtes,
+  6 malveillantes et 6 bénignes) : exerce `evaluer_requete` sur des cas
+  piégeux ; aucun faux positif ni faux négatif sur ce corpus connu.
 
-```bash
-python3 tests/validation_detection.py        # matrice de confusion (corpus interne)
-pytest -q                                     # suite de tests, sans scapy ni Docker
-```
-
-Sur ce corpus interne (12 requêtes fabriquées, 6 malveillantes et 6 bénignes),
-la détection classe correctement tous les cas (aucun faux positif ni faux
-négatif). Ce résultat vaut pour ce corpus connu uniquement ; il valide le
-comportement, il ne généralise rien.
+Une évaluation de performance sur trafic tiers reste à faire ; un protocole
+est proposé dans `docs/PROPOSITION_EVALUATION.md`.
 
 ---
 
@@ -262,6 +250,20 @@ formalise, règle par règle, la technique ATT&CK/ATLAS la plus proche avec un
 subies mais documentées et traçables ; le double marquage des règles Sigma
 (technique approchée + namespace interne) est délibéré. Ce travail alimente le
 vide taxonomique identifié par la Cloud Security Alliance (mai 2026).
+
+**4. Limites révélées par le trafic réel (mission 2).** Le passage d'un PCAP
+fabriqué à des captures réelles a mis au jour deux défauts, corrigés, et deux
+limites, documentées :
+
+- corrigé : réponse découpée en plusieurs segments TCP et encodée en chunked
+  (mcp-pinot) : la liste des outils exposés était perdue ; l'analyseur
+  réassemble désormais les flux ;
+- corrigé : le dashboard insérait sans échappement des valeurs issues du
+  trafic (risque de XSS stocké chez l'analyste) ;
+- limite : `REBINDING_DNS` prend un nom DNS interne légitime pour une
+  attaque, sauf si la politique le déclare ;
+- limite : le seuil de `FREQUENCE_ANORMALE` (8 appels en 10 s) se déclenche
+  sur une séquence ordinaire d'agent ; il doit venir d'une baseline.
 
 ---
 

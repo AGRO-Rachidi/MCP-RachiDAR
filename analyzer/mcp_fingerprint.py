@@ -351,7 +351,9 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
         srv = serveurs_mcp[cle]
         ecrire_jsonl(evenement_serveur_observe(
             cle[0], cle[1], min(ts_list), max(ts_list), len(ts_list),
-            chemin_fichier, srv["versions"], srv["epoques"]), chemin_graphlog)
+            chemin_fichier, srv["versions"], srv["epoques"],
+            declare=(politique.entree_pour(cle[0], cle[1], hosts_par_serveur[cle])
+                     is not None) if politique else None), chemin_graphlog)
 
     rapport = {
         "genere_le": datetime.now(timezone.utc).isoformat(),

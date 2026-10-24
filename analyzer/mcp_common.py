@@ -334,7 +334,7 @@ def version_obsolete(version, versions_autorisees):
 # ---------------------------------------------------------------------------
 
 def evenement_serveur_observe(ip, port, ts_min, ts_max, nb_requetes, source,
-                              versions=(), epoques=()):
+                              versions=(), epoques=(), declare=None):
     """Événement de graphe SERVEUR_OBSERVE, commun aux sondes PCAP et Zeek.
 
     Pourquoi : des travaux récents observent que des serveurs MCP exposés
@@ -359,6 +359,9 @@ def evenement_serveur_observe(ip, port, ts_min, ts_max, nb_requetes, source,
         "fenetre": hashlib.sha256(cle.encode()).hexdigest()[:16],
         "versions_protocole": sorted(v for v in versions if v),
         "epoques": sorted(e for e in epoques if e),
+        # Vrai / faux si une politique était active, None sinon : l'inventaire
+        # distingue ainsi "non déclaré" de "aucune politique appliquée".
+        "declare": declare,
     }
 
 

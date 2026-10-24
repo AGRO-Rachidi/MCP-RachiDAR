@@ -24,17 +24,32 @@ cd "$(dirname "$0")/.."   # racine du dépôt
 PCAP="${1:-tests/fixtures/demo-mcp.pcap}"
 LOG_ALERTES="logs/mcp-sentinel.log"
 LOG_GRAPHE="logs/mcp-graph.log"
+POLITIQUE="policy/mcp_autorises.yml"
+# Interpréteur Python : surchargeable (PYTHON=~/anaconda3/bin/python ...) quand
+# scapy n'est installé que dans un environnement particulier.
+PY="${PYTHON:-python3}"
+
+# Mot de passe Neo4j : lu dans .env (jamais dans le dépôt). "set -a" exporte
+# les variables lues, pour que neo4j_peupler.py les trouve dans son
+# environnement. Sans cela, il essaierait le mot de passe de repli.
+if [ -f .env ]; then
+    set -a; . ./.env; set +a
+fi
 
 echo "[1/4] Analyse du PCAP : $PCAP"
 mkdir -p logs
-python3 analyzer/mcp_fingerprint.py "$PCAP" \
+# Les journaux précédents sont remplacés, pour que le graphe reflète cette
+# analyse (le peuplement Neo4j reste idempotent s'il est rejoué).
+: > "$LOG_ALERTES"; : > "$LOG_GRAPHE"
+"$PY" analyzer/mcp_fingerprint.py "$PCAP" \
     --logfile "$LOG_ALERTES" \
     --graphlog "$LOG_GRAPHE" \
-    --output /tmp/mcp-sentinel-rapport.json
+    --politique "$POLITIQUE" \
+    --output logs/mcp-sentinel-rapport.json
 echo "      Alertes -> $LOG_ALERTES ; graphe -> $LOG_GRAPHE"
 
 echo "[2/4] Validation fonctionnelle (corpus interne) + règles Sigma"
-python3 tests/validation_detection.py || true
+"$PY" tests/validation_detection.py || true
 if command -v sigma >/dev/null 2>&1; then
     sigma check rules/sigma/*.yml
 else
@@ -42,14 +57,14 @@ else
 fi
 
 echo "[3/4] Peuplement du graphe Neo4j (si le service répond)"
-if python3 - <<'PY' 2>/dev/null
+if "$PY" - <<'PY' 2>/dev/null
 import os, socket
 h, p = os.getenv("NEO4J_HOST", "localhost"), 7687
 s = socket.socket(); s.settimeout(1)
 raise SystemExit(0 if s.connect_ex((h, p)) == 0 else 1)
 PY
 then
-    python3 analyzer/neo4j_peupler.py "$LOG_ALERTES" "$LOG_GRAPHE"
+    "$PY" analyzer/neo4j_peupler.py "$LOG_ALERTES" "$LOG_GRAPHE"
 else
     echo "      Neo4j injoignable sur 7687 : étape sautée."
     echo "      Pour l'activer : docker compose up -d neo4j (puis relancer)."

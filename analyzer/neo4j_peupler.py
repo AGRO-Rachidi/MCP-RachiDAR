@@ -245,6 +245,9 @@ def traiter_serveur_observe(tx, evt):
             s.nb_observations          = 0,
             s.nb_requetes              = 0
         MERGE (h)-[:EXPOSES]->(s)
+        // Statut de déclaration : mis à jour même sur une fenêtre déjà vue
+        // (c'est une propriété, pas un compteur : la réécrire est sans risque).
+        SET s.declare = CASE WHEN $declare IS NULL THEN s.declare ELSE $declare END
         WITH s, coalesce(s.fenetres, []) AS deja
         WHERE NOT $fenetre IN deja
         SET s.fenetres             = deja + [$fenetre],
@@ -259,6 +262,7 @@ def traiter_serveur_observe(tx, evt):
             s.versions_protocole   = [v IN coalesce(s.versions_protocole, [])
                                       WHERE NOT v IN $versions] + $versions
     """, ip=evt["serveur_ip"], port=evt["serveur_port"],
+         declare=evt.get("declare"),
          debut=evt["premiere_observation"], fin=evt["derniere_observation"],
          nb=evt.get("nb_requetes", 0), fenetre=evt["fenetre"],
          versions=evt.get("versions_protocole", []))

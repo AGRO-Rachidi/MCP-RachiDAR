@@ -23,4 +23,5 @@ CLAUDE.md
 
 # Journaux de sortie (générés à l exécution, non versionnés)
 logs/*.log
+logs/*.json
 !logs/.gitkeep
