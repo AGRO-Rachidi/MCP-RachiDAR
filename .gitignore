@@ -16,8 +16,10 @@ CLAUDE.md
 *.pcap
 *.pcapng
 
-# Exception : le PCAP de démonstration est petit et volontairement versionné
+# Exceptions : captures de démonstration et corpus public, petits (moins de
+# 100 Ko chacun) et volontairement versionnés
 !tests/fixtures/*.pcap
+!datasets/**/*.pcap
 
 # Journaux de sortie (générés à l exécution, non versionnés)
 logs/*.log

@@ -1,0 +1,128 @@
+# Fiche technique : mcp-sentinel-corpus-v1
+
+Fiche rédigée selon le modèle « Datasheets for Datasets » (T. Gebru et al.,
+Communications of the ACM, 64(12), 2021 ; arXiv:1803.09010). Les sept
+rubriques du modèle sont reprises.
+
+## 1. Motivation
+
+- **Pourquoi ce jeu de données ?** Pour évaluer la détection réseau des
+  serveurs MCP (Model Context Protocol) vulnérables ou non conformes, il faut
+  du trafic MCP réel et étiqueté. À notre connaissance (voir
+  `docs/ETAT_DE_L_ART.md` du dépôt), aucun jeu de données public ne fournit
+  de captures MCP avec vérité terrain par flux, couvrant les deux époques du
+  protocole (poignée de main `initialize` et révision 2026-07-28 sans état).
+- **Quel manque comble-t-il ?** Il permet de rejouer, et de comparer à
+  d'autres outils, la validation fonctionnelle de MCP-SENTINEL : sonde PCAP,
+  sonde Zeek, politique déclarative.
+- **Qui l'a créé ?** Le projet MCP-SENTINEL (Rachidi Tchêgoun AGRO), le
+  2026-10-24.
+- **Financement :** aucun.
+
+## 2. Composition
+
+- **Contenu :** trois captures réseau au format PCAP, leurs journaux Zeek et
+  un fichier d'étiquettes.
+
+| Capture | Époque du protocole | Cibles | Octets | Paquets | Connexions TCP | Flux MCP étiquetés |
+|---------|---------------------|--------|--------|---------|----------------|--------------------|
+| `heritee-sans-etat.pcap` | héritée, 2025-06-18, sans session | SDK TypeScript 1.23.0 (vulnérable CVE-2025-66414) et 1.24.0 (témoin) | 24 432 | 160 | 16 | 16 |
+| `heritee-session-pinot.pcap` | héritée, 2025-06-18, `Mcp-Session-Id` | mcp-pinot-server 3.0.1 (vulnérable CVE-2026-49257) et faux Pinot | 27 987 | 106 | 8 | 6 |
+| `moderne-2026-07-28.pcap` | moderne, 2026-07-28 | SDK Python mcp 2.3.0 (conforme) et cible non conforme minimale | 35 555 | 218 | 18 | 18 |
+
+  Total : 40 flux MCP étiquetés. Les 2 connexions non étiquetées de la
+  capture pinot sont le relais de mcp-pinot vers le faux serveur Pinot (HTTP
+  non MCP, preuve du confused deputy) ; une sonde MCP ne doit rien y signaler.
+- **Une instance = un flux TCP** (une requête HTTP et sa réponse), identifié
+  par `capture`, `ip_client`, `port_client`.
+- **Étiquettes (`etiquettes.csv`) :** scénario, cible et rôle (vulnérable,
+  témoin, conforme, non conforme), code HTTP réellement renvoyé, classe
+  (`sain`, `exposition_sans_auth`, `attaque_rebinding`, `benin_host_interne`,
+  `attaque_confused_deputy`, `attaque_desync`, `outil_hors_politique`,
+  `version_heritee`), CVE ou scénario, alertes attendues sans politique et
+  avec la politique `policy/mcp_autorises.yml` du dépôt.
+- **Journaux Zeek (`zeek/<capture>/`) :** produits par Zeek 9.0.0 : 
+  `http_standard.log` (Zeek sans paquet), `http.log` (avec le paquet
+  `zeek-mcp-sentinel`), `conn.log`.
+- **Répartition des classes :** volontairement équilibrée pour couvrir chaque
+  règle. Elle ne reflète PAS la prévalence réelle, où les attaques sont rares.
+- **Données personnelles ou sensibles :** aucune. Adresses IP privées d'un
+  réseau Docker de laboratoire ; le jeton d'authentification est factice
+  (`jeton-factice-du-labo`) ; les outils et données sont fictifs.
+- **Complétude :** toutes les connexions des fenêtres de capture sont
+  présentes (vérifié dans `conn.log`). Au premier essai de capture, une
+  capture avait démarré trop tard et manqué 4 connexions : le script attend
+  désormais que tcpdump soit prêt, et ces essais ne font pas partie du corpus.
+
+## 3. Collecte
+
+- **Comment :** des requêtes MCP réelles sont envoyées par un client
+  `curlimages/curl:8.10.1` à de vrais serveurs MCP, dans des conteneurs
+  Docker sur un réseau isolé (`mcp-sentinel-net`). `tcpdump` 4.99.4 (image
+  `alpine:3.20.3`) est attaché à l'espace réseau de chaque cible, sans
+  privilège administrateur. Les captures de chaque cible sont fusionnées par
+  horodatage, octets recopiés sans modification (`scripts/fusionner_pcap.py`).
+- **Ce qui est réel :** piles TCP, serveurs (SDK officiels et paquet PyPI
+  publié pour mcp-pinot), réponses, codes HTTP, horodatages, journaux Zeek.
+- **Ce qui est généré par nous :** le choix et l'ordre des requêtes, ainsi
+  que la cible non conforme minimale (écrite par nous pour incarner le
+  comportement que la spécification interdit). **Ce n'est pas du trafic
+  d'entreprise.**
+- **Période :** le 2026-10-24, trois fenêtres de 2,4 à 7,1 secondes.
+- **Éthique :** aucun humain observé, aucun hôte externe contacté ; le nom
+  `evil.attacker.example` n'est qu'une valeur d'en-tête (domaine réservé
+  `.example`, jamais résolu).
+
+## 4. Prétraitement, nettoyage, étiquetage
+
+- **Aucun prétraitement** des paquets (ni anonymisation, ni filtrage autre
+  que le filtre de capture par port).
+- **Étiquetage :** écrit par les scripts de génération, au moment où chaque
+  requête est envoyée, avec le port source TCP renvoyé par curl. Il est donc
+  **indépendant des sondes évaluées** : aucune étiquette ne dérive d'une
+  sortie de MCP-SENTINEL.
+- **Limite de l'étiquetage :** les « alertes attendues » découlent de la
+  définition des règles de MCP-SENTINEL. Elles mesurent la conformité d'une
+  sonde à ces règles, pas la justesse des règles elles-mêmes. Exemple
+  assumé : la classe `benin_host_interne` est bénigne, mais la règle de base
+  lève `REBINDING_DNS` (faux positif connu, corrigé par la politique).
+
+## 5. Usages
+
+- **Prévus :** validation fonctionnelle et non-régression de sondes MCP ;
+  comparaison de sondes (PCAP contre Zeek) ; démonstration et enseignement.
+- **Déconseillés :** présenter des chiffres de détection obtenus sur ce
+  corpus comme une performance en conditions réelles. Le trafic est de
+  laboratoire, peu volumineux et choisi par nous : il ne contient ni bruit de
+  fond d'entreprise, ni diversité de clients, ni attaques inédites.
+- **Résultats de référence (validation fonctionnelle, 2026-10-24,
+  recalculables par `python3 scripts/evaluer_corpus.py`) :**
+
+  | Sonde | Sans politique | Avec politique |
+  |-------|----------------|----------------|
+  | Analyseur PCAP | 40/40 | 40/40 |
+  | Zeek + zeek-mcp-sentinel | 38/40 | 33/40 |
+
+  Écarts Zeek sans politique : les 2 flux M05 (désynchronisation portant sur
+  `Mcp-Name` ; le paquet ne lit pas le nom d'outil dans le corps). Écarts
+  supplémentaires avec politique : 5 flux `initialize`, dont la version n'est
+  portée que par le corps. Détails : `docs/ZEEK.md`, `docs/DESYNC.md`.
+
+## 6. Distribution
+
+- **Où :** dans le dépôt MCP-SENTINEL, dossier `datasets/mcp-sentinel-corpus-v1/`.
+- **Licence :** Creative Commons Attribution 4.0 International (CC BY 4.0),
+  texte officiel dans `LICENSE`. Le code du dépôt est sous Apache-2.0.
+- **Intégrité :** empreintes SHA-256 de chaque fichier dans `SHA256SUMS`
+  (`sha256sum -c SHA256SUMS`).
+
+## 7. Maintenance
+
+- **Responsable :** le mainteneur du dépôt MCP-SENTINEL (contact via GitHub).
+- **Versions :** toute modification produit une nouvelle version
+  (`mcp-sentinel-corpus-v2`, ...) ; la v1 n'est pas modifiée après
+  publication.
+- **Régénération :** `bash generer.sh` (les ports clients et horodatages
+  changent d'une exécution à l'autre, pas les alertes attendues).
+- **Contributions :** des captures tierces, consenties et anonymisées,
+  seraient la suite la plus utile (voir `docs/PROPOSITION_EVALUATION.md`).
