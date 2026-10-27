@@ -24,6 +24,7 @@ Usage :
 Auteur : AGRO-Rachidi (MCP-SENTINEL)
 """
 
+import os
 import sys
 import json
 import argparse
@@ -45,6 +46,82 @@ from mcp_common import (
 from politique import (
     Politique, alertes_politique_requete, alertes_serveurs_non_declares,
 )
+
+
+# Une connexion sans paquet depuis ce délai (temps de la CAPTURE) est
+# analysée et libérée même sans FIN/RST : borne la mémoire sur une longue
+# capture où des connexions restent à moitié fermées.
+DELAI_INACTIVITE_S = 120
+VERIFIER_INACTIVITE_TOUS_LES = 5000   # paquets
+
+
+def messages_http_en_flux(chemin_fichier, statistiques=None):
+    """Lit un PCAP EN FLUX et produit les messages HTTP complets.
+
+    Pourquoi (M4.3) : rdpcap chargeait tout le fichier en mémoire, puis on
+    gardait tous les segments jusqu'à la fin ; la mémoire croissait avec la
+    taille de la capture, inacceptable pour un SOC à ressources limitées.
+    Ici, chaque connexion TCP est réassemblée, analysée et LIBÉRÉE dès qu'elle
+    se ferme (RST, ou FIN dans les deux sens) ou devient inactive. La mémoire
+    dépend du nombre de connexions ouvertes en même temps.
+
+    Produit des tuples (ts, ip_src, port_src, ip_dst, port_dst, message),
+    dans l'ordre chronologique À L'INTÉRIEUR d'une connexion ; d'une
+    connexion à l'autre, dans l'ordre de fermeture (approximation sans effet
+    sur les règles par flux ; voir docs/PERFORMANCES.md).
+    """
+    from scapy.all import PcapReader, TCP, IP
+
+    connexions = {}   # cle -> {"sens": {sens: [segments]}, "fin": set(), "dernier": ts}
+
+    def cle_de(a, pa, b, pb):
+        return (a, pa, b, pb) if (a, pa) <= (b, pb) else (b, pb, a, pa)
+
+    def vider(cle):
+        c = connexions.pop(cle)
+        sortie = []
+        for (ip_s, port_s, ip_d, port_d), segs in c["sens"].items():
+            flux, reperes = reassembler_flux(segs)
+            for m in decouper_messages_http(flux):
+                # Date : arrivée du segment portant le premier octet du message.
+                ts_m = reperes[0][1]
+                for position, t in reperes:
+                    if position > m["position"]:
+                        break
+                    ts_m = t
+                sortie.append((ts_m, ip_s, port_s, ip_d, port_d, m))
+        sortie.sort(key=lambda x: x[0])
+        return sortie
+
+    nb = 0
+    with PcapReader(chemin_fichier) as lecteur:
+        for paquet in lecteur:
+            nb += 1
+            if not (paquet.haslayer(IP) and paquet.haslayer(TCP)):
+                continue
+            ip_s, ip_d = paquet[IP].src, paquet[IP].dst
+            tcp = paquet[TCP]
+            ts = float(paquet.time)
+            cle = cle_de(ip_s, tcp.sport, ip_d, tcp.dport)
+            c = connexions.setdefault(cle, {"sens": defaultdict(list),
+                                            "fin": set(), "dernier": ts})
+            c["dernier"] = ts
+            charge = bytes(tcp.payload)
+            if charge:
+                c["sens"][(ip_s, tcp.sport, ip_d, tcp.dport)].append((tcp.seq, ts, charge))
+            drapeaux = int(tcp.flags)
+            if drapeaux & 0x01:                      # FIN
+                c["fin"].add((ip_s, tcp.sport))
+            if drapeaux & 0x04 or len(c["fin"]) >= 2:  # RST, ou FIN des deux côtés
+                yield from vider(cle)
+            if nb % VERIFIER_INACTIVITE_TOUS_LES == 0:
+                for k in [k for k, v in connexions.items()
+                          if ts - v["dernier"] > DELAI_INACTIVITE_S]:
+                    yield from vider(k)
+    for k in list(connexions):
+        yield from vider(k)
+    if statistiques is not None:
+        statistiques["paquets"] = nb
 
 
 def _alerte(ts_iso, type_, cve, severite, serveur, client, methode, version,
@@ -69,19 +146,16 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
     """politique : objet politique.Politique, ou None (pas de gouvernance)."""
     # Import paresseux : scapy n'est requis que pour lire un PCAP réel.
     try:
-        from scapy.all import rdpcap, TCP, IP
+        import scapy.all  # noqa: F401
     except ImportError:
         print("[ERREUR] scapy est requis pour lire un PCAP. "
               "Installez-le : pip3 install scapy", file=sys.stderr)
         sys.exit(1)
-
-    print(f"[MCP-SENTINEL] Lecture : {chemin_fichier}", file=sys.stderr)
-    try:
-        paquets = rdpcap(chemin_fichier)
-    except Exception as e:
-        print(f"[ERREUR] Impossible de lire le fichier : {e}", file=sys.stderr)
+    if not os.path.exists(chemin_fichier):
+        print(f"[ERREUR] Fichier introuvable : {chemin_fichier}", file=sys.stderr)
         sys.exit(1)
-    print(f"[MCP-SENTINEL] {len(paquets)} paquets chargés", file=sys.stderr)
+    print(f"[MCP-SENTINEL] Lecture en flux : {chemin_fichier}", file=sys.stderr)
+    statistiques = {}
 
     serveurs_mcp = {}
     horodatages_appels = defaultdict(list)
@@ -113,33 +187,8 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
     requetes_politique = []
     hosts_par_serveur = defaultdict(set)
 
-    # ---- Lecture : flux TCP réassemblés, puis messages HTTP complets ----
-    # On ne lit plus paquet par paquet : un message peut s'étendre sur
-    # plusieurs segments (voir mcp_common.reassembler_flux).
-    segments = defaultdict(list)
-    for paquet in paquets:
-        if not (paquet.haslayer(IP) and paquet.haslayer(TCP)):
-            continue
-        charge = bytes(paquet[TCP].payload)
-        if not charge:
-            continue
-        sens = (paquet[IP].src, paquet[TCP].sport, paquet[IP].dst, paquet[TCP].dport)
-        segments[sens].append((paquet[TCP].seq, float(paquet.time), charge))
-
-    messages = []
-    for (ip_s, port_s, ip_d, port_d), segs in segments.items():
-        flux, reperes = reassembler_flux(segs)
-        for m in decouper_messages_http(flux):
-            # Date du message : arrivée du segment qui porte son premier octet.
-            ts_m = reperes[0][1]
-            for position, t in reperes:
-                if position > m["position"]:
-                    break
-                ts_m = t
-            messages.append((ts_m, ip_s, port_s, ip_d, port_d, m))
-    messages.sort(key=lambda x: x[0])
-
-    for ts, ip_src, port_src, ip_dst, port_dst, msg in messages:
+    for ts, ip_src, port_src, ip_dst, port_dst, msg in messages_http_en_flux(
+            chemin_fichier, statistiques):
         # Le couple (ip_src, port_src) identifie le flux TCP du client : il
         # répond à la question de l'analyste "qui a envoyé cette requête ?"
         # et permet de relier chaque alerte à la vérité terrain d'un jeu de
@@ -326,6 +375,9 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
                     if cle in serveurs_mcp:
                         serveurs_mcp[cle]["outils"].add(
                             outil.get("name", "sans-nom"))
+
+    print(f"[MCP-SENTINEL] {statistiques.get('paquets', 0)} paquets lus",
+          file=sys.stderr)
 
     # ---- Politique déclarative (gouvernance) ----
     for cle, client, methode, version, outil, ts_iso in requetes_politique:

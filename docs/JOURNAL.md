@@ -382,3 +382,14 @@ présentés comme tels dans l'article.
 - Limites : calibration sur 5 séquences écrites par nous ; option noms
   courts désactivée par défaut, donc L08 reste visible dans la politique
   d'exemple.
+
+### M4.3, Passage à l'échelle et ressources (2026-10-27)
+- Réalisation : lecture en flux de la sonde PCAP (PcapReader, réassemblage et
+  libération par connexion) ; banc scripts/mesurer_ressources.py (captures
+  amplifiées, médiane sur répétitions, mémoire PCAP et Zeek).
+- Preuves (docs/PERFORMANCES.md) : à x100, 92 Mo en flux contre 315 Mo pour
+  l'ancienne lecture ; débit sonde PCAP environ 3 600 paquets/s, Zeek plus
+  rapide (journaux seulement, non comparable à armes égales).
+- Limites : mémoire non constante (croît avec le nombre de flux et serveurs
+  distincts, pas avec le volume) ; trafic de laboratoire amplifié par copie ;
+  machine partagée (ordres de grandeur, pas chiffres absolus).
