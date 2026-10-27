@@ -124,25 +124,83 @@ primaire sont marquées NON VÉRIFIÉ.
   joue le rôle du registre, la sonde passive celui du capteur, et
   `SERVEUR_NON_DECLARE` matérialise MCP09.
 
-### 1.7 NSA : guide de sécurité MCP
+### 1.7 NSA : guide de conception sécurisée pour MCP (mai 2026)
 
-- Source annoncée par la consigne : « guide NSA sur la sécurité de MCP (juin
-  2026) ».
-- Constat de vérification : le document trouvé est une fiche d'information
-  (Cybersecurity Information Sheet) du Artificial Intelligence Security
-  Center de la NSA, intitulée d'après les sources secondaires « Model Context
-  Protocol (MCP): Security Design Considerations for AI-Driven Automation »,
-  datée de **mai 2026** (communiqué du 2026-05-20 selon ExecutiveGov, article
-  du 2026-05-21), et non de juin 2026.
+- Référence : National Security Agency, Artificial Intelligence Security
+  Center, avec le Software Engineering Institute (SEI) de Carnegie Mellon
+  University, « Model Context Protocol (MCP): Security Design Considerations
+  for AI-Driven Automation », Cybersecurity Information Sheet,
+  U/OO/6030316-26, PP-26-1834, mai 2026, version 1.0.
   https://www.nsa.gov/Portals/75/documents/Cybersecurity/CSI_MCP_SECURITY.pdf
-- NON VÉRIFIÉ à la source primaire : le site nsa.gov a refusé l'accès
-  automatisé (HTTP 403) depuis l'environnement de travail ; titre, date et
-  contenu reposent sur la presse spécialisée
-  (https://www.executivegov.com/articles/nsa-model-context-protocol-deployment).
-  Selon cette source : vigilance accrue en production, authentification et
-  validation des entrées toujours essentielles, risques de sérialisation, de
-  frontières de confiance et de détournement d'agents à traiter à l'échelle de
-  tout l'environnement MCP. À relire dans le PDF avant toute citation.
+  Communiqué de la NSA du 2026-05-20, relayé par ExecutiveGov le 2026-05-21.
+- Vérification : titre, partenaire, identifiants, date et version lus dans
+  le PDF par AGRO (2026-10-27) ; l'accès automatisé à nsa.gov était refusé
+  (HTTP 403) depuis l'environnement de travail. Les passages résumés
+  ci-dessous viennent de cette lecture ; toute citation dans l'article sera
+  revérifiée sur le PDF.
+
+Passages qui concernent directement MCP-SENTINEL :
+
+1. **Page 14, « Scan local network for open or vulnerable MCP servers ».**
+   Le guide distingue quatre catégories à rechercher. Correspondance avec
+   nos alertes :
+
+   | Catégorie du guide | Alertes MCP-SENTINEL | Couverture |
+   |--------------------|----------------------|------------|
+   | Serveurs non authentifiés | `AUTH_ABSENTE`, `INVENTAIRE_OUTILS_EXPOSE` | oui |
+   | Serveurs vulnérables ou obsolètes | `REBINDING_DNS` (CVE-2025-66414), `DESYNC_EN_TETE_CORPS` (non-conformité), `VERSION_PROTOCOLE_OBSOLETE` | partielle : version du PROTOCOLE seulement, pas version du logiciel serveur |
+   | Déploiements non autorisés | `SERVEUR_NON_DECLARE`, `OUTIL_NON_AUTORISE` | oui, avec politique déclarative |
+   | Connectivité Internet non régulée | `CONNECTIVITE_SORTANTE_NON_DECLAREE` | à venir (lot M4.9) |
+
+2. **« MCP servers may dynamically change ports ».** Un inventaire ponctuel
+   par sondage manque les serveurs qui changent de port ou disparaissent ;
+   une surveillance passive continue les voit au moment où ils servent du
+   trafic. Ce point rejoint la mesure d'éphémérité d'arXiv 2608.00150
+   (41,6 % des serveurs confirmés disparaissent en trois jours) et justifie
+   SERVEUR_OBSERVE, la durée de vie et la chasse dans les archives Zeek.
+3. **Section « Inconsistent behaviors ».** Le guide signale des comportements
+   incohérents entre implémentations ; c'est l'objet de l'enquête de
+   conformité sur implémentations tierces (lot M4.5, docs/CONFORMITE.md).
+4. **Section « Poor or missing audit logs ».** Le guide recommande des
+   journaux qui incluent les en-têtes HTTP et permettent de détecter des
+   anomalies de protocole ; c'est ce qu'apporte le paquet
+   `zeek-mcp-sentinel` (présence d'authentification, en-têtes MCP, méthode
+   et outil, sans secrets ni arguments).
+5. **Outils recommandés.** Pour le balayage du réseau local, le guide cite
+   des scanners ACTIFS (MCP Scanner, Ramparts, CyberMCP, Proximity, décrits
+   en 1.8). Il cite aussi le dépôt de serveurs volontairement vulnérables
+   appsecco/vulnerable-mcp-servers-lab.
+
+Position honnête : la NSA recommande le balayage actif ; elle ne recommande
+pas MCP-SENTINEL ni la détection passive en tant que telle. MCP-SENTINEL se
+présente comme un COMPLÉMENT passif à ces scanners : il couvre ce qu'un
+balayage ponctuel voit mal (serveurs éphémères ou à port changeant,
+comportement réel en production, désynchronisation, journaux exploitables
+par le SOC), sans remplacer l'inspection active des serveurs.
+
+### 1.8 Scanners actifs cités par le guide NSA (vérifiés à leur dépôt)
+
+Vérifiés le 2026-10-27 sur leur dépôt GitHub (README et fichier LICENSE).
+
+- **MCP Scanner** (Cisco AI Defense),
+  https://github.com/cisco-ai-defense/mcp-scanner, Apache-2.0. Outil Python
+  (CLI, API REST, SDK) qui analyse les outils, prompts, ressources et le code
+  de serveurs MCP avec trois moteurs : règles YARA, analyse par LLM et API
+  Cisco AI Defense.
+- **Ramparts** (Javelin, dépôt désormais https://github.com/highflame-ai/ramparts,
+  ancien getjavelin/ramparts), Apache-2.0. Scanner en Rust qui se connecte
+  aux points d'accès MCP (HTTP, SSE, stdio), découvre outils, ressources et
+  prompts, et applique des règles YARA ; analyse aussi des fichiers de
+  « skills » d'agents.
+- **Proximity** (Thomas Roccia), dépôt désormais
+  https://github.com/Nova-Hunting/nova-proximity (ancien fr0gger/proximity),
+  GPL-3.0. Se connecte à un serveur MCP, découvre outils, prompts et
+  ressources et les évalue avec des règles NOVA.
+- **CyberMCP**, https://github.com/ricauts/CyberMCP, MIT. Attention : d'après
+  son README, ce n'est PAS un scanner de serveurs MCP mais un serveur MCP qui
+  permet à un agent de tester la sécurité d'API web (authentification,
+  injections, en-têtes). Sa présence dans la liste de la NSA est rapportée
+  telle quelle.
 
 ## 2. Tableau comparatif
 
@@ -154,10 +212,17 @@ primaire sont marquées NON VÉRIFIÉ.
 | arXiv 2604.10534 | descriptions d'outils malveillantes | poste client (intergiciel) | analyse de texte avant exécution | sans objet | NON VÉRIFIÉ |
 | arXiv 2609.19091 | (mesure) visibilité de MCP pour Suricata et RITA | banc Docker | passif | trois conditions testées | NON VÉRIFIÉ |
 | OWASP MCP09 | taxonomie et recommandations | n/a | recommande capteurs passifs | n/a | oui (référentiel) |
-| NSA CSI (mai 2026) | recommandations de conception | n/a | n/a | n/a | public (NON VÉRIFIÉ en primaire) |
+| NSA CSI U/OO/6030316-26 (mai 2026) | recommandations ; balayage du réseau local (4 catégories) | n/a | recommande des scanners ACTIFS | n/a | public |
+| MCP Scanner (Cisco) | outils, prompts, ressources, code malveillants (YARA, LLM, API) | poste ou CI, cible MCP | actif (connexion au serveur, analyse de code) | sans objet | oui (Apache-2.0) |
+| Ramparts | outils, ressources, prompts ; skills d'agents (YARA, analyse statique) | poste ou CI, cible MCP | actif (connexion au serveur) | sans objet | oui (Apache-2.0) |
+| Proximity (nova-proximity) | capacités du serveur évaluées par règles NOVA | poste, cible MCP | actif (connexion au serveur) | sans objet | oui (GPL-3.0) |
+| CyberMCP | sécurité d'API web (pas des serveurs MCP) | serveur MCP outil d'agent | actif (tests d'API) | sans objet | oui (MIT) |
 | **MCP-SENTINEL** | absence d'auth, rebinding DNS, inventaire exposé, désynchronisation en-tête/corps, version, serveur non déclaré, outil non autorisé, éphémérité | **réseau local** (PCAP ou Zeek) | **passif** | requis pour le contenu ; sinon métadonnées TLS (SNI, JA3) | **oui** (Apache-2.0) |
 
 ## 3. Positionnement
+
+MCP-SENTINEL n'est pas l'approche recommandée par la NSA, qui préconise le
+balayage actif (1.7, 1.8) : il se veut un complément passif à ces scanners.
 
 À notre connaissance, à la date du 24 octobre 2026, et dans le périmètre des
 sources examinées ci-dessus (complétées par des recherches ciblées sur des
@@ -177,8 +242,9 @@ ne combine :
 5. un **jeu de données** de trafic réel de laboratoire, étiqueté, publié avec
    ses scripts de génération.
 
-Ce qui a été vérifié : le contenu des sept sources ci-dessus (six en source
-primaire, la fiche NSA par la presse seulement), et l'absence, dans les
+Ce qui a été vérifié : le contenu des sources ci-dessus (en source primaire,
+la fiche NSA par lecture du PDF par AGRO le 2026-10-27), les quatre scanners
+cités par la NSA sur leur dépôt (2026-10-27), et l'absence, dans les
 résultats de recherche, de paquet Zeek ou de jeu de règles Suricata de
 détection MCP. Ce qui ne l'a pas été : une revue systématique de la
 littérature et des produits commerciaux. La formulation doit rester prudente

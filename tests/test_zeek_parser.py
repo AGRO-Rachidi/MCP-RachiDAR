@@ -68,10 +68,12 @@ def test_zeek_standard_sans_paquet_couverture_partielle(tmp_path):
 
 
 def test_aucune_valeur_d_authentification_journalisee():
-    for nom in os.listdir(ZEEK):
-        with open(os.path.join(ZEEK, nom), encoding="utf-8") as f:
-            contenu = f.read().lower()
-        assert "jeton-factice" not in contenu and "bearer" not in contenu, nom
+    # Parcours récursif : les sous-dossiers (pinot, mcp-2026) sont inclus.
+    for racine, _d, noms in os.walk(ZEEK):
+        for nom in noms:
+            with open(os.path.join(racine, nom), encoding="utf-8") as f:
+                contenu = f.read().lower()
+            assert "jeton-factice" not in contenu and "bearer" not in contenu, nom
 
 
 def test_synthetique_json_et_tsv_coherents():
@@ -93,3 +95,45 @@ def test_coherence_avec_pcap_meme_capture(tmp_path):
     a_pcap = par_flux(m.analyser_pcap(pcap)["alertes"])
     a_zeek = par_flux(z.analyser_zeek_http(HTTP_PKG)["alertes"])
     assert a_pcap == a_zeek
+
+
+# ---------------------------------------------------------------------------
+# Nom d'outil lu dans le corps (option MCPSentinel::log_tool_name, M4.0)
+# ---------------------------------------------------------------------------
+
+def _conformite(capture, log, tmp_path, politique=None):
+    sortie = tmp_path / f"{capture}.jsonl"
+    z.analyser_zeek_http(log, chemin_log=str(sortie), politique=politique)
+    lignes, ok, _, _ = comp.comparer(
+        os.path.join(ICI, "fixtures", f"{capture}.labels.csv"), str(sortie),
+        avec_politique=politique is not None)
+    return ok, len(lignes), [e["scenario"] for e, a, o, k in lignes if not k]
+
+
+def test_nom_outil_journalise_sans_arguments():
+    log = os.path.join(ZEEK, "mcp-2026", "http.log")
+    with open(log, encoding="utf-8") as f:
+        contenu = f.read()
+    assert "mcp_tool_name_body" in contenu
+    # Les arguments des outils (identifiant de capteur, ligne) ne fuient pas.
+    assert '"T1"' not in contenu and '"L2"' not in contenu
+
+
+def test_zeek_2026_desync_sur_nom_detectee(tmp_path):
+    # Avant M4.0 : 16/18 (M05, désynchronisation sur Mcp-Name, invisible).
+    assert _conformite("mcp-2026", os.path.join(ZEEK, "mcp-2026", "http.log"),
+                       tmp_path) == (18, 18, [])
+
+
+def test_zeek_pinot_outil_lu_epoque_heritee(tmp_path):
+    assert _conformite("pinot", os.path.join(ZEEK, "pinot", "http.log"),
+                       tmp_path)[:2] == (6, 6)
+
+
+def test_zeek_limite_restante_version_dans_le_corps(tmp_path):
+    from politique import Politique
+    pol = Politique.charger(os.path.join(os.path.dirname(ICI), "policy", "mcp_autorises.yml"))
+    ok, n, rates = _conformite("mcp-2026", os.path.join(ZEEK, "mcp-2026", "http.log"),
+                               tmp_path, pol)
+    # Seuls les initialize (version portée par le seul corps) restent invisibles.
+    assert rates == ["M08", "M08"]

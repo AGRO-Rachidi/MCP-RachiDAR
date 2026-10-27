@@ -334,3 +334,30 @@ réelles.
   cibles distinctes. Artefact de laboratoire, moins probable en production.
 - Mot de passe Neo4j non modifié ; procédure de changement documentée dans
   le README (NEO4J_AUTH n'est lu qu'au premier démarrage d'un volume vide).
+
+## Défauts découverts par le trafic réel (synthèse, 2026-10-27)
+
+Ces défauts étaient invisibles avec le PCAP fabriqué de la mission 1. Ils
+justifient à eux seuls le passage à des captures réelles, et seront
+présentés comme tels dans l'article.
+
+| # | Défaut | Comment il est apparu | Correction | Preuve |
+|---|--------|-----------------------|------------|--------|
+| 1 | Liste des outils exposés perdue | réponse `tools/list` de mcp-pinot (uvicorn) en 3 segments TCP (270, 6 795 et 5 octets) et en chunked ; lecture paquet par paquet | réassemblage TCP par numéro de séquence + découpage HTTP (Content-Length, chunked, keep-alive) | `tests/test_reassemblage.py` : 15 outils retrouvés |
+| 2 | Évasion possible par segments contradictoires | conception du réassemblage : choisir une version des octets recouvrants laisserait l'attaquant choisir ce que voit la sonde (Ptacek et Newsham, 1998) | les deux versions sont conservées et analysées | test `recouvrement_contradictoire_conserve` |
+| 3 | XSS stocké dans le dashboard | relecture après ajout de données issues du trafic (noms d'outils, Host) insérées par innerHTML ; vis.js 4.21 rend aussi les infobulles en HTML | fonction `esc()` sur toute donnée dynamique | `dashboard/templates/index.html` |
+| 4 | Faux positif REBINDING_DNS | Host égal au nom DNS interne légitime (scénario L08) | noms déclarés dans la politique ; refonte prévue en M4.2 | `tests/fixtures/README.md` |
+| 5 | Seuil FREQUENCE_ANORMALE trop bas | 8 requêtes ordinaires en 4 s | calibration prévue en M4.2 | idem |
+| 6 | Tentative et succès confondus | Host usurpé : 200 sur la cible vulnérable, 403 sur le témoin, même alerte | champ `resultat` prévu en M4.1 | idem |
+| 7 | Capture incomplète | une capture a démarré trop tard (4 connexions manquées) | attente de « listening on » | `scripts/lib_trafic.sh` |
+
+### M4.0, Corrections de relecture (2026-10-27)
+- Paquet Zeek : option `MCPSentinel::log_tool_name` (T par défaut), champ
+  `mcp_tool_name_body` (params.name d'un tools/call, première clé seulement,
+  jamais les arguments). Capture 2026 : Zeek passe de 16/18 à 18/18.
+- Guide NSA vérifié par AGRO dans le PDF : U/OO/6030316-26, PP-26-1834, mai
+  2026, v1.0, avec le SEI de Carnegie Mellon. « NON VÉRIFIÉ » retiré.
+- Scanners actifs cités par la NSA vérifiés à leur dépôt. Constat : CyberMCP
+  n'est pas un scanner de serveurs MCP mais un serveur MCP de test d'API.
+- Ajouts DATASHEET (une seule machine, IP non stables) reportés à la v1.1 du
+  corpus (M4.6), pour ne pas modifier la v1 déjà publiée.

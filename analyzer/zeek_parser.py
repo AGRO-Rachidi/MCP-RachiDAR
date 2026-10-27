@@ -20,6 +20,8 @@ Deux niveaux de visibilité, selon que le paquet Zeek du projet
       valeur) -> AUTH_ABSENTE devient décidable ;
     - `mcp_method_body` : méthode JSON-RPC lue au début du corps
       -> INVENTAIRE_OUTILS_EXPOSE devient décidable ;
+    - `mcp_tool_name_body` : nom de l'outil d'un tools/call lu dans le corps
+      (jamais les arguments) -> OUTIL_NON_AUTORISE sur l'époque héritée ;
     - `mcp_method_header`, `mcp_name_header`, `mcp_protocol_version` :
       en-têtes de la révision 2026-07-28 du protocole.
 
@@ -269,6 +271,12 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
         # échappe (voir docs/ZEEK.md).
         en_tetes = _en_tetes_mcp(enreg)
         rpc = {"method": methode} if methode else {}
+        # Nom d'outil lu dans le corps par le paquet (option log_tool_name) :
+        # on le replace dans params pour que verifier_desync compare aussi
+        # Mcp-Name au corps, comme la sonde PCAP.
+        nom_corps = _val(enreg, "mcp_tool_name_body")
+        if nom_corps:
+            rpc["params"] = {"name": nom_corps}
         version = detecter_version_protocole(en_tetes, rpc)
 
         hotes = politique.hotes_declares(serveur[1]) if politique else None
@@ -283,20 +291,24 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
                 alerte["ip_reelle"] = ip_serveur
             nouvelles.append(alerte)
 
-        # Désynchronisation : seule la MÉTHODE est comparable côté Zeek (le
-        # paquet ne lit pas le nom d'outil du corps, par minimisation).
+        # Désynchronisation : la méthode est toujours comparable ; le nom
+        # d'outil seulement si le paquet l'a lu dans le corps. Sans nom lu,
+        # on ne compare PAS Mcp-Name (inconnu n'est pas différent).
         if methode:
             desaccords = [d for d in verifier_desync(en_tetes, rpc)
-                          if d["entete"] == "Mcp-Method"]
+                          if d["entete"] == "Mcp-Method" or nom_corps]
             if desaccords:
-                d = desaccords[0]
+                resume = "; ".join(f"{d['entete']}='{d['valeur_entete']}' contre "
+                                   f"corps='{d['valeur_corps']}'" for d in desaccords)
                 nouvelles.append({
                     "type": "DESYNC_EN_TETE_CORPS", "cve": None,
                     "severite": severite_desync(code), "desaccords": desaccords,
-                    "detail": (f"Mcp-Method='{d['valeur_entete']}' contre "
-                               f"corps='{d['valeur_corps']}' (source Zeek)")})
+                    "detail": f"{resume} (source Zeek)"})
 
-        outil = _val(enreg, "mcp_name_header") if methode == "tools/call" else None
+        # Outil appelé : celui que le serveur EXÉCUTE (corps) prime sur
+        # l'en-tête, qui peut mentir ; en-tête en repli (corps non lu).
+        outil = (nom_corps or _val(enreg, "mcp_name_header")) \
+            if methode == "tools/call" else None
         for a in alertes_politique_requete(politique, serveur, client,
                                            methode or _val(enreg, "method"),
                                            version, outil, hosts_par_serveur[serveur], ts):

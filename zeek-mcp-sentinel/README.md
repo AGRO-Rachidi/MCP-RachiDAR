@@ -12,6 +12,7 @@ MCP-SENTINEL ; `analyzer/zeek_parser.py` exploite ses colonnes.
 | `mcp_method_header` | string | valeur de l'en-tête `Mcp-Method` | DESYNC_EN_TETE_CORPS |
 | `mcp_name_header` | string | valeur de l'en-tête `Mcp-Name` (outil, prompt, URI de ressource) | outil appelé, politique |
 | `mcp_protocol_version` | string | valeur de l'en-tête `MCP-Protocol-Version` | VERSION_PROTOCOLE_OBSOLETE |
+| `mcp_tool_name_body` | string | nom de l'outil d'un `tools/call` (params.name, première clé) ; **jamais les arguments** ; option `MCPSentinel::log_tool_name` (T par défaut) | OUTIL_NON_AUTORISE (époque héritée), DESYNC_EN_TETE_CORPS sur le nom |
 | `mcp_method_body` | string | méthode JSON-RPC lue dans les 4 premiers Ko du corps (jamais le corps ni les arguments) | toutes les règles de méthode, DESYNC_EN_TETE_CORPS |
 
 Les en-têtes `Mcp-Method`, `Mcp-Name` et `MCP-Protocol-Version` sont définis
@@ -33,8 +34,9 @@ zkg install ./zeek-mcp-sentinel
 # puis ajouter "@load packages" à local.zeek si ce n'est pas déjà fait
 ```
 
-Réglage : `redef MCPSentinel::corps_max_octets = 8192;` pour lire plus loin
-dans le corps (4096 par défaut).
+Réglages : `redef MCPSentinel::corps_max_octets = 8192;` pour lire plus loin
+dans le corps (4096 par défaut) ; `redef MCPSentinel::log_tool_name = F;` pour ne
+pas journaliser le nom des outils appelés.
 
 ## Testé avec
 

@@ -1,0 +1,25 @@
+# Fichier de citation (format Citation File Format 1.2.0).
+# Pourquoi : GitHub et Zenodo lisent ce fichier pour proposer une citation
+# correcte du logiciel. Pas de DOI pour l'instant : il sera attribué par
+# l'intégration GitHub-Zenodo quand une version sera publiée.
+cff-version: 1.2.0
+message: "Si vous utilisez ce logiciel ou son jeu de données, merci de le citer ainsi."
+title: "MCP-SENTINEL : détection réseau passive et gouvernance des serveurs MCP vulnérables ou non déclarés"
+type: software
+authors:
+  - family-names: "AGRO"
+    given-names: "Rachidi Tchêgoun"
+# Numéro provisoire choisi pendant la mission 4 : à fixer par AGRO à la
+# première version publiée.
+version: "0.4.0-dev"
+date-released: "2026-10-27"
+license: Apache-2.0
+repository-code: "https://github.com/AGRO-Rachidi/MCP-Sentinel"
+url: "https://github.com/AGRO-Rachidi/MCP-Sentinel"
+keywords:
+  - Model Context Protocol
+  - MCP
+  - network security monitoring
+  - Zeek
+  - SOC
+  - shadow MCP

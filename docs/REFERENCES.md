@@ -79,6 +79,12 @@ NON VÉRIFIÉ.
   - Commit : https://github.com/startreedata/mcp-pinot/commit/1c7d3f9cd384854bf72c127d230bdb32299475ad
   - Version corrigée : https://github.com/startreedata/mcp-pinot/releases/tag/v3.1.0
   - Base tierce citée par le relecteur : https://vulert.com/vuln-db/CVE-2026-49257
+- Pages et API consultées pour la vérification (2026-10-24), à rouvrir d'un clic :
+  - page GitHub de l'avis : https://github.com/advisories/GHSA-73cv-556c-w3g6
+  - API GitHub de l'avis (CVSS, versions, alias) : https://api.github.com/advisories/GHSA-73cv-556c-w3g6
+  - page OSV : https://osv.dev/vulnerability/PYSEC-2026-410
+  - API OSV (alias GHSA et CVE) : https://api.osv.dev/v1/vulns/PYSEC-2026-410
+  - API NVD : https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-49257
 - Correction d'une erreur de la mission 1 : `GHSA-73cv-556c-w3g6` et
   `PYSEC-2026-410` avaient été retirés comme « introuvables ». Ils existent
   bien (vérifiés le 2026-10-24 sur l'API GitHub Advisory et l'API OSV, qui les
@@ -154,6 +160,19 @@ Implémentations officielles de la révision 2026-07-28 (vérifiées le
 `Mcp-Param-*` par nom d'outil) ; SDK TypeScript scindé en
 `@modelcontextprotocol/server` 2.x (la ligne `@modelcontextprotocol/sdk` 1.x
 reste sur l'ancienne époque).
+
+## Guides et référentiels
+
+- NSA Artificial Intelligence Security Center, avec le Software Engineering
+  Institute de Carnegie Mellon University, « Model Context Protocol (MCP):
+  Security Design Considerations for AI-Driven Automation », Cybersecurity
+  Information Sheet U/OO/6030316-26, PP-26-1834, mai 2026, version 1.0.
+  https://www.nsa.gov/Portals/75/documents/Cybersecurity/CSI_MCP_SECURITY.pdf
+  (titre, identifiants, date et version vérifiés dans le PDF par AGRO le
+  2026-10-27 ; communiqué de la NSA du 2026-05-20). Analyse dans
+  docs/ETAT_DE_L_ART.md.
+- OWASP MCP Top 10, MCP09:2025 « Shadow MCP Servers » :
+  https://owasp.org/www-project-mcp-top-10/2025/MCP09-2025%E2%80%93Shadow-MCP-Servers
 
 ## Rappel de périmètre
 

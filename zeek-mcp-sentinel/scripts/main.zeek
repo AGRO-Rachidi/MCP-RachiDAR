@@ -27,6 +27,13 @@ export {
 	## Noms d'en-têtes (en majuscules, comme Zeek les normalise) qui portent
 	## une authentification. Même liste que AUTH_HEADERS dans
 	## analyzer/mcp_common.py, pour que les deux sondes jugent pareil.
+	## Journaliser le NOM de l'outil appelé (params.name d'un tools/call),
+	## jamais ses arguments. Activé par défaut : un nom d'outil n'est ni une
+	## donnée personnelle ni un secret, et il est indispensable à la règle
+	## OUTIL_NON_AUTORISE sur l'époque héritée, qui n'a pas d'en-tête Mcp-Name.
+	## Désactivable : redef MCPSentinel::log_tool_name = F;
+	const log_tool_name: bool = T &redef;
+
 	const entetes_auth: set[string] = {
 		"AUTHORIZATION", "X-API-KEY", "X-AUTH-TOKEN", "X-MCP-TOKEN",
 	} &redef;
@@ -51,6 +58,10 @@ redef record HTTP::Info += {
 	## Méthode JSON-RPC lue dans le corps : c'est ce que le serveur EXÉCUTE.
 	## La comparer à mcp_method_header révèle une désynchronisation.
 	mcp_method_body: string &log &optional;
+	## Nom de l'outil lu dans le corps d'un tools/call (params.name), si
+	## log_tool_name est actif. Comparé à mcp_name_header, il révèle aussi une
+	## désynchronisation portant sur le nom.
+	mcp_tool_name_body: string &log &optional;
 
 	## Tampon interne (non journalisé : pas de &log) des premiers octets du
 	## corps, vidé dès que la méthode est trouvée.
@@ -92,7 +103,12 @@ event http_header(c: connection, is_orig: bool, original_name: string,
 # découpé en plusieurs segments TCP : on accumule jusqu'à corps_max_octets.
 event http_entity_data(c: connection, is_orig: bool, length: count, data: string)
 	{
-	if ( ! is_orig || ! c?$http || c$http?$mcp_method_body )
+	if ( ! is_orig || ! c?$http )
+		return;
+	# Tout est déjà extrait : plus besoin de lire ce corps.
+	if ( c$http?$mcp_method_body &&
+	     ( ! log_tool_name || c$http$mcp_method_body != "tools/call" ||
+	       c$http?$mcp_tool_name_body ) )
 		return;
 
 	local deja = |c$http$mcp_tampon|;
@@ -112,15 +128,39 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
 	# objet imbriqué contenant une clé "method" précédait la méthode
 	# principale, on lirait la mauvaise valeur ; les SDK officiels placent la
 	# méthode avant "params".
-	local trouve = find_first(c$http$mcp_tampon,
-	                          /\"method\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/);
-	if ( trouve != "" )
+	if ( ! c$http?$mcp_method_body )
 		{
-		local morceaux = split_string(trouve, /\"/);
-		# "method" : "tools/list"  ->  ["", "method", " : ", "tools/list", ""]
-		c$http$mcp_method_body = morceaux[|morceaux| - 2];
-		# Le tampon n'a plus d'utilité : on le vide pour ne rien conserver
-		# du corps au-delà du strict nécessaire.
-		c$http$mcp_tampon = "";
+		local trouve = find_first(c$http$mcp_tampon,
+		                          /\"method\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/);
+		if ( trouve != "" )
+			{
+			local morceaux = split_string(trouve, /\"/);
+			# "method" : "tools/list"  ->  ["", "method", " : ", "tools/list", ""]
+			c$http$mcp_method_body = morceaux[|morceaux| - 2];
+			}
 		}
+
+	# Nom de l'outil : seulement quand "name" est la PREMIÈRE clé de params
+	# ("params":{"name":"x", ...}), forme produite par les SDK officiels.
+	# Pourquoi cette prudence : ailleurs dans params, une clé "name" peut
+	# appartenir à clientInfo (_meta de l'époque 2026-07-28) ; mieux vaut ne
+	# rien journaliser qu'un faux nom. Les arguments ne sont jamais lus.
+	if ( log_tool_name && c$http?$mcp_method_body &&
+	     c$http$mcp_method_body == "tools/call" && ! c$http?$mcp_tool_name_body )
+		{
+		local nom = find_first(c$http$mcp_tampon,
+		    /\"params\"[[:space:]]*:[[:space:]]*\{[[:space:]]*\"name\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/);
+		if ( nom != "" )
+			{
+			local parties = split_string(nom, /\"/);
+			c$http$mcp_tool_name_body = parties[|parties| - 2];
+			}
+		}
+
+	# Le tampon n'a plus d'utilité une fois tout extrait : on le vide pour ne
+	# rien conserver du corps au-delà du strict nécessaire.
+	if ( c$http?$mcp_method_body &&
+	     ( ! log_tool_name || c$http$mcp_method_body != "tools/call" ||
+	       c$http?$mcp_tool_name_body ) )
+		c$http$mcp_tampon = "";
 	}
