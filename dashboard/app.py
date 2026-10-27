@@ -37,7 +37,7 @@ from config import (
 
 app = Flask(__name__)
 
-ORDRE_SEVERITE = {"CRITIQUE": 0, "HAUTE": 1, "MOYENNE": 2}
+ORDRE_SEVERITE = {"CRITIQUE": 0, "HAUTE": 1, "MOYENNE": 2, "BASSE": 3}
 
 
 # ---------------------------------------------------------------------------
@@ -288,8 +288,9 @@ def export_alertes_csv():
     alertes = lire_alertes()
     sortie = io.StringIO()
     champs = [
-        "timestamp", "type", "cve", "severite",
-        "serveur_ip", "serveur_port", "methode", "detail"
+        "timestamp", "type", "cve", "severite", "resultat", "code_http",
+        "serveur_ip", "serveur_port", "client_ip", "client_port",
+        "methode", "detail"
     ]
     writer = csv.DictWriter(sortie, fieldnames=champs, extrasaction="ignore")
     writer.writeheader()

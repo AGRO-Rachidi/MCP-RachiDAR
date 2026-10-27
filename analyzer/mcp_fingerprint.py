@@ -37,7 +37,8 @@ from mcp_common import (
     parser_requete_http, parser_reponse_http, extraire_json_rpc,
     verifier_auth_absente, verifier_incoherence_host,
     evaluer_requete, identifiant_agent,
-    detecter_version_protocole, verifier_desync, severite_desync,
+    detecter_version_protocole, verifier_desync,
+    resultat_reponse, severite_selon_resultat, resultat_serveur,
     evenement_serveur_observe, reassembler_flux, decouper_messages_http,
 )
 from politique import (
@@ -90,6 +91,13 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
     # il distingue une tentative REJETÉE (4xx) d'une requête ACCEPTÉE (2xx),
     # ce qui change la priorité pour l'analyste (DESYNC_EN_TETE_CORPS).
     codes_flux = {}
+    # Réponse 2xx portant une erreur JSON-RPC : la requête a été REFUSÉE par
+    # le serveur au niveau du protocole, même si HTTP dit 200.
+    erreurs_flux = set()
+    # Réponse 2xx dont le résultat porte isError (erreur au niveau de l'OUTIL,
+    # pas du protocole). Gardée ACCEPTE : un outil peut échouer après avoir
+    # déjà agi. Signalée à titre d'information (docs/SEVERITE.md).
+    erreurs_outil = set()
 
     # Mémorise, par (ip_serveur, port), le dernier agent identifié. Sert à
     # attribuer les tools/call suivants au bon agent sur l'époque héritée,
@@ -286,6 +294,10 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
             rpc = extraire_json_rpc(msg["corps"])
             if not rpc:
                 continue
+            if "error" in rpc:
+                erreurs_flux.add(flux)
+            elif isinstance(rpc.get("result"), dict) and rpc["result"].get("isError"):
+                erreurs_outil.add(flux)
 
             resultat = rpc.get("result") or {}
             tools = resultat.get("tools") if isinstance(resultat, dict) else None
@@ -314,13 +326,21 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
             politique, cle, client, methode, version, outil,
             hosts_par_serveur[cle], ts_iso))
 
-    # ---- Code HTTP de la réponse, et sévérité de la désynchronisation ----
+    # ---- Résultat de la requête (M4.1) et sévérité qui en dépend ----
+    resultats_serveur = defaultdict(list)
     for a in alertes:
-        code = codes_flux.get((a["client_ip"], a["client_port"],
-                               a["serveur_ip"], a["serveur_port"]))
-        a["code_http"] = code
-        if a["type"] == "DESYNC_EN_TETE_CORPS":
-            a["severite"] = severite_desync(code)
+        flux = (a["client_ip"], a["client_port"], a["serveur_ip"], a["serveur_port"])
+        a["code_http"] = codes_flux.get(flux)
+        a["resultat"] = resultat_reponse(a["code_http"], flux in erreurs_flux)
+        if flux in erreurs_outil:
+            a["erreur_outil"] = True
+        a["severite"] = severite_selon_resultat(a["type"], a["resultat"], a["severite"])
+    # Résultat de CHAQUE flux vers chaque serveur (pas seulement ceux qui ont
+    # une alerte) pour qualifier les alertes de niveau serveur.
+    for (ip_c, port_c, ip_s, port_s), code in codes_flux.items():
+        resultats_serveur[(ip_s, port_s)].append(
+            resultat_reponse(code, (ip_c, port_c, ip_s, port_s) in erreurs_flux))
+    debut_niveau_serveur = len(alertes)
 
     # ---- Alerte fréquence anormale ----
     FENETRE_SECONDES, SEUIL_APPELS = 10, 8
@@ -342,6 +362,10 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
 
     alertes.extend(alertes_serveurs_non_declares(
         politique, hosts_par_serveur, datetime.now(timezone.utc).isoformat()))
+    for a in alertes[debut_niveau_serveur:]:
+        a["resultat"] = resultat_serveur(
+            resultats_serveur.get((a["serveur_ip"], a["serveur_port"]), []))
+        a["severite"] = severite_selon_resultat(a["type"], a["resultat"], a["severite"])
 
     for a in alertes:
         ecrire_jsonl(a, chemin_log)
@@ -366,7 +390,8 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
             "alertes_totales": len(alertes),
             "critique": sum(1 for a in alertes if a["severite"] == "CRITIQUE"),
             "haute": sum(1 for a in alertes if a["severite"] == "HAUTE"),
-            "moyenne": sum(1 for a in alertes if a["severite"] == "MOYENNE")
+            "moyenne": sum(1 for a in alertes if a["severite"] == "MOYENNE"),
+            "basse": sum(1 for a in alertes if a["severite"] == "BASSE")
         },
         "serveurs_mcp": [
             {

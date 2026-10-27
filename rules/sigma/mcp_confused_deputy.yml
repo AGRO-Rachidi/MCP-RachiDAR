@@ -29,10 +29,20 @@ detection:
     selection:
         source: mcp-sentinel
         type: INVENTAIRE_OUTILS_EXPOSE
-        severite: CRITIQUE
-    condition: selection
+    # Depuis M4.1 : on remonte les requêtes ACCEPTÉES ou au résultat INCONNU
+    # (pas de réponse observée, prudence). Une requête REJETÉE par le serveur
+    # garde une trace dans le journal (sévérité abaissée, docs/SEVERITE.md)
+    # mais ne déclenche pas cette règle de niveau élevé.
+    pas_rejetee:
+        resultat:
+            - ACCEPTE
+            - INCONNU
+    condition: selection and pas_rejetee
 fields:
     - timestamp
+    - resultat
+    - code_http
+    - client_ip
     - serveur_ip
     - serveur_port
     - methode

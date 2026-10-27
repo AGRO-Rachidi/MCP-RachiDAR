@@ -23,17 +23,22 @@ detection:
     selection:
         source: mcp-sentinel
         type: DESYNC_EN_TETE_CORPS
-    acceptee:
-        severite: HAUTE
-    condition: selection and acceptee
+    # Depuis M4.1 : ACCEPTE (le serveur a exécuté une requête qu'il devait
+    # rejeter) ou INCONNU (réponse non observée, prudence).
+    pas_rejetee:
+        resultat:
+            - ACCEPTE
+            - INCONNU
+    condition: selection and pas_rejetee
 fields:
     - timestamp
+    - resultat
+    - code_http
+    - client_ip
     - serveur_ip
     - serveur_port
-    - client_ip
     - client_port
     - methode
-    - code_http
     - protocole_version
     - desaccords
     - detail

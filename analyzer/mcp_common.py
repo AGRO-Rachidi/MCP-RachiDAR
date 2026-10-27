@@ -306,17 +306,79 @@ def verifier_desync(en_tetes, rpc):
     return desaccords
 
 
+# ---------------------------------------------------------------------------
+# Résultat de la requête et sévérité (M4.1)
+# ---------------------------------------------------------------------------
+#
+# Pourquoi : une tentative bloquée et une attaque réussie ne méritent pas la
+# même urgence. Sur la capture réelle, un Host usurpé obtenait 200 de la
+# cible vulnérable et 403 du témoin, avec la même alerte. Chaque alerte porte
+# désormais le résultat observé dans la réponse du MÊME flux TCP.
+
+ACCEPTE, REJETE, INCONNU = "ACCEPTE", "REJETE", "INCONNU"
+
+# Sévérité par type d'alerte et par résultat. Choix argumentés dans
+# docs/SEVERITE.md. Principe : ACCEPTE = la gravité pleine ; INCONNU = un cran
+# sous ACCEPTE seulement si l'absence de réponse ne suffit pas à conclure
+# (sinon gravité pleine, par prudence) ; REJETE = selon ce que le rejet
+# PROUVE : pour l'authentification, un rejet montre que le serveur l'exige
+# (comportement sain, trace gardée en BASSE) ; pour une attaque (rebinding,
+# désynchronisation), le rejet montre une tentative réelle bloquée (MOYENNE).
+SEVERITES = {
+    #                             ACCEPTE      REJETE     INCONNU
+    "AUTH_ABSENTE":             ("CRITIQUE",  "BASSE",   "HAUTE"),
+    "INVENTAIRE_OUTILS_EXPOSE": ("CRITIQUE",  "BASSE",   "HAUTE"),
+    "REBINDING_DNS":            ("HAUTE",     "MOYENNE", "HAUTE"),
+    "DESYNC_EN_TETE_CORPS":     ("HAUTE",     "MOYENNE", "HAUTE"),
+    "OUTIL_NON_AUTORISE":       ("HAUTE",     "MOYENNE", "HAUTE"),
+    "VERSION_PROTOCOLE_OBSOLETE": ("MOYENNE", "BASSE",   "MOYENNE"),
+    "SERVEUR_NON_DECLARE":      ("HAUTE",     "MOYENNE", "HAUTE"),
+    "FREQUENCE_ANORMALE":       ("MOYENNE",   "BASSE",   "MOYENNE"),
+}
+
+
+def resultat_reponse(code_http, erreur_json_rpc=False):
+    """ACCEPTE (2xx sans erreur JSON-RPC), REJETE (autre code, ou erreur
+    JSON-RPC dans une réponse 2xx), INCONNU (pas de réponse observée)."""
+    try:
+        code = int(code_http)
+    except (TypeError, ValueError):
+        return INCONNU
+    if 200 <= code < 300 and not erreur_json_rpc:
+        return ACCEPTE
+    return REJETE
+
+
+def severite_selon_resultat(type_alerte, resultat, defaut="MOYENNE"):
+    """Sévérité d'une alerte selon son type et le résultat de la requête."""
+    ligne = SEVERITES.get(type_alerte)
+    if ligne is None:
+        return defaut
+    return ligne[(ACCEPTE, REJETE, INCONNU).index(resultat)]
+
+
+def resultat_serveur(resultats_flux):
+    """Résultat agrégé d'un serveur (alertes de niveau serveur) : ACCEPTE si
+    au moins une requête a été acceptée (le serveur sert réellement),
+    REJETE si toutes ont été rejetées, INCONNU sans réponse observée."""
+    vus = set(resultats_flux)
+    if ACCEPTE in vus:
+        return ACCEPTE
+    if REJETE in vus:
+        return REJETE
+    return INCONNU
+
+
 def severite_desync(code_http):
-    """HAUTE si le serveur a accepté (2xx) : il aurait dû rejeter (400).
+    """Compatibilité : équivaut à severite_selon_resultat(DESYNC, ...).
+
+    HAUTE si le serveur a accepté (2xx) : il aurait dû rejeter (400).
 
     MOYENNE sinon : tentative visible, mais le serveur s'est montré conforme.
     Code inconnu (réponse absente de la capture) : HAUTE par prudence.
     """
-    try:
-        code = int(code_http)
-    except (TypeError, ValueError):
-        return "HAUTE"
-    return "HAUTE" if 200 <= code < 300 else "MOYENNE"
+    return severite_selon_resultat("DESYNC_EN_TETE_CORPS",
+                                   resultat_reponse(code_http))
 
 
 def version_obsolete(version, versions_autorisees):

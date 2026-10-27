@@ -59,6 +59,10 @@ réponse du serveur**, lue dans le même flux TCP :
 Une absence d'en-tête requis n'est pas une contradiction et n'est pas traitée
 par cette règle.
 
+Depuis M4.1, ce principe (sévérité modulée par la réponse) s'applique à
+toutes les alertes, avec un champ `resultat` (ACCEPTE, REJETE, INCONNU) :
+voir docs/SEVERITE.md.
+
 Règle Sigma : `rules/sigma/mcp_desync_en_tete_corps.yml` (ne remonte que la
 sévérité HAUTE). Correspondance ATT&CK : `docs/MITRE_MAPPING.md`.
 

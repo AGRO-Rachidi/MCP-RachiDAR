@@ -361,3 +361,14 @@ présentés comme tels dans l'article.
   n'est pas un scanner de serveurs MCP mais un serveur MCP de test d'API.
 - Ajouts DATASHEET (une seule machine, IP non stables) reportés à la v1.1 du
   corpus (M4.6), pour ne pas modifier la v1 déjà publiée.
+
+### M4.1, Alertes sensibles à la réponse (2026-10-27)
+- Réalisation : champ `resultat` (ACCEPTE, REJETE, INCONNU) sur toutes les
+  alertes, sévérité par type selon ce que prouve un rejet (docs/SEVERITE.md).
+- Preuves : sur le corpus v1, 3 REBINDING_DNS bloqués passent de HAUTE à
+  MOYENNE ; tests sur les codes HTTP réels des étiquettes.
+- Limites : Zeek ne voit pas une erreur JSON-RPC renvoyée avec un 200 ;
+  `isError` volontairement non traité comme un rejet ; aucun rejet
+  d'authentification dans le corpus v1 (cas réel attendu en M4.6). Les
+  serveurs marqués vulnérables dans la base Neo4j du labo AVANT M4.1 gardent
+  leur marque (pas de suppression de données sans accord).

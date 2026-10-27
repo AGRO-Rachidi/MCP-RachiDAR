@@ -102,11 +102,13 @@ def peupler_depuis_alerte(tx, alerte):
         })
         ON CREATE SET
             a.cve = $cve, a.severite = $severite,
-            a.detail = $detail, a.methode = $methode
+            a.detail = $detail, a.methode = $methode,
+            a.resultat = $resultat, a.code_http = $code
         MERGE (s)-[:A_ALERTE]->(a)
     """, ip=ip, port=port, ts=ts, type=alerte["type"],
          cve=alerte.get("cve") or "", severite=alerte.get("severite", ""),
-         detail=alerte.get("detail", ""), methode=alerte.get("methode", ""))
+         detail=alerte.get("detail", ""), methode=alerte.get("methode", ""),
+         resultat=alerte.get("resultat", "INCONNU"), code=alerte.get("code_http"))
 
 
 TRAITEMENTS_ALERTE = {
@@ -152,7 +154,7 @@ TRAITEMENTS_ALERTE = {
         MATCH (s:MCPServer {ip: $ip, port: $port})
         SET s.desync_acceptee = coalesce(s.desync_acceptee, false) OR $acceptee
     """, ip=a["serveur_ip"], port=a["serveur_port"],
-         acceptee=a.get("severite") == "HAUTE"),
+         acceptee=a.get("resultat") == "ACCEPTE"),
 }
 
 
@@ -349,7 +351,15 @@ def main():
             for alerte in alertes:
                 session.execute_write(peupler_depuis_alerte, alerte)
                 traitement = TRAITEMENTS_ALERTE.get(alerte["type"])
-                if traitement:
+                # M4.1 : une requête REJETÉE par le serveur reste tracée (nœud
+                # Alerte ci-dessus) mais ne marque PAS le serveur comme
+                # vulnérable. Exemple réel : le témoin corrigé du rebinding
+                # répond 403 à un Host usurpé ; le marquer
+                # "vulnerable_dns_rebinding" serait faux.
+                # SERVEUR_NON_DECLARE est un fait de gouvernance, pas un
+                # résultat de requête : toujours appliqué.
+                rejetee = alerte.get("resultat") == "REJETE"
+                if traitement and (not rejetee or alerte["type"] == "SERVEUR_NON_DECLARE"):
                     session.execute_write(traitement, alerte)
 
             for evt in evenements:

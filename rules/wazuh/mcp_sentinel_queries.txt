@@ -1,7 +1,15 @@
-source:mcp\-sentinel AND type:AUTH_ABSENTE AND severite:CRITIQUE
+# Requêtes OpenSearch/Lucene pour Wazuh Indexer, générées par :
+#   sigma convert -t opensearch_lucene --without-pipeline rules/sigma/<règle>.yml
+# Régénérées le 2026-10-27 (M4.1 : sélection sur le champ resultat).
 
-source:mcp\-sentinel AND type:INVENTAIRE_OUTILS_EXPOSE AND severite:CRITIQUE
+# mcp_auth_absente.yml
+(source:mcp\-sentinel AND type:AUTH_ABSENTE) AND (resultat:(ACCEPTE OR INCONNU))
 
-source:mcp\-sentinel AND type:REBINDING_DNS AND severite:HAUTE
+# mcp_confused_deputy.yml
+(source:mcp\-sentinel AND type:INVENTAIRE_OUTILS_EXPOSE) AND (resultat:(ACCEPTE OR INCONNU))
 
-(source:mcp\-sentinel AND type:DESYNC_EN_TETE_CORPS) AND severite:HAUTE
+# mcp_rebinding_dns.yml
+(source:mcp\-sentinel AND type:REBINDING_DNS) AND (resultat:(ACCEPTE OR INCONNU))
+
+# mcp_desync_en_tete_corps.yml
+(source:mcp\-sentinel AND type:DESYNC_EN_TETE_CORPS) AND (resultat:(ACCEPTE OR INCONNU))

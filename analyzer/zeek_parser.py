@@ -48,7 +48,8 @@ import argparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mcp_common import (                      # noqa: E402
     MCP_METHODS, ecrire_jsonl, evaluer_requete, verifier_incoherence_host,
-    detecter_version_protocole, verifier_desync, severite_desync,
+    detecter_version_protocole, verifier_desync,
+    resultat_reponse, severite_selon_resultat, resultat_serveur,
     evenement_serveur_observe,
 )
 from politique import (                       # noqa: E402
@@ -250,6 +251,7 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
                              origine="zeek-http.log", politique=None):
     alertes = []
     hosts_par_serveur = {}
+    resultats_serveur = {}
 
     for enreg in enregistrements:
         if not _est_mcp(enreg):
@@ -302,7 +304,7 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
                                    f"corps='{d['valeur_corps']}'" for d in desaccords)
                 nouvelles.append({
                     "type": "DESYNC_EN_TETE_CORPS", "cve": None,
-                    "severite": severite_desync(code), "desaccords": desaccords,
+                    "severite": "HAUTE", "desaccords": desaccords,
                     "detail": f"{resume} (source Zeek)"})
 
         # Outil appelé : celui que le serveur EXÉCUTE (corps) prime sur
@@ -326,10 +328,24 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
                 "uid_zeek": _val(enreg, "uid"), "origine": origine,
             }
             alerte.update(a)
+            # Résultat (M4.1) : Zeek ne lit pas le corps des réponses, donc
+            # une erreur JSON-RPC renvoyée avec un 200 reste vue ACCEPTE ici
+            # (la sonde PCAP, elle, la voit). Limite documentée dans SEVERITE.md.
+            alerte["resultat"] = resultat_reponse(code)
+            alerte["severite"] = severite_selon_resultat(
+                alerte["type"], alerte["resultat"], alerte["severite"])
             alertes.append(alerte)
 
+        if str(code).isdigit():
+            resultats_serveur.setdefault(serveur, []).append(resultat_reponse(code))
+
+    debut_niveau_serveur = len(alertes)
     alertes.extend(alertes_serveurs_non_declares(
         politique, hosts_par_serveur, datetime.now(timezone.utc).isoformat()))
+    for a in alertes[debut_niveau_serveur:]:
+        a["resultat"] = resultat_serveur(
+            resultats_serveur.get((a["serveur_ip"], a["serveur_port"]), []))
+        a["severite"] = severite_selon_resultat(a["type"], a["resultat"], a["severite"])
     for a in alertes:
         ecrire_jsonl(a, chemin_log)
     return alertes, set(hosts_par_serveur)

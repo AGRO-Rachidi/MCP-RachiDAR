@@ -135,6 +135,7 @@
       <button class="filtre-btn" onclick="filtrer(this,'CRITIQUE')">&#128308; Critique</button>
       <button class="filtre-btn" onclick="filtrer(this,'HAUTE')">&#128992; Haute</button>
       <button class="filtre-btn" onclick="filtrer(this,'MOYENNE')">&#128993; Moyenne</button>
+      <button class="filtre-btn" onclick="filtrer(this,'BASSE')">&#9898; Basse (rejetées)</button>
     </div>
     <div class="card" style="padding:0;overflow:hidden">
       <div class="alerte-header"><div>Heure</div><div>D&#233;tail</div><div>CVE (lien NVD)</div><div>S&#233;v&#233;rit&#233;</div></div>
@@ -283,13 +284,13 @@ async function chargerAlertes(filtre){
     const url=filtreActif?"/api/alertes?severite="+filtreActif:"/api/alertes";
     const d=await(await fetch(url)).json();
     if(!d.alertes.length){c.innerHTML='<div class="empty">Aucune alerte.\</div>';return;}
-    const col={CRITIQUE:"var(--critique)",HAUTE:"var(--haute)",MOYENNE:"var(--moyenne)"};
+    const col={CRITIQUE:"var(--critique)",HAUTE:"var(--haute)",MOYENNE:"var(--moyenne)",BASSE:"var(--text-dim)"};
     c.innerHTML=d.alertes.map(a=>{
       const ts=esc(String(a.timestamp||"").slice(11,19));
       const sev=esc(a.severite||"\u2014");
       const cl=col[sev]||"var(--text-dim)";
       const cveLink=a.cve?'<a href="https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(a.cve)+'" target="_blank" rel="noopener" style="color:'+cl+';font-family:monospace;font-size:.78rem">'+esc(a.cve)+' &#8599;</a>':"&#8212;";
-      return'<div class="alerte-row"><div class="ts">'+ts+'</div><div><strong style="color:var(--text)">'+esc(a.type||"?")+'</strong><span style="font-size:.76rem;color:var(--text-dim);margin-left:7px">'+esc(a.serveur_ip)+':'+esc(a.serveur_port)+(a.methode?" &middot; "+esc(a.methode):"")+'</span><br><span style="font-size:.76rem;color:var(--text-dim)">'+esc(a.detail)+'</span></div><div>'+cveLink+'</div><div><span class="badge" style="color:'+cl+';border:1px solid '+cl+';background:rgba(0,0,0,.2)">'+sev+'</span></div></div>';
+      return'<div class="alerte-row"><div class="ts">'+ts+'</div><div><strong style="color:var(--text)">'+esc(a.type||"?")+'</strong><span style="font-size:.76rem;color:var(--text-dim);margin-left:7px">'+esc(a.serveur_ip)+':'+esc(a.serveur_port)+(a.methode?" &middot; "+esc(a.methode):"")+(a.resultat?' &middot; <span class="badge '+(a.resultat==="ACCEPTE"?"b-rouge":a.resultat==="REJETE"?"b-vert":"b-orange")+'">'+esc(a.resultat)+(a.code_http?" "+esc(a.code_http):"")+'</span>':"")+'</span><br><span style="font-size:.76rem;color:var(--text-dim)">'+esc(a.detail)+'</span></div><div>'+cveLink+'</div><div><span class="badge" style="color:'+cl+';border:1px solid '+cl+';background:rgba(0,0,0,.2)">'+sev+'</span></div></div>';
     }).join("");
   }catch(e){c.innerHTML='<div class="empty">Erreur : '+esc(e.message)+'</div>';}
 }
