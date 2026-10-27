@@ -393,3 +393,11 @@ présentés comme tels dans l'article.
 - Limites : mémoire non constante (croît avec le nombre de flux et serveurs
   distincts, pas avec le volume) ; trafic de laboratoire amplifié par copie ;
   machine partagée (ordres de grandeur, pas chiffres absolus).
+
+### M4.7, Protocole de collecte consentie (2026-10-27)
+- Réalisation : docs/PROTOCOLE_TRAFIC_CONSENTI.md (objectif, données
+  collectées et exclues, pseudonymisation HMAC, durées, diffusion, retrait,
+  sécurité, formulaire de consentement en français). Rédaction seule.
+- Limites : base légale à faire valider par AGRO (RGPD, code du numérique
+  béninois) ; métadonnées potentiellement ré-identifiantes par recoupement,
+  d'où arrondi des horodatages et non-publication des données brutes.
