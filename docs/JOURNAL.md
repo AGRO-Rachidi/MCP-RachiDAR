@@ -401,3 +401,10 @@ présentés comme tels dans l'article.
 - Limites : base légale à faire valider par AGRO (RGPD, code du numérique
   béninois) ; métadonnées potentiellement ré-identifiantes par recoupement,
   d'où arrondi des horodatages et non-publication des données brutes.
+
+### M4.8, Citation et plan d'article (2026-10-27)
+- Réalisation : CITATION.cff (fait en M4.0) et docs/PLAN_ARTICLE.md (plan IEEE,
+  chaque section reliée aux fichiers et résultats du dépôt). Rédaction de
+  l'article non faite (avec AGRO).
+- Note : la validation fonctionnelle et l'évaluation sont séparées dans le
+  plan, conformément à la consigne d'honnêteté.

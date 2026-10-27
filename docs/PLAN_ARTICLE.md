@@ -1,0 +1,92 @@
+# Plan d'article (format IEEE)
+
+Statut : PLAN SEULEMENT. La rédaction se fera avec AGRO. Pour chaque
+section : ce qu'elle doit établir, et les fichiers et résultats du dépôt qui
+la nourrissent. Règle de rédaction : séparer partout VALIDATION
+FONCTIONNELLE (trafic de laboratoire, conformité aux règles) et ÉVALUATION
+(trafic tiers, faux positifs, ressources).
+
+Titre de travail : « Passive Network Detection and Governance of Vulnerable
+and Shadow MCP Servers for Resource-Constrained SOCs ».
+
+## I. Introduction
+- Établir : les agents IA atteignent les systèmes internes via MCP ; le SOC
+  n'a ni le code ni l'agent, seulement le réseau ; aucun outil ouvert passif.
+- Contributions (une phrase et un artefact chacune) : sondes passives PCAP
+  et Zeek ; paquet Zeek ; règles des deux époques du protocole ; détection de
+  la désynchronisation en-tête/corps ; politique déclarative ; corpus public.
+- Sources : README.md, docs/ETAT_DE_L_ART.md (section 3).
+
+## II. État de l'art
+- Établir : approches existantes (passerelle cloud, scanners actifs,
+  apprentissage sur descriptions, mesures Internet) et leur angle mort.
+- Positionnement : COMPLÉMENT passif aux scanners actifs recommandés par la
+  NSA, pas une approche recommandée par elle.
+- Sources : docs/ETAT_DE_L_ART.md (tableau comparatif, sections 1.1 à 1.8),
+  docs/REFERENCES.md.
+
+## III. Modèle de menace
+- Établir : attaquant réseau interne ou page web malveillante ; serveurs
+  MCP mal configurés, vulnérables, non conformes ou non déclarés ; défenseur
+  passif, sans agent, éventuellement sans déchiffrement TLS.
+- Classes : absence d'authentification (CVE-2025-49596), rebinding DNS
+  (CVE-2025-66414), confused deputy (CVE-2026-49257), désynchronisation
+  (révision 2026-07-28), serveurs fantômes (OWASP MCP09), connectivité
+  sortante non régulée (catégorie de la NSA, page 14).
+- Sources : docs/REFERENCES.md, docs/MITRE_MAPPING.md, docs/DESYNC.md.
+
+## IV. Architecture
+- Établir : cinq couches ; source unique des règles ; deux sondes ; graphe ;
+  dashboard ; minimisation des données (aucun secret, aucun argument).
+- Sources : README.md, analyzer/mcp_common.py, zeek-mcp-sentinel/README.md,
+  docs/ZEEK.md, policy/mcp_autorises.yml.
+
+## V. Méthodologie
+- Établir : labo isolé, cibles vulnérables et témoins corrigés, capture sans
+  privilège, vérité terrain indépendante (port source TCP), deux colonnes
+  d'attendu (avec et sans politique), versions et images figées.
+- Sources : scripts/lib_trafic.sh, scripts/generer_trafic_*.sh,
+  scripts/comparer_attendu_obtenu.py, datasets/mcp-sentinel-corpus-v1/DATASHEET.md.
+
+## VI. Validation fonctionnelle (trafic de laboratoire)
+- Établir : conformité flux par flux ; apport du paquet Zeek (8/16 contre
+  16/16, puis 18/18 avec le nom d'outil) ; contraste vulnérable / témoin ;
+  sévérité selon la réponse ; défauts trouvés grâce au trafic réel.
+- Sources : scripts/evaluer_corpus.py (PCAP 40/40 ; Zeek 38/40 et 33/40),
+  docs/ZEEK.md, docs/SEVERITE.md, docs/FAUX_POSITIFS.md, tests/fixtures/README.md,
+  docs/JOURNAL.md (« Défauts découverts par le trafic réel »).
+
+## VII. Évaluation
+- Établir : faux positifs sur trafic tiers antérieur à MCP ; stabilité de
+  la détection noyée dans du bruit tiers ; ressources (débit, mémoire).
+- Sources : docs/EVALUATION.md (M4.4), docs/PERFORMANCES.md (M4.3).
+
+## VIII. Conformité d'implémentations tierces
+- Établir : quelles implémentations rejettent la désynchronisation, exigent
+  MCP-Protocol-Version, exposent server/discover ; justesse des sondes sur
+  chacune.
+- Sources : docs/CONFORMITE.md (M4.5). Tout cas « à divulguer » reste hors
+  de l'article tant que la divulgation responsable n'est pas close.
+
+## IX. Menaces à la validité
+- Interne : trafic de laboratoire écrit par nous ; attendus dérivés des
+  règles ; calibration sur 5 séquences.
+- Externe : une seule machine ; captures courtes ; trafic tiers négatif
+  seulement (pas de MCP tiers réel avant la collecte consentie).
+- Construction : contenu invisible sans TLS déchiffré ; version du LOGICIEL
+  serveur non détectée ; identité de serveur par (IP, port).
+- Sources : DATASHEET.md (limites), docs/PROPOSITION_EVALUATION.md,
+  docs/SEVERITE.md, docs/FAUX_POSITIFS.md.
+
+## X. Éthique
+- Établir : labo isolé ; aucune cible externe ; minimisation dans le
+  paquet Zeek ; divulgation responsable ; collecte consentie encadrée.
+- Sources : docs/PROTOCOLE_TRAFIC_CONSENTI.md, docs/CONFORMITE.md (section
+  divulgation), CLAUDE.md (règles de périmètre, non publié).
+
+## XI. Conclusion et travaux futurs
+- Collecte consentie et baseline ; connectivité sortante ; déchiffrement
+  TLS en coupure ; extraction de la version du protocole portée par le corps
+  côté Zeek.
+- Disponibilité : dépôt (Apache-2.0), corpus (CC BY 4.0), CITATION.cff ; DOI
+  Zenodo à la publication.
