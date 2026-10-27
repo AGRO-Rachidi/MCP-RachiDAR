@@ -40,6 +40,7 @@ from mcp_common import (
     detecter_version_protocole, verifier_desync,
     resultat_reponse, severite_selon_resultat, resultat_serveur,
     evenement_serveur_observe, reassembler_flux, decouper_messages_http,
+    alertes_frequence, FREQUENCE_FENETRE_DEFAUT, FREQUENCE_SEUIL_DEFAUT,
 )
 from politique import (
     Politique, alertes_politique_requete, alertes_serveurs_non_declares,
@@ -84,6 +85,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
 
     serveurs_mcp = {}
     horodatages_appels = defaultdict(list)
+    frequence_par_couple = defaultdict(list)
     alertes = []
 
     # Code HTTP de la première réponse de chaque flux TCP. Les alertes sont
@@ -180,11 +182,15 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
             if version["protocole_version"]:
                 srv["versions"].add(version["protocole_version"])
             horodatages_appels[cle].append(ts)
+            frequence_par_couple[(ip_src, ip_dst, port_dst)].append(ts)
 
             # Évaluation des règles via la source unique de vérité (même
             # fonction que le parser Zeek et la suite de tests).
             hotes = politique.hotes_declares(port_dst) if politique else None
-            evaluation = evaluer_requete(en_tetes, methode, ip_dst, hotes)
+            evaluation = evaluer_requete(
+                en_tetes, methode, ip_dst, hotes,
+                politique.domaines_internes if politique else None,
+                politique.noms_courts_internes if politique else False)
             hosts_par_serveur[cle].add(en_tetes.get("host", ""))
             auth_absente = evaluation["auth_absente"]
             params = rpc.get("params") or {}
@@ -249,7 +255,8 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
                     cle, client, methode, version,
                     f"En-tête Host '{valeur_host}' incohérent avec l'IP de "
                     f"destination '{ip_dst}'",
-                    host_declare=valeur_host, ip_reelle=ip_dst))
+                    host_declare=valeur_host, ip_reelle=ip_dst,
+                    motif=evaluation["motif_rebinding"]))
 
             if "INVENTAIRE_OUTILS_EXPOSE" in evaluation["types_alertes"]:
                 srv["tools_list_sans_auth"] += 1
@@ -343,22 +350,13 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
     debut_niveau_serveur = len(alertes)
 
     # ---- Alerte fréquence anormale ----
-    FENETRE_SECONDES, SEUIL_APPELS = 10, 8
-    for cle, ts_list in horodatages_appels.items():
-        ts_list.sort()
-        for i, t in enumerate(ts_list):
-            nb = sum(1 for t2 in ts_list[i:] if t2 - t <= FENETRE_SECONDES)
-            if nb >= SEUIL_APPELS:
-                alertes.append({
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
-                    "source": "mcp-sentinel", "type": "FREQUENCE_ANORMALE",
-                    "cve": None, "severite": "MOYENNE",
-                    "serveur_ip": cle[0], "serveur_port": cle[1],
-                    "nb_appels": nb, "fenetre_secondes": FENETRE_SECONDES,
-                    "detail": (f"{nb} appels MCP en {FENETRE_SECONDES}s, "
-                               "comportement automatisé suspect")
-                })
-                break
+    # ---- Fréquence anormale (M4.2) : par couple (client, serveur), seuil
+    # calibré (mcp_common) ou fixé par la politique ----
+    alertes.extend(alertes_frequence(
+        frequence_par_couple,
+        politique.frequence_fenetre if politique else FREQUENCE_FENETRE_DEFAUT,
+        politique.frequence_seuil if politique else FREQUENCE_SEUIL_DEFAUT,
+        datetime.now(timezone.utc).isoformat()))
 
     alertes.extend(alertes_serveurs_non_declares(
         politique, hosts_par_serveur, datetime.now(timezone.utc).isoformat()))

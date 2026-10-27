@@ -50,6 +50,8 @@ from mcp_common import (                      # noqa: E402
     MCP_METHODS, ecrire_jsonl, evaluer_requete, verifier_incoherence_host,
     detecter_version_protocole, verifier_desync,
     resultat_reponse, severite_selon_resultat, resultat_serveur,
+    motif_rebinding, alertes_frequence, FREQUENCE_FENETRE_DEFAUT,
+    FREQUENCE_SEUIL_DEFAUT,
     evenement_serveur_observe,
 )
 from politique import (                       # noqa: E402
@@ -220,7 +222,7 @@ def _en_tetes_mcp(enreg):
     return en_tetes
 
 
-def evaluer_enregistrement(enreg, hotes_declares=None):
+def evaluer_enregistrement(enreg, hotes_declares=None, politique=None):
     """Applique les règles de mcp_common à une ligne de http.log.
 
     Retourne (types_alertes, host_declare). Quand l'authentification n'est
@@ -234,7 +236,9 @@ def evaluer_enregistrement(enreg, hotes_declares=None):
 
     if auth is None:
         incoherent, host_declare = verifier_incoherence_host(
-            {"host": host}, ip_serveur, hotes_declares)
+            {"host": host}, ip_serveur, hotes_declares,
+            politique.domaines_internes if politique else None,
+            politique.noms_courts_internes if politique else False)
         return (["REBINDING_DNS"] if incoherent else []), host_declare
 
     # Reconstitue les en-têtes tels que mcp_common les attend. La valeur de
@@ -243,7 +247,9 @@ def evaluer_enregistrement(enreg, hotes_declares=None):
     en_tetes = {"host": host} if host else {}
     if auth:
         en_tetes["authorization"] = "(présent, valeur non journalisée)"
-    ev = evaluer_requete(en_tetes, methode, ip_serveur, hotes_declares)
+    ev = evaluer_requete(en_tetes, methode, ip_serveur, hotes_declares,
+                         politique.domaines_internes if politique else None,
+                         politique.noms_courts_internes if politique else False)
     return ev["types_alertes"], ev["host_declare"]
 
 
@@ -252,6 +258,7 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
     alertes = []
     hosts_par_serveur = {}
     resultats_serveur = {}
+    frequence_par_couple = {}
 
     for enreg in enregistrements:
         if not _est_mcp(enreg):
@@ -282,7 +289,12 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
         version = detecter_version_protocole(en_tetes, rpc)
 
         hotes = politique.hotes_declares(serveur[1]) if politique else None
-        types, host_declare = evaluer_enregistrement(enreg, hotes)
+        types, host_declare = evaluer_enregistrement(enreg, hotes, politique)
+        if methode in MCP_METHODS:
+            t_req = ts_epoch(enreg)
+            if t_req is not None:
+                frequence_par_couple.setdefault(
+                    (client[0], ip_serveur, serveur[1]), []).append(t_req)
 
         nouvelles = []
         for t in types:
@@ -291,6 +303,7 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
             if t == "REBINDING_DNS":
                 alerte["host_declare"] = host_declare
                 alerte["ip_reelle"] = ip_serveur
+                alerte["motif"] = motif_rebinding(host_declare)
             nouvelles.append(alerte)
 
         # Désynchronisation : la méthode est toujours comparable ; le nom
@@ -340,6 +353,12 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
             resultats_serveur.setdefault(serveur, []).append(resultat_reponse(code))
 
     debut_niveau_serveur = len(alertes)
+    # Fréquence anormale : même règle que la sonde PCAP (mcp_common, M4.2).
+    alertes.extend(alertes_frequence(
+        frequence_par_couple,
+        politique.frequence_fenetre if politique else FREQUENCE_FENETRE_DEFAUT,
+        politique.frequence_seuil if politique else FREQUENCE_SEUIL_DEFAUT,
+        datetime.now(timezone.utc).isoformat()))
     alertes.extend(alertes_serveurs_non_declares(
         politique, hosts_par_serveur, datetime.now(timezone.utc).isoformat()))
     for a in alertes[debut_niveau_serveur:]:

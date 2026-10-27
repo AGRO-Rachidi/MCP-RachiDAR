@@ -172,7 +172,36 @@ def verifier_auth_absente(en_tetes):
     return len(presents) == 0, presents
 
 
-def verifier_incoherence_host(en_tetes, ip_destination, hotes_declares=None):
+def _est_adresse_ip(nom):
+    import ipaddress
+    try:
+        ipaddress.ip_address(nom.strip("[]"))
+        return True
+    except ValueError:
+        return False
+
+
+def _nom_hote(host):
+    """Nom sans le port, y compris pour une IPv6 entre crochets."""
+    if host.startswith("["):
+        return host[1:host.find("]")] if "]" in host else host
+    return host.split(":")[0]
+
+
+def motif_rebinding(nom_hote):
+    """Pourquoi un Host est jugé incohérent (aide à l'analyste, M4.2).
+
+    - host_ip_differente : le Host est une ADRESSE IP qui n'est pas celle du
+      serveur contacté (signal fort : aucun nom DNS en jeu) ;
+    - nom_non_declare : le Host est un NOM absent de la liste légitime ; c'est
+      le motif typique du rebinding, mais aussi celui d'un nom interne
+      légitime que la politique n'a pas déclaré (faux positif possible).
+    """
+    return "host_ip_differente" if _est_adresse_ip(nom_hote) else "nom_non_declare"
+
+
+def verifier_incoherence_host(en_tetes, ip_destination, hotes_declares=None,
+                              domaines_internes=None, noms_courts_internes=False):
     """(incoherent: bool, nom_hote). Host absent -> pas d'incohérence.
 
     hotes_declares : noms légitimes supplémentaires (par exemple
@@ -183,14 +212,30 @@ def verifier_incoherence_host(en_tetes, ip_destination, hotes_declares=None):
     host = en_tetes.get("host", "")
     if not host:
         return False, ""
-    nom_hote = host.split(":")[0]
-    hotes_legit = {"localhost", "127.0.0.1", ip_destination}
+    nom_hote = _nom_hote(host)
+    hotes_legit = {"localhost", "127.0.0.1", "::1", ip_destination}
     if hotes_declares:
         hotes_legit |= set(hotes_declares)
-    return nom_hote not in hotes_legit, nom_hote
+    if nom_hote.lower() in {h.lower() for h in hotes_legit}:
+        return False, nom_hote
+    if not _est_adresse_ip(nom_hote):
+        # Domaines internes déclarés par la politique (suffixes, sans liste
+        # en dur dans le code) : "mcp.usine.local" est couvert par ".usine.local".
+        for d in domaines_internes or ():
+            d = d.lower().lstrip(".")
+            if nom_hote.lower() == d or nom_hote.lower().endswith("." + d):
+                return False, nom_hote
+        # Nom court sans point (option de politique) : un rebinding DNS exige
+        # que le navigateur de la victime résolve un domaine PUBLIC contrôlé
+        # par l'attaquant ; un nom sans point ne se résout que par les
+        # domaines de recherche locaux. Désactivé par défaut (prudence).
+        if noms_courts_internes and "." not in nom_hote:
+            return False, nom_hote
+    return True, nom_hote
 
 
-def evaluer_requete(en_tetes, methode, ip_destination, hotes_declares=None):
+def evaluer_requete(en_tetes, methode, ip_destination, hotes_declares=None,
+                    domaines_internes=None, noms_courts_internes=False):
     """Source unique de vérité des règles de détection côté requête.
 
     Le chemin PCAP (mcp_fingerprint.py), le parser Zeek (zeek_parser.py) et la
@@ -201,7 +246,8 @@ def evaluer_requete(en_tetes, methode, ip_destination, hotes_declares=None):
     """
     auth_absente, entetes_auth = verifier_auth_absente(en_tetes)
     incoherent, host_declare = verifier_incoherence_host(
-        en_tetes, ip_destination, hotes_declares)
+        en_tetes, ip_destination, hotes_declares, domaines_internes,
+        noms_courts_internes)
 
     types_alertes = []
     if auth_absente:
@@ -216,6 +262,7 @@ def evaluer_requete(en_tetes, methode, ip_destination, hotes_declares=None):
         "entetes_auth_presents": entetes_auth,
         "incoherent_host": incoherent,
         "host_declare": host_declare,
+        "motif_rebinding": motif_rebinding(host_declare) if incoherent else None,
         "types_alertes": types_alertes,
     }
 
@@ -564,3 +611,40 @@ def decouper_messages_http(flux):
                          "corps": corps.decode("utf-8", errors="ignore")})
         pos = max(fin, pos + 1)
     return messages
+
+
+# ---------------------------------------------------------------------------
+# Fréquence anormale (M4.2) : règle commune aux deux sondes
+# ---------------------------------------------------------------------------
+
+# Calibration de LABORATOIRE (scripts/calibrer_frequence.py, corpus v1) :
+# au plus 9 requêtes MCP en 10 s par couple (client, serveur) sur 5 séquences
+# réelles d'agent ; seuil = 9 x marge 2 = 18. À remplacer par une baseline sur
+# trafic consenti. La politique peut redéfinir ces valeurs.
+FREQUENCE_FENETRE_DEFAUT = 10
+FREQUENCE_SEUIL_DEFAUT = 18
+
+
+def alertes_frequence(horodatages, fenetre=FREQUENCE_FENETRE_DEFAUT,
+                      seuil=FREQUENCE_SEUIL_DEFAUT, ts_iso=""):
+    """FREQUENCE_ANORMALE par couple (client, serveur).
+
+    horodatages : {(ip_client, ip_serveur, port_serveur): [secondes Unix]}.
+    Par couple et non par serveur : dix agents légitimes qui parlent au même
+    serveur ne font pas une rafale ; un seul client qui en émet beaucoup, si.
+    """
+    alertes = []
+    for (ip_c, ip_s, port_s), liste in sorted(horodatages.items(), key=str):
+        h = sorted(liste)
+        nb_max = max(sum(1 for t2 in h[i:] if t2 - t <= fenetre)
+                     for i, t in enumerate(h)) if h else 0
+        if nb_max >= seuil:
+            alertes.append({
+                "timestamp": ts_iso, "source": "mcp-sentinel",
+                "type": "FREQUENCE_ANORMALE", "cve": None, "severite": "MOYENNE",
+                "serveur_ip": ip_s, "serveur_port": port_s, "client_ip": ip_c,
+                "nb_appels": nb_max, "fenetre_secondes": fenetre, "seuil": seuil,
+                "detail": (f"{nb_max} appels MCP en {fenetre} s depuis {ip_c} "
+                           f"(seuil {seuil}, calibration de laboratoire)"),
+            })
+    return alertes

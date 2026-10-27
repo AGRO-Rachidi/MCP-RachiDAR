@@ -33,6 +33,15 @@ class Politique:
         donnees = donnees or {}
         self.versions_autorisees = [str(v) for v in
                                     donnees.get("versions_protocole_autorisees") or []]
+        # M4.2 : domaines internes (suffixes) et noms courts, pour que la règle
+        # REBINDING_DNS distingue un nom interne légitime d'un nom inconnu.
+        self.domaines_internes = [str(d) for d in donnees.get("domaines_internes") or []]
+        self.noms_courts_internes = bool(donnees.get("noms_courts_internes", False))
+        # M4.2 : seuil de fréquence configurable (défauts calibrés, mcp_common).
+        freq = donnees.get("frequence") or {}
+        from mcp_common import FREQUENCE_FENETRE_DEFAUT, FREQUENCE_SEUIL_DEFAUT
+        self.frequence_fenetre = float(freq.get("fenetre_secondes", FREQUENCE_FENETRE_DEFAUT))
+        self.frequence_seuil = int(freq.get("seuil_appels", FREQUENCE_SEUIL_DEFAUT))
         self.serveurs = []
         for s in donnees.get("serveurs") or []:
             self.serveurs.append({

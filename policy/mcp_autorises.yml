@@ -26,6 +26,25 @@ versions_protocole_autorisees:
   - "2026-07-28"
   - "2025-11-25"
 
+# Domaines internes (M4.2) : un Host qui se termine par l'un de ces suffixes
+# est légitime et ne lève pas REBINDING_DNS. Exemple d'entreprise, inactif
+# dans le labo (aucun nom du labo ne porte ces suffixes) :
+domaines_internes:
+  - ".usine.exemple.invalid"
+
+# Noms courts sans point (ex. "mcp-capteurs", noms de conteneurs) : un
+# rebinding DNS exige un domaine PUBLIC résolu par le navigateur de la
+# victime, ce qu'un nom sans point n'est pas. Laissé à false dans cet exemple
+# pour rester prudent et garder visible le cas L08 du corpus.
+noms_courts_internes: false
+
+# Fréquence anormale (M4.2) : seuil par couple (client, serveur). Valeurs
+# issues d'une calibration de LABORATOIRE (scripts/calibrer_frequence.py,
+# docs/FAUX_POSITIFS.md), à remplacer par une baseline sur trafic consenti.
+frequence:
+  fenetre_secondes: 10
+  seuil_appels: 18
+
 serveurs:
   # Serveur conforme à la révision 2026-07-28 (SDK officiel).
   - nom: capteurs-atelier

@@ -49,7 +49,8 @@ puis `python3 scripts/comparer_attendu_obtenu.py tests/fixtures/demo-mcp.labels.
 | L08 | tools/list, Host = nom DNS interne | 200 | **403** | REBINDING_DNS (faux positif attendu) | REBINDING_DNS | REBINDING_DNS |
 
 Résultat : 16 flux sur 16 conformes à l'attendu. S'y ajoutent deux alertes de
-niveau serveur `FREQUENCE_ANORMALE` (une par cible).
+niveau serveur `FREQUENCE_ANORMALE` (une par cible). (Depuis M4.2, avec le seuil calibré,
+ces deux alertes ne sont plus levées : voir docs/FAUX_POSITIFS.md.)
 
 Ce tableau est une **validation fonctionnelle sur trafic réel de
 laboratoire**, pas une mesure de performance : les alertes attendues
@@ -64,6 +65,8 @@ Le PCAP forgé de la mission 1 ne pouvait pas les révéler :
    DNS interne légitime (ici le nom du conteneur, en entreprise par exemple
    `mcp.usine.local`) déclenche l'alerte. Correction prévue : liste des noms
    légitimes déclarée dans la politique (`policy/mcp_autorises.yml`, M3.4).
+   Complété en M4.2 : motif de l'alerte, domaines internes et noms courts
+   déclarables (docs/FAUX_POSITIFS.md).
 2. **La sonde juge la tentative, pas son succès (L07 sur le témoin).** La
    cible corrigée rejette le Host usurpé (403), mais l'alerte est identique à
    celle de la cible vulnérable (200). Utile pour la chasse aux tentatives,
@@ -72,7 +75,8 @@ Le PCAP forgé de la mission 1 ne pouvait pas les révéler :
 3. **Seuil de FREQUENCE_ANORMALE arbitraire.** 8 requêtes ordinaires en
    environ 4 secondes, une séquence banale pour un agent, suffisent à lever
    l'alerte. Le seuil (8 appels en 10 s) doit être dérivé d'une baseline
-   (voir docs/PROPOSITION_EVALUATION.md).
+   (voir docs/PROPOSITION_EVALUATION.md). Corrigé en M4.2 : seuil calibré
+   (18 en 10 s par couple client-serveur), configurable dans la politique.
 4. **Démarrage de la capture.** Au premier essai, une capture a démarré trop
    tard et manqué 4 connexions sur 8. Le script attend désormais que chaque
    tcpdump annonce `listening on` avant le premier paquet.

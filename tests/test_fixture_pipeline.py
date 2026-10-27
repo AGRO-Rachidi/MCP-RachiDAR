@@ -47,7 +47,8 @@ def test_capture_reelle_conforme_flux_par_flux(tmp_path):
 
 
 def test_capture_reelle_limites_connues(tmp_path):
-    """Fige les deux limites mises en évidence par le trafic réel.
+    """Fige les limites mises en évidence par le trafic réel (et leur
+    correction quand elle existe).
 
     Si une évolution des règles les corrige, ce test doit être mis à jour
     consciemment (et la documentation avec), pas contourné.
@@ -58,8 +59,10 @@ def test_capture_reelle_limites_connues(tmp_path):
     # 1. Nom DNS interne légitime -> REBINDING_DNS (faux positif par conception).
     benins = [obt for e, att, obt, ok in lignes if e["classe"] == "benin_host_interne"]
     assert benins and all("REBINDING_DNS" in o for o in benins)
-    # 2. Seuil de fréquence arbitraire : 8 requêtes ordinaires suffisent.
-    assert {a["type"] for a in niveau_serveur} == {"FREQUENCE_ANORMALE"}
+    # 2. Seuil de fréquence : l'ancien seuil arbitraire (8 en 10 s) levait
+    #    l'alerte sur cette séquence ordinaire. Depuis M4.2, le seuil calibré
+    #    (18 en 10 s, scripts/calibrer_frequence.py) ne la lève plus.
+    assert "FREQUENCE_ANORMALE" not in {a["type"] for a in niveau_serveur}
 
 
 def test_fixture_synthetique_cas_limite():

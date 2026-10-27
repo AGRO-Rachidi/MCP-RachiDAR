@@ -372,3 +372,13 @@ présentés comme tels dans l'article.
   d'authentification dans le corpus v1 (cas réel attendu en M4.6). Les
   serveurs marqués vulnérables dans la base Neo4j du labo AVANT M4.1 gardent
   leur marque (pas de suppression de données sans accord).
+
+### M4.2, Faux positifs de conception (2026-10-27)
+- Réalisation : motif du rebinding, domaines internes et noms courts dans
+  la politique ; fréquence par couple client-serveur, seuil calibré et
+  configurable, règle partagée par les deux sondes (docs/FAUX_POSITIFS.md).
+- Preuves : L08 supprimé avec noms_courts_internes ; 4 -> 0
+  FREQUENCE_ANORMALE sur le corpus v1 ; types et conformité inchangés.
+- Limites : calibration sur 5 séquences écrites par nous ; option noms
+  courts désactivée par défaut, donc L08 reste visible dans la politique
+  d'exemple.
