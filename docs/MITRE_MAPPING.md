@@ -45,6 +45,7 @@ officielle).
 | (politique, pas de règle Sigma dédiée) | `SERVEUR_NON_DECLARE` | `mcp-sentinel.mcp006` | aucune technique adaptée (gouvernance, pas une action adverse) |, | n/a |
 | (politique) | `OUTIL_NON_AUTORISE` | `mcp-sentinel.mcp007` | aucune technique adaptée (écart de politique) |, | n/a |
 | (politique) | `VERSION_PROTOCOLE_OBSOLETE` | `mcp-sentinel.mcp008` | aucune technique adaptée (hygiène de configuration) |, | n/a |
+| `mcp_connectivite_sortante.yml` | `CONNECTIVITE_SORTANTE_NON_DECLAREE` | `mcp-sentinel.mcp009` | T1041 Exfiltration Over C2 Channel (**Faible**) + T1071 Application Layer Protocol (**Moyen**) |, | Exfiltration / Command and Control |
 
 ## 3. Justification par vecteur
 
@@ -84,6 +85,14 @@ L'aspect « contournement d'un contrôle de sécurité » relèverait d'une
 tactique d'évasion ; l'étiquette `attack.defense-evasion` est refusée par la
 version de sigma check utilisée le 2026-10-24 (tactiques ATT&CK
 réorganisées), elle n'est donc pas posée dans la règle. Voir docs/DESYNC.md.
+
+### `mcp-sentinel.mcp009`, Connectivité sortante non déclarée (M4.9)
+Un serveur MCP qui contacte une destination non prévue peut exfiltrer des
+données (T1041, mais ici sans canal C2 avéré : **Faible**) ou relayer vers un
+service non autorisé via un protocole applicatif (T1071 : **Moyen**). C'est la
+catégorie « connectivité Internet non régulée » du guide NSA (page 14).
+Limite : derrière un NAT ou un proxy, l'attribution du flux au serveur est
+perdue.
 
 ### `mcp-sentinel.mcp006` à `mcp008`, Gouvernance (policy/mcp_autorises.yml)
 Ces alertes signalent un écart entre le trafic et la politique de

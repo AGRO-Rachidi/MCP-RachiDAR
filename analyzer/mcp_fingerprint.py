@@ -42,6 +42,7 @@ from mcp_common import (
     resultat_reponse, severite_selon_resultat, resultat_serveur,
     evenement_serveur_observe, reassembler_flux, decouper_messages_http,
     alertes_frequence, FREQUENCE_FENETRE_DEFAUT, FREQUENCE_SEUIL_DEFAUT,
+    alertes_connectivite_sortante,
 )
 from politique import (
     Politique, alertes_politique_requete, alertes_serveurs_non_declares,
@@ -55,7 +56,7 @@ DELAI_INACTIVITE_S = 120
 VERIFIER_INACTIVITE_TOUS_LES = 5000   # paquets
 
 
-def messages_http_en_flux(chemin_fichier, statistiques=None):
+def messages_http_en_flux(chemin_fichier, statistiques=None, flux_tcp=None):
     """Lit un PCAP EN FLUX et produit les messages HTTP complets.
 
     Pourquoi (M4.3) : rdpcap chargeait tout le fichier en mémoire, puis on
@@ -64,6 +65,10 @@ def messages_http_en_flux(chemin_fichier, statistiques=None):
     Ici, chaque connexion TCP est réassemblée, analysée et LIBÉRÉE dès qu'elle
     se ferme (RST, ou FIN dans les deux sens) ou devient inactive. La mémoire
     dépend du nombre de connexions ouvertes en même temps.
+
+    flux_tcp : dict optionnel rempli {(ip_init, ip_dst, port_dst): nb_connexions}.
+    L'initiateur est le côté qui envoie le SYN initial (SYN sans ACK). Sert à
+    repérer les connexions SORTANTES d'un serveur MCP (M4.9).
 
     Produit des tuples (ts, ip_src, port_src, ip_dst, port_dst, message),
     dans l'ordre chronologique À L'INTÉRIEUR d'une connexion ; d'une
@@ -110,6 +115,10 @@ def messages_http_en_flux(chemin_fichier, statistiques=None):
             if charge:
                 c["sens"][(ip_s, tcp.sport, ip_d, tcp.dport)].append((tcp.seq, ts, charge))
             drapeaux = int(tcp.flags)
+            if flux_tcp is not None and (drapeaux & 0x02) and not (drapeaux & 0x10):
+                # SYN sans ACK : ce paquet ouvre la connexion, src = initiateur.
+                k = (ip_s, ip_d, tcp.dport)
+                flux_tcp[k] = flux_tcp.get(k, 0) + 1
             if drapeaux & 0x01:                      # FIN
                 c["fin"].add((ip_s, tcp.sport))
             if drapeaux & 0x04 or len(c["fin"]) >= 2:  # RST, ou FIN des deux côtés
@@ -156,6 +165,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
         sys.exit(1)
     print(f"[MCP-SENTINEL] Lecture en flux : {chemin_fichier}", file=sys.stderr)
     statistiques = {}
+    flux_tcp = {}
 
     serveurs_mcp = {}
     horodatages_appels = defaultdict(list)
@@ -188,7 +198,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
     hosts_par_serveur = defaultdict(set)
 
     for ts, ip_src, port_src, ip_dst, port_dst, msg in messages_http_en_flux(
-            chemin_fichier, statistiques):
+            chemin_fichier, statistiques, flux_tcp):
         # Le couple (ip_src, port_src) identifie le flux TCP du client : il
         # répond à la question de l'analyste "qui a envoyé cette requête ?"
         # et permet de relier chaque alerte à la vérité terrain d'un jeu de
@@ -412,7 +422,21 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
 
     alertes.extend(alertes_serveurs_non_declares(
         politique, hosts_par_serveur, datetime.now(timezone.utc).isoformat()))
+    # Connectivité sortante (M4.9) : une IP de serveur MCP (détectée ou
+    # déclarée) qui initie une connexion vers une destination non déclarée.
+    ip_serveurs = {ip for ip, _port in serveurs_mcp}
+    if politique:
+        ip_serveurs |= {s["ip"] for s in politique.serveurs if s["ip"]}
+    alertes.extend(alertes_connectivite_sortante(
+        ((ini, dst, port) for (ini, dst, port) in flux_tcp),
+        ip_serveurs, politique, datetime.now(timezone.utc).isoformat()))
     for a in alertes[debut_niveau_serveur:]:
+        # CONNECTIVITE_SORTANTE_NON_DECLAREE n'a pas de port serveur côté MCP
+        # (c'est un flux sortant) : son résultat reste INCONNU, sa sévérité
+        # fixée à l'émission.
+        if "serveur_port" not in a:
+            a.setdefault("resultat", "INCONNU")
+            continue
         a["resultat"] = resultat_serveur(
             resultats_serveur.get((a["serveur_ip"], a["serveur_port"]), []))
         a["severite"] = severite_selon_resultat(a["type"], a["resultat"], a["severite"])

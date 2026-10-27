@@ -408,3 +408,12 @@ présentés comme tels dans l'article.
   l'article non faite (avec AGRO).
 - Note : la validation fonctionnelle et l'évaluation sont séparées dans le
   plan, conformément à la consigne d'honnêteté.
+
+### M4.9, Connectivité sortante des serveurs MCP (2026-10-27)
+- Réalisation : alerte CONNECTIVITE_SORTANTE_NON_DECLAREE ; champ
+  sorties_autorisees dans la politique ; initiateur par SYN (PCAP) et
+  id.orig_h (conn.log Zeek) ; règle Sigma, Lucene, relation Neo4j CONTACTE,
+  entrée MITRE (mcp009), docs/CONNECTIVITE_SORTANTE.md.
+- Preuve : cas réel du corpus (mcp-pinot -> fake-pinot) ; déclaré 0 alerte,
+  non déclaré 1 alerte, identique pour les deux sondes.
+- Limite : attribution perdue derrière un NAT ou un proxy.

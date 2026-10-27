@@ -648,3 +648,49 @@ def alertes_frequence(horodatages, fenetre=FREQUENCE_FENETRE_DEFAUT,
                            f"(seuil {seuil}, calibration de laboratoire)"),
             })
     return alertes
+
+
+# ---------------------------------------------------------------------------
+# Connectivité sortante des serveurs MCP (M4.9)
+# ---------------------------------------------------------------------------
+#
+# Pourquoi : un serveur MCP agit souvent comme "deputy" (il relaie vers une
+# base, une API). La NSA (page 14) range la "connectivité Internet non
+# régulée" parmi les catégories à rechercher. Si un serveur MCP contacte une
+# destination non prévue, c'est soit une exfiltration, soit un confused deputy
+# détourné (cas réel du labo : mcp-pinot relaie vers fake-pinot). On corrèle
+# donc les connexions SORTANTES initiées par l'IP d'un serveur MCP connu.
+#
+# Limite importante : derrière un NAT ou un proxy, l'IP source du flux sortant
+# n'est plus celle du serveur, et l'attribution est perdue (docs à l'appui).
+
+def alertes_connectivite_sortante(flux_sortants, ip_serveurs_mcp, politique,
+                                  ts_iso=""):
+    """CONNECTIVITE_SORTANTE_NON_DECLAREE.
+
+    flux_sortants : itérable de (ip_init, ip_dest, port_dest).
+    ip_serveurs_mcp : ensemble des IP identifiées comme serveurs MCP.
+    politique : fournit sorties_autorisees(ip_serveur) -> ensemble de
+                (hote_ou_ip, port) ; sans politique, aucune alerte.
+    """
+    if politique is None:
+        return []
+    alertes, vus = [], set()
+    for ip_init, ip_dest, port_dest in flux_sortants:
+        if ip_init not in ip_serveurs_mcp:
+            continue
+        cle = (ip_init, ip_dest, str(port_dest))
+        if cle in vus:
+            continue
+        vus.add(cle)
+        if politique.sortie_autorisee(ip_init, ip_dest, port_dest):
+            continue
+        alertes.append({
+            "timestamp": ts_iso, "source": "mcp-sentinel",
+            "type": "CONNECTIVITE_SORTANTE_NON_DECLAREE", "cve": None,
+            "severite": "HAUTE", "serveur_ip": ip_init,
+            "destination_ip": ip_dest, "destination_port": port_dest,
+            "detail": (f"Le serveur MCP {ip_init} contacte {ip_dest}:{port_dest}, "
+                       "destination non déclarée dans la politique"),
+        })
+    return alertes

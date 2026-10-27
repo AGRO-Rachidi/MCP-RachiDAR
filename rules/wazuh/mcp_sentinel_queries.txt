@@ -13,3 +13,6 @@
 
 # mcp_desync_en_tete_corps.yml
 (source:mcp\-sentinel AND type:DESYNC_EN_TETE_CORPS) AND (resultat:(ACCEPTE OR INCONNU))
+
+# mcp_connectivite_sortante.yml
+source:mcp\-sentinel AND type:CONNECTIVITE_SORTANTE_NON_DECLAREE

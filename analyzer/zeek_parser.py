@@ -51,7 +51,7 @@ from mcp_common import (                      # noqa: E402
     detecter_version_protocole, verifier_desync,
     resultat_reponse, severite_selon_resultat, resultat_serveur,
     motif_rebinding, alertes_frequence, FREQUENCE_FENETRE_DEFAUT,
-    FREQUENCE_SEUIL_DEFAUT,
+    FREQUENCE_SEUIL_DEFAUT, alertes_connectivite_sortante,
     evenement_serveur_observe,
 )
 from politique import (                       # noqa: E402
@@ -370,6 +370,25 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
     return alertes, set(hosts_par_serveur)
 
 
+def flux_sortants_conn(chemin_http):
+    """Flux (orig_h, resp_h, resp_p) depuis le conn.log voisin du http.log.
+
+    conn.log donne l'initiateur (id.orig_h) de chaque connexion TCP : c'est ce
+    qu'il faut pour repérer un serveur MCP qui ouvre une connexion sortante
+    (M4.9). Renvoie [] si aucun conn.log n'est à côté."""
+    conn = os.path.join(os.path.dirname(chemin_http), "conn.log")
+    if not os.path.exists(conn):
+        return []
+    flux = []
+    for e in lire_http_log(conn):   # même lecteur JSON/TSV
+        orig = _val(e, "id.orig_h") or _val(e, "id_orig_h")
+        resp = _val(e, "id.resp_h") or _val(e, "id_resp_h")
+        port = _val(e, "id.resp_p") or _val(e, "id_resp_p")
+        if _val(e, "proto", "tcp") == "tcp" and orig and resp:
+            flux.append((orig, resp, port))
+    return flux
+
+
 def evenements_observation(enregistrements, source, politique=None):
     """SERVEUR_OBSERVE par serveur pour une fenêtre (un fichier de journal)."""
     par_serveur = {}
@@ -400,7 +419,8 @@ def evenements_observation(enregistrements, source, politique=None):
 
 
 def analyser_zeek_http(chemin, chemin_log=None, politique=None,
-                       depuis=None, jusqua=None, chemin_graphlog=None):
+                       depuis=None, jusqua=None, chemin_graphlog=None,
+                       flux_sortants=None):
     """Analyse un http.log, ou tous les http*.log(.gz) d'un dossier.
 
     depuis / jusqua : dates ('AAAA-MM-JJ' ou ISO) bornant la chasse.
@@ -418,6 +438,20 @@ def analyser_zeek_http(chemin, chemin_log=None, politique=None,
     tous.sort(key=lambda e: ts_epoch(e) or 0)
     alertes, serveurs_vus = analyser_enregistrements(
         tous, chemin_log, politique=politique)
+    # Connectivité sortante (M4.9) : via conn.log (un seul fichier) ou la
+    # liste fournie. serveurs_vus est un ensemble de (ip, port).
+    if flux_sortants is None and not os.path.isdir(chemin):
+        flux_sortants = flux_sortants_conn(chemin)
+    if flux_sortants:
+        ip_serveurs = {ip for ip, _p in serveurs_vus}
+        if politique:
+            ip_serveurs |= {s["ip"] for s in politique.serveurs if s["ip"]}
+        sortantes = alertes_connectivite_sortante(
+            flux_sortants, ip_serveurs, politique,
+            datetime.now(timezone.utc).isoformat())
+        for a in sortantes:
+            ecrire_jsonl(a, chemin_log)
+        alertes = alertes + sortantes
     paquet = _paquet_charge(tous)
     return {
         "fichier": chemin,

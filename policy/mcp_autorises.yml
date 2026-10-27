@@ -63,6 +63,22 @@ serveurs:
   # Cible vulnérable de démonstration, déclarée pour l'exemple : déclarer un
   # serveur ne le rend pas sûr, AUTH_ABSENTE et les autres règles restent
   # actives. La politique décide de ce qui est autorisé, pas de ce qui est sain.
+  # Cible mcp-pinot (confused deputy) : elle a le DROIT de contacter son
+  # backend Pinot. Déclarer cette sortie évite un faux positif ; toute AUTRE
+  # destination qu'elle contacterait lèverait CONNECTIVITE_SORTANTE_NON_DECLAREE.
+  - nom: pinot-demonstration
+    noms_dns:
+      - sentinel-target-pinot-vuln
+    ip: 172.20.10.31
+    port: 8080
+    responsable: equipe-donnees@exemple.invalid
+    outils_autorises:
+      - test_connection
+      - list_tables
+      - read_query
+    sorties_autorisees:
+      - { ip: 172.20.10.32, port: 9000 }   # fake-pinot (backend déclaré)
+
   - nom: demo-rebinding
     noms_dns:
       - sentinel-target-dnsrebind-vuln

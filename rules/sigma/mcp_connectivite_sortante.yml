@@ -1,0 +1,35 @@
+title: Connectivité sortante non déclarée d'un serveur MCP
+id: 3930161b-631a-4f2a-9e40-e4811cfe0ee3
+status: experimental
+description: >
+    Détecte un serveur MCP connu qui ouvre une connexion sortante vers une
+    destination absente de la politique (champ sorties_autorisees). Signale
+    une exfiltration possible ou le détournement d'un confused deputy (le
+    serveur relaie vers un service non prévu). Le guide NSA (mai 2026, page 14)
+    range la connectivité non régulée parmi les catégories à rechercher.
+references:
+    - https://www.nsa.gov/Portals/75/documents/Cybersecurity/CSI_MCP_SECURITY.pdf
+author: AGRO-Rachidi (MCP-SENTINEL)
+date: 2026-10-27
+tags:
+    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
+    - attack.exfiltration
+    - attack.t1041
+logsource:
+    product: mcp-sentinel
+    category: mcp-alert
+detection:
+    selection:
+        source: mcp-sentinel
+        type: CONNECTIVITE_SORTANTE_NON_DECLAREE
+    condition: selection
+fields:
+    - timestamp
+    - serveur_ip
+    - destination_ip
+    - destination_port
+    - detail
+falsepositives:
+    - Destination légitime non encore déclarée dans la politique
+    - Serveur MCP derrière un NAT ou un proxy (IP source partagée)
+level: high

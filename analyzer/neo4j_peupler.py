@@ -139,6 +139,8 @@ TRAITEMENTS_ALERTE = {
         MATCH (s:MCPServer {ip: $ip, port: $port}) SET s.declare = false
     """, ip=a["serveur_ip"], port=a["serveur_port"]),
 
+    "CONNECTIVITE_SORTANTE_NON_DECLAREE": traiter_connectivite_sortante,
+
     "OUTIL_NON_AUTORISE": lambda tx, a: tx.run("""
         MATCH (s:MCPServer {ip: $ip, port: $port})
         SET s.declare = true,
@@ -268,6 +270,19 @@ def traiter_serveur_observe(tx, evt):
          debut=evt["premiere_observation"], fin=evt["derniere_observation"],
          nb=evt.get("nb_requetes", 0), fenetre=evt["fenetre"],
          versions=evt.get("versions_protocole", []))
+
+
+def traiter_connectivite_sortante(tx, a):
+    """Relation CONTACTE : le serveur MCP initie vers une destination non
+    déclarée. La destination est un noeud Destination (ip, port)."""
+    tx.run("""
+        MERGE (s:MCPServer {ip: $ip})
+        MERGE (d:Destination {ip: $dip, port: $dport})
+        MERGE (s)-[r:CONTACTE]->(d)
+        ON CREATE SET r.declare = false, r.premiere_vue = $ts
+        SET r.derniere_vue = $ts
+    """, ip=a["serveur_ip"], dip=a["destination_ip"],
+         dport=a.get("destination_port"), ts=a.get("timestamp", ""))
 
 
 TRAITEMENTS_GRAPHE = {

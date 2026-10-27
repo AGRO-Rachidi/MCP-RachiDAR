@@ -44,6 +44,10 @@ class Politique:
         self.frequence_seuil = int(freq.get("seuil_appels", FREQUENCE_SEUIL_DEFAUT))
         self.serveurs = []
         for s in donnees.get("serveurs") or []:
+            sorties = []
+            for d in s.get("sorties_autorisees") or []:
+                sorties.append((str(d.get("hote") or d.get("ip") or "").lower(),
+                                str(d.get("port", "")) if d.get("port") is not None else None))
             self.serveurs.append({
                 "nom": s.get("nom", "sans-nom"),
                 "ip": s.get("ip"),
@@ -51,6 +55,7 @@ class Politique:
                 "noms_dns": [str(n).lower() for n in s.get("noms_dns") or []],
                 "responsable": s.get("responsable", ""),
                 "outils_autorises": set(s.get("outils_autorises") or []),
+                "sorties_autorisees": sorties,
             })
 
     @classmethod
@@ -94,6 +99,21 @@ class Politique:
 
     def outil_autorise(self, entree, outil):
         return entree is None or outil in entree["outils_autorises"]
+
+    def sortie_autorisee(self, ip_serveur, ip_dest, port_dest):
+        """Vrai si le serveur (identifié par IP) a le droit de contacter
+        (ip_dest, port_dest). Un serveur non déclaré n'a aucune sortie
+        autorisée : toute sortie observée est alors signalée."""
+        for s in self.serveurs:
+            if s["ip"] and s["ip"] == ip_serveur:
+                for hote, port in s["sorties_autorisees"]:
+                    if port not in (None, "", str(port_dest)):
+                        continue
+                    if hote in ("", ip_dest.lower(),
+                                self._nom_host(ip_dest).lower() if ip_dest else ""):
+                        return True
+                return False
+        return False
 
     def version_autorisee(self, version):
         """Vrai si autorisée, ou si on ne peut pas conclure (version inconnue,
