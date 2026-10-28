@@ -462,3 +462,20 @@ présentés comme tels dans l'article.
   quand la construction sera possible sans saturer la machine.
 - Note d'ordre : committé avant M4.4 (bloqué par un téléchargement externe),
   pour ne rien perdre en cas de coupure ; M4.4 suit.
+
+### M4.4, Évaluation sur trafic négatif tiers (2026-10-28)
+- Réalisation : analyse d'une capture tierce bénigne (CTU-Normal-32,
+  Stratosphere Lab), antérieure à MCP ; script evaluer_trafic_negatif.py
+  (faux positifs bruts + expérience de bruit) ; docs/EVALUATION.md ;
+  garde-fou unitaire « zéro faux positif » sur trafic non-MCP forgé.
+- Preuves (échantillon de 133 Mo, 276 420 paquets, faute du jeu complet sur
+  réseau lent) : expérience 1, 0 serveur MCP et 0 faux positif ; expérience 2,
+  flux MCP du corpus noyés dans le fond -> exactement les alertes du corpus
+  (AUTH_ABSENTE 23, INVENTAIRE 7, REBINDING 6, DESYNC 4, HOTES_MULTIPLES 4),
+  sans classe parasite ni classe manquante.
+- Défaut corrigé : la fixture non-MCP était en IP brut (incompatible Ethernet),
+  faussant la concaténation ; régénérée en Ethernet, et concatener_en_flux
+  refuse désormais des types de lien incompatibles.
+- Limite : mesure INDICATIVE sur échantillon ; mesure de référence sur les
+  862 Mo à finaliser (téléchargement interrompu par un plantage machine).
+  Capture tierce non versionnée (donnees_tierces/, licence Stratosphere).
