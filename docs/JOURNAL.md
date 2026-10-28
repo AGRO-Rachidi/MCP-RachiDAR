@@ -479,3 +479,16 @@ présentés comme tels dans l'article.
 - Limite : mesure INDICATIVE sur échantillon ; mesure de référence sur les
   862 Mo à finaliser (téléchargement interrompu par un plantage machine).
   Capture tierce non versionnée (donnees_tierces/, licence Stratosphere).
+
+## Mission 5 (branche mission-5, depuis main 7a5ce16)
+
+### M5.4, Résultat fin (2026-10-28)
+- Réalisation : resultat scindé en ACCEPTE / REFUS_AUTH (401,403) / ERREUR
+  (autres 4xx,5xx, erreur JSON-RPC) / INCONNU. Table de sévérité à 4 colonnes
+  (docs/SEVERITE.md) ; règles Sigma (auth/inventaire remontent ERREUR, pas
+  REFUS_AUTH ; attaques remontent ACCEPTE/INCONNU) ; Lucene ; Neo4j (ne marque
+  pas vulnérable si REFUS_AUTH, ni attaque bloquée par ERREUR) ; dashboard
+  (badge 4 valeurs) ; tests.
+- Preuve : Inspector vuln (404) -> ERREUR -> HAUTE ; patched (401) ->
+  REFUS_AUTH -> BASSE, désormais distincts. pytest 119, sigma 0 issue.
+- Fait AVANT le gel M5.1 (interdit de modifier les règles après le gel).

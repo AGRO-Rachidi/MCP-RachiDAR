@@ -372,15 +372,21 @@ def main():
             for alerte in alertes:
                 session.execute_write(peupler_depuis_alerte, alerte)
                 traitement = TRAITEMENTS_ALERTE.get(alerte["type"])
-                # M4.1 : une requête REJETÉE par le serveur reste tracée (nœud
-                # Alerte ci-dessus) mais ne marque PAS le serveur comme
-                # vulnérable. Exemple réel : le témoin corrigé du rebinding
-                # répond 403 à un Host usurpé ; le marquer
-                # "vulnerable_dns_rebinding" serait faux.
-                # SERVEUR_NON_DECLARE est un fait de gouvernance, pas un
-                # résultat de requête : toujours appliqué.
-                rejetee = alerte.get("resultat") == "REJETE"
-                if traitement and (not rejetee or alerte["type"] == "SERVEUR_NON_DECLARE"):
+                # M5.4 : une requête refusée par le serveur reste tracée (nœud
+                # Alerte ci-dessus) mais ne marque pas forcément le serveur
+                # comme vulnérable :
+                # - REFUS_AUTH (401/403) prouve une protection -> ne jamais
+                #   marquer (ni auth, ni rebinding/desync) ;
+                # - ERREUR protège seulement contre une ATTAQUE (rebinding,
+                #   desync bloqués par 400/4xx) ; pour AUTH/INVENTAIRE, une
+                #   ERREUR (ex. 404 session) signifie « traité sans auth » et
+                #   marque donc bien la vulnérabilité.
+                # SERVEUR_NON_DECLARE est un fait de gouvernance : toujours.
+                res = alerte.get("resultat")
+                protege = res == "REFUS_AUTH" or (
+                    res == "ERREUR" and alerte["type"] in
+                    ("REBINDING_DNS", "DESYNC_EN_TETE_CORPS"))
+                if traitement and (not protege or alerte["type"] == "SERVEUR_NON_DECLARE"):
                     session.execute_write(traitement, alerte)
 
             for evt in evenements:

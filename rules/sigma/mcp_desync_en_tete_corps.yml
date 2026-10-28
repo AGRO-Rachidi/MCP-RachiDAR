@@ -25,11 +25,14 @@ detection:
         type: DESYNC_EN_TETE_CORPS
     # Depuis M4.1 : ACCEPTE (le serveur a exécuté une requête qu'il devait
     # rejeter) ou INCONNU (réponse non observée, prudence).
-    pas_rejetee:
+    # M5.4 : seule une tentative ACCEPTÉE (ou sans réponse observée) est de
+    # haut niveau ; une tentative bloquée (REFUS_AUTH ou ERREUR) reste tracée
+    # en sévérité abaissée (docs/SEVERITE.md) sans déclencher cette règle.
+    acceptee_ou_inconnue:
         resultat:
             - ACCEPTE
             - INCONNU
-    condition: selection and pas_rejetee
+    condition: selection and acceptee_ou_inconnue
 fields:
     - timestamp
     - resultat

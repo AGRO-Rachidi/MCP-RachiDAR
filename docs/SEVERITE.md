@@ -1,4 +1,4 @@
-# Sévérité selon le résultat de la requête (M4.1)
+# Sévérité selon le résultat de la requête (M4.1, affiné en M5.4)
 
 ## Pourquoi
 
@@ -14,55 +14,67 @@ MÊME flux TCP :
 | Résultat | Condition |
 |----------|-----------|
 | `ACCEPTE` | réponse 2xx sans erreur JSON-RPC |
-| `REJETE` | réponse non 2xx, ou réponse 2xx portant une erreur JSON-RPC (`"error"`) |
+| `REFUS_AUTH` | réponse 401 ou 403 (le serveur exige une authentification ou une origine valide) |
+| `ERREUR` | autre 4xx/5xx, ou réponse 2xx portant une erreur JSON-RPC (`"error"`) : le serveur a TRAITÉ la requête mais a échoué, sans la refuser pour authentification |
 | `INCONNU` | aucune réponse observée (capture partielle, réponse perdue) |
 
+M5.4 scinde l'ancien `REJETE` en `REFUS_AUTH` et `ERREUR`. Cela rend lisible
+le cas du proxy MCP Inspector vulnérable (0.13.0) : sans jeton, il répond 404
+« session absente » (il a TRAITÉ la requête sans exiger d'auth) -> `ERREUR` ;
+le proxy corrigé (0.14.1) répond 401 -> `REFUS_AUTH`. La distinction est
+désormais explicite, là où l'ancien `REJETE` les confondait.
+
 Alertes de niveau serveur (`SERVEUR_NON_DECLARE`, `FREQUENCE_ANORMALE`) :
-`ACCEPTE` si au moins une requête vers ce serveur a été acceptée (il sert
-réellement), `REJETE` si toutes ont été rejetées, `INCONNU` sans réponse.
+`ACCEPTE` si au moins une requête a été acceptée (le serveur sert réellement),
+sinon le « moins bon » résultat observé (`ERREUR` avant `REFUS_AUTH`),
+`INCONNU` sans réponse.
 
 ## Table de sévérité
 
-| Type | ACCEPTE | REJETE | INCONNU | Ce que prouve un rejet |
-|------|---------|--------|---------|------------------------|
-| AUTH_ABSENTE | CRITIQUE | BASSE | HAUTE | le serveur EXIGE l'authentification : comportement sain, trace gardée |
-| INVENTAIRE_OUTILS_EXPOSE | CRITIQUE | BASSE | HAUTE | l'inventaire n'est PAS exposé |
-| REBINDING_DNS | HAUTE | MOYENNE | HAUTE | une tentative réelle a eu lieu, bloquée : à investiguer |
-| DESYNC_EN_TETE_CORPS | HAUTE | MOYENNE | HAUTE | idem ; le serveur est conforme |
-| OUTIL_NON_AUTORISE | HAUTE | MOYENNE | HAUTE | appel hors politique tenté, refusé |
-| VERSION_PROTOCOLE_OBSOLETE | MOYENNE | BASSE | MOYENNE | requête d'une version obsolète refusée |
-| SERVEUR_NON_DECLARE | HAUTE | MOYENNE | HAUTE | serveur présent mais qui n'a rien servi |
-| FREQUENCE_ANORMALE | MOYENNE | BASSE | MOYENNE | rafale de requêtes toutes refusées |
+| Type | ACCEPTE | REFUS_AUTH | ERREUR | INCONNU |
+|------|---------|-----------|--------|---------|
+| AUTH_ABSENTE | CRITIQUE | BASSE | HAUTE | HAUTE |
+| INVENTAIRE_OUTILS_EXPOSE | CRITIQUE | BASSE | HAUTE | HAUTE |
+| REBINDING_DNS | HAUTE | MOYENNE | MOYENNE | HAUTE |
+| DESYNC_EN_TETE_CORPS | HAUTE | MOYENNE | MOYENNE | HAUTE |
+| OUTIL_NON_AUTORISE | HAUTE | MOYENNE | MOYENNE | HAUTE |
+| VERSION_PROTOCOLE_OBSOLETE | MOYENNE | BASSE | BASSE | MOYENNE |
+| SERVEUR_NON_DECLARE | HAUTE | MOYENNE | MOYENNE | HAUTE |
+| FREQUENCE_ANORMALE | MOYENNE | BASSE | BASSE | MOYENNE |
 
 Choix délibérés, à discuter :
 
 - **INCONNU vaut la gravité pleine** (sauf pour les deux règles
   d'authentification, un cran en dessous) : une réponse absente de la
   capture ne doit pas faire baisser la garde.
-- **Le rejet ne vaut pas la même chose selon la règle.** Pour
-  l'authentification, un rejet est la preuve d'un comportement sain. Pour
-  une attaque (rebinding, désynchronisation), il prouve qu'une attaque a
-  été tentée : on garde une sévérité moyenne.
+- **`REFUS_AUTH` et `ERREUR` ne disent pas la même chose.** Pour
+  l'authentification, `REFUS_AUTH` (401/403) prouve que le serveur exige
+  l'auth (sain, BASSE), tandis qu'`ERREUR` (ex. 404 session) montre qu'il a
+  traité SANS exiger d'auth (préoccupant, HAUTE). Pour une attaque (rebinding,
+  désynchronisation), les deux signifient « tentative bloquée » (MOYENNE).
 - **`isError` n'est pas un rejet.** Une réponse 2xx dont le résultat porte
   `"isError": true` (erreur au niveau de l'OUTIL, par exemple
   « Unknown tool » du SDK officiel) reste `ACCEPTE`, avec le champ
   informatif `erreur_outil`. Raison : un outil peut échouer après avoir déjà
   agi ; considérer l'échec comme un rejet minimiserait à tort.
 
-Règles Sigma : elles se déclenchent sur `resultat` `ACCEPTE` ou `INCONNU`.
-Une requête rejetée reste dans le journal (sévérité abaissée) sans lever
-d'alerte de niveau élevé dans Wazuh.
+Règles Sigma (M5.4) : AUTH_ABSENTE et INVENTAIRE se déclenchent sur `ACCEPTE`,
+`ERREUR` ou `INCONNU` (tout sauf `REFUS_AUTH`, qui prouve la protection) ;
+REBINDING_DNS et DESYNC_EN_TETE_CORPS sur `ACCEPTE` ou `INCONNU` seulement
+(une tentative bloquée reste tracée, en sévérité abaissée).
 
-Neo4j : une alerte rejetée crée bien un nœud `Alerte` (avec `resultat` et
-`code_http`), mais NE marque PAS le serveur comme vulnérable. Sinon, le
-témoin corrigé serait étiqueté « vulnérable au rebinding ».
+Neo4j (M5.4) : une alerte refusée crée toujours un nœud `Alerte` (avec
+`resultat` et `code_http`). Le marquage « vulnérable » n'est PAS posé si la
+requête a été refusée pour auth (`REFUS_AUTH`), ni si une ATTAQUE a été
+bloquée par une `ERREUR` (400/4xx). En revanche, une `ERREUR` sur AUTH_ABSENTE
+(serveur qui traite sans exiger d'auth) marque bien la vulnérabilité.
 
 ## Différence entre sondes
 
 La sonde PCAP lit le corps des réponses : elle voit une erreur JSON-RPC
 renvoyée avec un code 200. Zeek, même avec le paquet, ne lit pas le corps
 des réponses : il classe une telle réponse `ACCEPTE`. Aucun cas de ce type
-dans le corpus v1 (les erreurs observées viennent avec 400, 403, 404 ou
+dans le corpus (les erreurs observées viennent avec 400, 401, 403, 404 ou
 421), mais l'écart est possible en production.
 
 ## Réévaluation du corpus v1 (avant / après M4.1)

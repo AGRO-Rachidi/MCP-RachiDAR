@@ -30,11 +30,14 @@ detection:
     # (pas de réponse observée, prudence). Une requête REJETÉE par le serveur
     # garde une trace dans le journal (sévérité abaissée, docs/SEVERITE.md)
     # mais ne déclenche pas cette règle de niveau élevé.
-    pas_rejetee:
+    # M5.4 : seule une tentative ACCEPTÉE (ou sans réponse observée) est de
+    # haut niveau ; une tentative bloquée (REFUS_AUTH ou ERREUR) reste tracée
+    # en sévérité abaissée (docs/SEVERITE.md) sans déclencher cette règle.
+    acceptee_ou_inconnue:
         resultat:
             - ACCEPTE
             - INCONNU
-    condition: selection and pas_rejetee
+    condition: selection and acceptee_ou_inconnue
 fields:
     - timestamp
     - resultat

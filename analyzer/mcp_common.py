@@ -362,38 +362,51 @@ def verifier_desync(en_tetes, rpc):
 # cible vulnérable et 403 du témoin, avec la même alerte. Chaque alerte porte
 # désormais le résultat observé dans la réponse du MÊME flux TCP.
 
-ACCEPTE, REJETE, INCONNU = "ACCEPTE", "REJETE", "INCONNU"
+# M5.4 : quatre résultats au lieu de deux. REJETE est scindé en REFUS_AUTH
+# (401/403 : le serveur exige une authentification ou une origine valide) et
+# ERREUR (autres 4xx/5xx, ou erreur JSON-RPC dans une réponse 2xx : le serveur
+# a TRAITÉ la requête mais a échoué, sans la refuser pour authentification).
+# Cela rend lisible le 404 « session absente » de l'Inspector vulnérable (il a
+# traité sans exiger d'auth : ERREUR, pas REFUS_AUTH).
+ACCEPTE, REFUS_AUTH, ERREUR, INCONNU = "ACCEPTE", "REFUS_AUTH", "ERREUR", "INCONNU"
+RESULTATS = (ACCEPTE, REFUS_AUTH, ERREUR, INCONNU)
 
-# Sévérité par type d'alerte et par résultat. Choix argumentés dans
-# docs/SEVERITE.md. Principe : ACCEPTE = la gravité pleine ; INCONNU = un cran
-# sous ACCEPTE seulement si l'absence de réponse ne suffit pas à conclure
-# (sinon gravité pleine, par prudence) ; REJETE = selon ce que le rejet
-# PROUVE : pour l'authentification, un rejet montre que le serveur l'exige
-# (comportement sain, trace gardée en BASSE) ; pour une attaque (rebinding,
-# désynchronisation), le rejet montre une tentative réelle bloquée (MOYENNE).
+# Sévérité par type d'alerte et par résultat (docs/SEVERITE.md). Principe :
+# - ACCEPTE : gravité pleine (l'action dangereuse a abouti).
+# - REFUS_AUTH : pour les règles d'authentification, c'est la preuve d'un
+#   comportement SAIN (le serveur exige l'auth) -> BASSE ; pour une attaque,
+#   une tentative bloquée par l'auth -> MOYENNE.
+# - ERREUR : le serveur a traité sans refuser pour auth. Pour AUTH/INVENTAIRE,
+#   c'est préoccupant (il n'exige pas d'auth) -> HAUTE ; pour une attaque, la
+#   tentative a été rejetée autrement (ex. 400 HeaderMismatch) -> MOYENNE.
+# - INCONNU : pas de réponse vue -> prudence (proche d'ACCEPTE).
 SEVERITES = {
-    #                             ACCEPTE      REJETE     INCONNU
-    "AUTH_ABSENTE":             ("CRITIQUE",  "BASSE",   "HAUTE"),
-    "INVENTAIRE_OUTILS_EXPOSE": ("CRITIQUE",  "BASSE",   "HAUTE"),
-    "REBINDING_DNS":            ("HAUTE",     "MOYENNE", "HAUTE"),
-    "DESYNC_EN_TETE_CORPS":     ("HAUTE",     "MOYENNE", "HAUTE"),
-    "OUTIL_NON_AUTORISE":       ("HAUTE",     "MOYENNE", "HAUTE"),
-    "VERSION_PROTOCOLE_OBSOLETE": ("MOYENNE", "BASSE",   "MOYENNE"),
-    "SERVEUR_NON_DECLARE":      ("HAUTE",     "MOYENNE", "HAUTE"),
-    "FREQUENCE_ANORMALE":       ("MOYENNE",   "BASSE",   "MOYENNE"),
+    #                               ACCEPTE     REFUS_AUTH  ERREUR     INCONNU
+    "AUTH_ABSENTE":             ("CRITIQUE",  "BASSE",   "HAUTE",   "HAUTE"),
+    "INVENTAIRE_OUTILS_EXPOSE": ("CRITIQUE",  "BASSE",   "HAUTE",   "HAUTE"),
+    "REBINDING_DNS":            ("HAUTE",     "MOYENNE", "MOYENNE", "HAUTE"),
+    "DESYNC_EN_TETE_CORPS":     ("HAUTE",     "MOYENNE", "MOYENNE", "HAUTE"),
+    "OUTIL_NON_AUTORISE":       ("HAUTE",     "MOYENNE", "MOYENNE", "HAUTE"),
+    "VERSION_PROTOCOLE_OBSOLETE": ("MOYENNE", "BASSE",   "BASSE",   "MOYENNE"),
+    "SERVEUR_NON_DECLARE":      ("HAUTE",     "MOYENNE", "MOYENNE", "HAUTE"),
+    "FREQUENCE_ANORMALE":       ("MOYENNE",   "BASSE",   "BASSE",   "MOYENNE"),
 }
 
 
 def resultat_reponse(code_http, erreur_json_rpc=False):
-    """ACCEPTE (2xx sans erreur JSON-RPC), REJETE (autre code, ou erreur
-    JSON-RPC dans une réponse 2xx), INCONNU (pas de réponse observée)."""
+    """Classe la réponse (M5.4) :
+    ACCEPTE (2xx sans erreur JSON-RPC), REFUS_AUTH (401 ou 403),
+    ERREUR (autres 4xx/5xx, ou erreur JSON-RPC dans une 2xx), INCONNU (pas de
+    réponse observée)."""
     try:
         code = int(code_http)
     except (TypeError, ValueError):
         return INCONNU
+    if code in (401, 403):
+        return REFUS_AUTH
     if 200 <= code < 300 and not erreur_json_rpc:
         return ACCEPTE
-    return REJETE
+    return ERREUR
 
 
 def severite_selon_resultat(type_alerte, resultat, defaut="MOYENNE"):
@@ -401,18 +414,18 @@ def severite_selon_resultat(type_alerte, resultat, defaut="MOYENNE"):
     ligne = SEVERITES.get(type_alerte)
     if ligne is None:
         return defaut
-    return ligne[(ACCEPTE, REJETE, INCONNU).index(resultat)]
+    return ligne[RESULTATS.index(resultat)]
 
 
 def resultat_serveur(resultats_flux):
     """Résultat agrégé d'un serveur (alertes de niveau serveur) : ACCEPTE si
-    au moins une requête a été acceptée (le serveur sert réellement),
-    REJETE si toutes ont été rejetées, INCONNU sans réponse observée."""
+    au moins une requête a été acceptée (le serveur sert réellement), sinon le
+    « moins bon » résultat observé (ERREUR avant REFUS_AUTH), INCONNU sans
+    réponse."""
     vus = set(resultats_flux)
-    if ACCEPTE in vus:
-        return ACCEPTE
-    if REJETE in vus:
-        return REJETE
+    for r in (ACCEPTE, ERREUR, REFUS_AUTH):
+        if r in vus:
+            return r
     return INCONNU
 
 

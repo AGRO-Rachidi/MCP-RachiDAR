@@ -29,15 +29,16 @@ detection:
     selection:
         source: mcp-sentinel
         type: INVENTAIRE_OUTILS_EXPOSE
-    # Depuis M4.1 : on remonte les requêtes ACCEPTÉES ou au résultat INCONNU
-    # (pas de réponse observée, prudence). Une requête REJETÉE par le serveur
-    # garde une trace dans le journal (sévérité abaissée, docs/SEVERITE.md)
-    # mais ne déclenche pas cette règle de niveau élevé.
-    pas_rejetee:
+    # M5.4 : on remonte ACCEPTE, ERREUR et INCONNU, mais PAS REFUS_AUTH.
+    # Un REFUS_AUTH (401/403) prouve que le serveur exige l'authentification
+    # (comportement sain). Un ERREUR (ex. 404 session absente) signifie que le
+    # serveur a traité la requête SANS exiger d'auth : à remonter.
+    sans_refus_auth:
         resultat:
             - ACCEPTE
+            - ERREUR
             - INCONNU
-    condition: selection and pas_rejetee
+    condition: selection and sans_refus_auth
 fields:
     - timestamp
     - resultat
