@@ -1,4 +1,4 @@
-# MCP-SENTINEL — Dépendances Python
+# MCP-SENTINEL : Dépendances Python
 # Installation : pip3 install -r requirements.txt --break-system-packages
 #
 # Versions testées et validées sur Ubuntu 24.04, Python 3.12
@@ -21,4 +21,4 @@ pysigma-backend-opensearch>=2.0.3  # Backend OpenSearch/Wazuh pour sigma-cli
 pytest>=8.0.0                 # Suite de tests automatisés (sans scapy ni Docker)
 PyYAML>=6.0                   # Vérification structurelle des règles Sigma
 # Note : tls_metadata.py et validation_detection.py n'utilisent QUE la
-# bibliothèque standard (struct, hashlib, json) — aucune dépendance externe.
+# bibliothèque standard (struct, hashlib, json), aucune dépendance externe.

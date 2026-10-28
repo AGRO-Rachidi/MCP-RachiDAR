@@ -1,4 +1,4 @@
-// Cible vulnérable — CVE-2025-66414
+// Cible vulnérable, CVE-2025-66414
 // SDK MCP TypeScript < 1.24.0 : StreamableHTTPServerTransport n'active pas
 // enableDnsRebindingProtection par défaut. Aucune vérification de l'en-tête
 // Host n'est donc appliquée sur les requêtes entrantes.

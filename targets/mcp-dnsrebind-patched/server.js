@@ -1,4 +1,4 @@
-// Cible TÉMOIN (patchée) — CVE-2025-66414
+// Cible TÉMOIN (patchée), CVE-2025-66414
 // SDK MCP TypeScript >= 1.24.0 AVEC enableDnsRebindingProtection activé et
 // liste blanche d'hôtes. Groupe de contrôle du labo : sur un test IDENTIQUE
 // à celui de la cible vulnérable (requête avec Host falsifié), ce serveur
