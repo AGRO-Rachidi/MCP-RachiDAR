@@ -446,3 +446,19 @@ présentés comme tels dans l'article.
 - Limite assumée : le champ resultat binaire ne distingue pas le 404
   "session absente" du vuln (traité sans auth) d'un 401 "auth exigée" ; le
   contraste de la CVE est porté par le code HTTP (docs/SEVERITE.md).
+
+### M4.5, Conformité d'implémentations tierces (2026-10-28)
+- Réalisation : banc reproductible scripts/tester_conformite.sh (désync
+  méthode, désync nom, version absente, server/discover) ; docs/CONFORMITE.md.
+- Résultats réels : SDK officiel Python mcp 2.3.0 CONFORME (rejette la
+  désync, 400/-32020) ; cible non conforme (nous) NON CONFORME (exécute une
+  requête dont l'en-tête Mcp-Name contredit le corps). Détection concordante
+  par la sonde (DESYNC_EN_TETE_CORPS sur la capture 2026 du corpus).
+- Époque héritée (mcp-pinot, Inspector) : validation en-tête/corps non
+  applicable, couverte par d'autres règles.
+- Divulgation responsable : aucune implémentation TIERCE n'accepte la
+  désync au 2026-10-28 ; rien à divulguer. Procédure notée si un cas futur.
+- Travail futur : autres SDK officiels (TS, Go, .NET) via le même banc,
+  quand la construction sera possible sans saturer la machine.
+- Note d'ordre : committé avant M4.4 (bloqué par un téléchargement externe),
+  pour ne rien perdre en cas de coupure ; M4.4 suit.
