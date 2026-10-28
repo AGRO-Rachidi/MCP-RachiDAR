@@ -24,9 +24,9 @@ Le système est organisé en cinq couches qui s'enchaînent :
 
 **Couche 2 : Empreinte protocolaire**, le trafic MCP a une signature reconnaissable : des messages JSON-RPC 2.0 avec des méthodes spécifiques (`initialize`, `tools/list`, `tools/call`...) et, depuis la révision 2026-07-28, des en-têtes `Mcp-Method`, `Mcp-Name` et `MCP-Protocol-Version`. Deux sondes passives reconnaissent les deux époques du protocole : un analyseur de captures (PCAP, avec réassemblage TCP) et un paquet Zeek.
 
-**Couche 3 : Détection**, des règles au format Sigma décrivent les patterns dangereux (absence d'en-tête Authorization, incohérence de l'en-tête Host, exposition non authentifiée de la liste d'outils, désynchronisation entre en-têtes et corps). Ces règles sont converties en requêtes Lucene pour Wazuh.
+**Couche 3 : Détection**, des règles au format Sigma décrivent les patterns dangereux (absence d'en-tête Authorization, incohérence de l'en-tête Host, exposition non authentifiée de la liste d'outils, désynchronisation entre en-têtes et corps, connectivité sortante non déclarée, usurpation d'identité d'hôte). Chaque alerte porte un résultat (requête acceptée, rejetée ou sans réponse observée) qui module sa sévérité. Ces règles sont converties en requêtes Lucene pour Wazuh.
 
-**Couche 4 : Inventaire**, les serveurs MCP détectés et leurs relations (quel agent parle à quel serveur, quels outils sont exposés) sont stockés dans un graphe Neo4j. Cela répond aux questions de gouvernance : où sont mes serveurs MCP, qui les expose, quels outils sont accessibles, depuis quand ? Une politique déclarative (`policy/mcp_autorises.yml`) signale les serveurs non déclarés, les outils non autorisés et les versions obsolètes du protocole.
+**Couche 4 : Inventaire**, les serveurs MCP détectés et leurs relations (quel agent parle à quel serveur, quels outils sont exposés) sont stockés dans un graphe Neo4j. Cela répond aux questions de gouvernance : où sont mes serveurs MCP, qui les expose, quels outils sont accessibles, depuis quand et pour combien de temps (durée de vie) ? Une politique déclarative (`policy/mcp_autorises.yml`) signale les serveurs non déclarés, les outils non autorisés, les versions obsolètes du protocole et les connexions sortantes vers des destinations non prévues.
 
 **Couche 5 : Restitution**, un tableau de bord web affiche l'inventaire, les alertes Wazuh et les métriques de fiabilité de la détection.
 
@@ -178,13 +178,14 @@ règles**, pas une mesure de performance sur trafic d'entreprise.
 
 | Sonde | Sans politique | Avec politique |
 |-------|----------------|----------------|
-| Analyseur PCAP | 40/40 flux | 40/40 flux |
-| Zeek + paquet zeek-mcp-sentinel | 38/40 | 33/40 |
+| Analyseur PCAP | 48/48 flux | 48/48 flux |
+| Zeek + paquet zeek-mcp-sentinel | 48/48 | 48/48 |
 | Zeek standard (sans paquet), capture de démonstration | 8/16 | n/a |
 
-Écarts expliqués dans `docs/ZEEK.md` : Zeek ne lit pas le nom d'outil ni la
-version portés par le seul corps. Contraste vulnérable / témoin observé sur
-le fil :
+Corpus v1.1 (4 captures, 48 flux, deux époques du protocole). Depuis que le
+paquet Zeek lit le nom d'outil et la version du corps, les deux sondes
+atteignent la même conformité (`docs/ZEEK.md`). Contraste vulnérable / témoin
+observé sur le fil :
 
 | Scénario | Cible vulnérable | Cible témoin |
 |----------|------------------|--------------|
@@ -196,21 +197,28 @@ le fil :
 Détails : `tests/fixtures/README.md`, `docs/DESYNC.md`,
 `datasets/mcp-sentinel-corpus-v1/DATASHEET.md`.
 
+Sur du **trafic tiers réel** antérieur à MCP (échantillon de CTU-Normal-32,
+276 420 paquets), la sonde ne lève **aucun faux positif** ; noyés dans ce
+fond, les flux MCP du corpus restent détectés à l'identique
+(`docs/EVALUATION.md`).
+
 ---
 
 ## Validation fonctionnelle de la détection
 
 Deux niveaux, tous deux de la validation fonctionnelle (pas de la performance) :
 
-- **Corpus réel de laboratoire** (`datasets/mcp-sentinel-corpus-v1`, 40 flux
-  MCP étiquetés, trois captures, deux époques du protocole) : voir le tableau
-  ci-dessus, recalculable par `python3 scripts/evaluer_corpus.py`.
+- **Corpus réel de laboratoire** (`datasets/mcp-sentinel-corpus-v1`, v1.1,
+  48 flux MCP étiquetés, quatre captures dont le rejeu réel de CVE-2025-49596,
+  deux époques du protocole) : voir le tableau ci-dessus, recalculable par
+  `python3 scripts/evaluer_corpus.py`.
 - **Corpus interne de requêtes fabriquées** (`tests/corpus.py`, 12 requêtes,
   6 malveillantes et 6 bénignes) : exerce `evaluer_requete` sur des cas
   piégeux ; aucun faux positif ni faux négatif sur ce corpus connu.
 
-Une évaluation de performance sur trafic tiers reste à faire ; un protocole
-est proposé dans `docs/PROPOSITION_EVALUATION.md`.
+Une première évaluation sur trafic tiers (faux positifs) est décrite dans
+`docs/EVALUATION.md` ; une évaluation de performance plus large reste à faire,
+selon le protocole de `docs/PROPOSITION_EVALUATION.md`.
 
 ---
 
