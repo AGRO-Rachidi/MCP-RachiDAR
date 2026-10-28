@@ -1,0 +1,9 @@
+scenario,cible,port_serveur,ip_client,port_client,code_http,classe,alertes_attendues,alertes_politique_attendues,description
+I01,sentinel-target-inspector-vuln,6277,172.20.128.0,50000,500,controle_cve_http,aucune,aucune,ouverture du transport SSE sans jeton (contraste CVE 500 vs 401)
+I02,sentinel-target-inspector-vuln,6277,172.20.128.0,50002,404,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,initialize sans jeton sur le proxy
+I03,sentinel-target-inspector-vuln,6277,172.20.128.0,50004,404,exposition_sans_auth,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,tools/list sans jeton sur le proxy
+I04,sentinel-target-inspector-vuln,6277,172.20.128.0,50020,404,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE,tools/call sans jeton sur le proxy
+I01,sentinel-target-inspector-patched,6277,172.20.128.0,33646,401,controle_cve_http,aucune,aucune,ouverture du transport SSE sans jeton (contraste CVE 500 vs 401)
+I02,sentinel-target-inspector-patched,6277,172.20.128.0,33662,401,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,initialize sans jeton sur le proxy
+I03,sentinel-target-inspector-patched,6277,172.20.128.0,37366,401,exposition_sans_auth,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,tools/list sans jeton sur le proxy
+I04,sentinel-target-inspector-patched,6277,172.20.128.0,37372,401,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE,tools/call sans jeton sur le proxy

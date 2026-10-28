@@ -29,6 +29,7 @@ CAPTURES = {
     "heritee-sans-etat": ("demo-mcp", "heritee (2025-06-18, initialize, sans session)"),
     "heritee-session-pinot": ("pinot", "heritee (2025-06-18, initialize, Mcp-Session-Id)"),
     "moderne-2026-07-28": ("mcp-2026", "moderne (2026-07-28, sans état, en-têtes Mcp-*)"),
+    "heritee-inspector-cve-2025-49596": ("inspector", "heritee (proxy MCP Inspector, port 6277, sans session)"),
 }
 
 # Rôle de chaque cible dans le protocole expérimental.
@@ -38,6 +39,8 @@ ROLES = {
     "sentinel-target-pinot-vuln": "vulnerable (mcp-pinot-server 3.0.1)",
     "sentinel-target-mcp-2026": "temoin conforme (SDK Python mcp 2.3.0)",
     "sentinel-target-mcp-2026-nonconforme": "non conforme (cible minimale du labo)",
+    "sentinel-target-inspector-vuln": "vulnerable (MCP Inspector 0.13.0)",
+    "sentinel-target-inspector-patched": "temoin corrige (MCP Inspector 0.14.1)",
 }
 
 

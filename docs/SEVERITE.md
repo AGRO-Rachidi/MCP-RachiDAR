@@ -95,10 +95,14 @@ Lecture :
   ancienne refusées (403, 404, 421).
 - Les 2 DESYNC rejetées par le SDK officiel étaient déjà MOYENNE (règle de
   la mission 3, désormais générale).
-- **Aucune AUTH_ABSENTE n'est rejetée dans le corpus v1** : aucune cible
-  n'exige d'authentification. Le chemin AUTH_ABSENTE + REJETE = BASSE n'est
-  donc éprouvé que par des tests unitaires ; le rejeu réel de
-  CVE-2025-49596 (Inspector corrigé, 401) au lot M4.6 fournira ce cas.
+- **Le chemin AUTH_ABSENTE + REJETE = BASSE est éprouvé sur trafic réel**
+  depuis la v1.1 du corpus (capture Inspector) : MCP Inspector 0.14.1
+  (corrigé) répond 401 à une requête MCP sans jeton, et 0.13.0 (vulnérable)
+  404 faute de session. Les deux donnent REJETE, donc BASSE. LIMITE assumée :
+  le champ `resultat` binaire (2xx contre non-2xx) ne distingue pas un 404
+  « session absente » (le serveur a traité sans exiger d'auth, la CVE réelle)
+  d'un 401 « auth exigée ». Le contraste de CVE-2025-49596 vit donc dans le
+  CODE HTTP, porté par l'alerte (champ `code_http`), pas dans `resultat`.
 
 Détail par capture, après M4.1 :
 

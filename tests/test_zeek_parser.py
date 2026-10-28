@@ -135,10 +135,12 @@ def test_zeek_pinot_outil_lu_epoque_heritee(tmp_path):
                        tmp_path)[:2] == (6, 6)
 
 
-def test_zeek_limite_restante_version_dans_le_corps(tmp_path):
+def test_zeek_version_du_corps_lue(tmp_path):
+    """Depuis M4.6, le paquet lit protocolVersion dans le corps d'un
+    initialize (époque héritée). Zeek détecte donc VERSION_PROTOCOLE_OBSOLETE
+    comme la sonde PCAP : plus d'écart avec politique sur la capture 2026."""
     from politique import Politique
     pol = Politique.charger(os.path.join(os.path.dirname(ICI), "policy", "mcp_autorises.yml"))
     ok, n, rates = _conformite("mcp-2026", os.path.join(ZEEK, "mcp-2026", "http.log"),
                                tmp_path, pol)
-    # Seuls les initialize (version portée par le seul corps) restent invisibles.
-    assert rates == ["M08", "M08"]
+    assert (ok, n) == (18, 18), rates

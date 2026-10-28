@@ -350,6 +350,7 @@ présentés comme tels dans l'article.
 | 5 | Seuil FREQUENCE_ANORMALE trop bas | 8 requêtes ordinaires en 4 s | calibration prévue en M4.2 | idem |
 | 6 | Tentative et succès confondus | Host usurpé : 200 sur la cible vulnérable, 403 sur le témoin, même alerte | champ `resultat` prévu en M4.1 | idem |
 | 7 | Capture incomplète | une capture a démarré trop tard (4 connexions manquées) | attente de « listening on » | `scripts/lib_trafic.sh` |
+| 8 | Mauvaise version testée | les cibles Inspector lançaient `npx @modelcontextprotocol/inspector`, qui retéléchargeait la dernière version (corrigée) au lieu de la 0.13.0 épinglée | CMD en `mcp-inspector` (binaire épinglé), version certifiée avant capture | logs de démarrage + `npm ls -g` |
 
 ### M4.0, Corrections de relecture (2026-10-27)
 - Paquet Zeek : option `MCPSentinel::log_tool_name` (T par défaut), champ
@@ -428,3 +429,20 @@ présentés comme tels dans l'article.
   sur les captures réelles où le Host est usurpé, absent sinon ; 116 tests.
 - Reste de M4.6 (commit suivant) : rejeu réel de CVE-2025-49596 et corpus v1.1
   régénéré avec les IP fixes.
+
+### M4.6 (fin), Rejeu réel de CVE-2025-49596 et corpus v1.1 (2026-10-28)
+- Réalisation : rejeu RÉEL de CVE-2025-49596 (proxy MCP Inspector 0.13.0
+  contre 0.14.1), capturé et ajouté au corpus (heritee-inspector-cve-2025-49596,
+  8 flux). Corpus régénéré en v1.1 avec les IP fixes ; paquet Zeek étendu à
+  mcp_protocol_version_body (version du corps d'un initialize). Toutes les
+  captures régénérées, empreintes et DATASHEET v1.1, CHANGELOG.
+- Preuves : contraste mesuré vuln 500/404 contre patched 401 ; corpus v1.1
+  PCAP 48/48 et Zeek 48/48, avec et sans politique (scripts/evaluer_corpus.py).
+- Défaut découvert et corrigé : les Dockerfiles Inspector lançaient
+  `npx @modelcontextprotocol/inspector`, qui RETÉLÉCHARGEAIT la dernière
+  version (corrigée) au lieu de la 0.13.0 épinglée ; la preuve aurait porté
+  sur le mauvais logiciel. CMD corrigé en `mcp-inspector` (binaire épinglé),
+  version certifiée (0.13.0 / 0.14.1) avant capture.
+- Limite assumée : le champ resultat binaire ne distingue pas le 404
+  "session absente" du vuln (traité sans auth) d'un 401 "auth exigée" ; le
+  contraste de la CVE est porté par le code HTTP (docs/SEVERITE.md).

@@ -38,7 +38,8 @@ def test_captures_identiques_aux_fixtures():
 def test_etiquettes_completes():
     with open(os.path.join(CORPUS, "etiquettes.csv"), encoding="utf-8") as f:
         lignes = list(csv.DictReader(f))
-    assert len(lignes) == 40
+    # 48 flux : 40 (v1) + 8 de la capture Inspector (CVE-2025-49596, v1.1).
+    assert len(lignes) == 48
     assert all(l["cve_ou_scenario"] and l["role_cible"] != "inconnu" for l in lignes)
 
 

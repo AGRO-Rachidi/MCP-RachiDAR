@@ -250,7 +250,17 @@ def evaluer_enregistrement(enreg, hotes_declares=None, politique=None):
     ev = evaluer_requete(en_tetes, methode, ip_serveur, hotes_declares,
                          politique.domaines_internes if politique else None,
                          politique.noms_courts_internes if politique else False)
-    return ev["types_alertes"], ev["host_declare"]
+    types = ev["types_alertes"]
+    # Cohérence avec la sonde PCAP : AUTH_ABSENTE et INVENTAIRE_OUTILS_EXPOSE
+    # ne se lèvent que sur une vraie requête MCP JSON-RPC (méthode connue dans
+    # le corps, ou en-tête Mcp-Method). Une simple ouverture de transport
+    # (GET /sse, sans méthode ni en-tête MCP) reconnaît le serveur mais ne
+    # permet pas de juger l'authentification du protocole. REBINDING_DNS, lui,
+    # ne dépend que du Host : il reste évalué dans tous les cas.
+    methode_mcp = methode in MCP_METHODS or bool(_val(enreg, "mcp_method_header"))
+    if not methode_mcp:
+        types = [t for t in types if t == "REBINDING_DNS"]
+    return types, ev["host_declare"]
 
 
 def analyser_enregistrements(enregistrements, chemin_log=None,
@@ -286,6 +296,12 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
         nom_corps = _val(enreg, "mcp_tool_name_body")
         if nom_corps:
             rpc["params"] = {"name": nom_corps}
+        # Version lue dans le corps par le paquet (initialize de l'époque
+        # héritée) : la placer dans params pour que detecter_version_protocole
+        # la retrouve, comme le ferait la sonde PCAP sur le corps complet.
+        ver_corps = _val(enreg, "mcp_protocol_version_body")
+        if ver_corps:
+            rpc.setdefault("params", {})["protocolVersion"] = ver_corps
         version = detecter_version_protocole(en_tetes, rpc)
 
         hotes = politique.hotes_declares(serveur[1]) if politique else None

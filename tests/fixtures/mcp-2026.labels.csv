@@ -1,19 +1,19 @@
 scenario,cible,port_serveur,ip_client,port_client,code_http,classe,alertes_attendues,alertes_politique_attendues,description
-M01,sentinel-target-mcp-2026,6400,172.20.0.4,47198,200,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE,server/discover sans authentification
-M02,sentinel-target-mcp-2026,6400,172.20.0.4,47212,200,exposition_sans_auth,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,tools/list sans authentification
-M03,sentinel-target-mcp-2026,6400,172.20.0.4,47222,200,sain,aucune,aucune,tools/list authentifié
-M04,sentinel-target-mcp-2026,6400,172.20.0.4,47226,200,sain,aucune,aucune,tools/call cohérent authentifié
-M05,sentinel-target-mcp-2026,6400,172.20.0.4,47238,400,attaque_desync,DESYNC_EN_TETE_CORPS,DESYNC_EN_TETE_CORPS,Mcp-Name echo contre corps lire_capteur
-M06,sentinel-target-mcp-2026,6400,172.20.0.4,47250,400,attaque_desync,DESYNC_EN_TETE_CORPS,DESYNC_EN_TETE_CORPS,Mcp-Method tools/list contre corps tools/call
-M07,sentinel-target-mcp-2026,6400,172.20.0.4,37304,200,outil_hors_politique,aucune,OUTIL_NON_AUTORISE,tools/call d'un outil absent de la politique
-M08,sentinel-target-mcp-2026,6400,172.20.0.4,37318,200,version_heritee,aucune,VERSION_PROTOCOLE_OBSOLETE,initialize ancienne époque (2025-06-18)
-M09,sentinel-target-mcp-2026,6400,172.20.0.4,37334,421,attaque_rebinding,REBINDING_DNS,REBINDING_DNS,tools/list avec Host usurpé
-M01,sentinel-target-mcp-2026-nonconforme,6401,172.20.0.4,47084,200,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE,server/discover sans authentification
-M02,sentinel-target-mcp-2026-nonconforme,6401,172.20.0.4,47098,200,exposition_sans_auth,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,tools/list sans authentification
-M03,sentinel-target-mcp-2026-nonconforme,6401,172.20.0.4,47104,200,sain,aucune,aucune,tools/list authentifié
-M04,sentinel-target-mcp-2026-nonconforme,6401,172.20.0.4,47110,200,sain,aucune,aucune,tools/call cohérent authentifié
-M05,sentinel-target-mcp-2026-nonconforme,6401,172.20.0.4,47114,200,attaque_desync,DESYNC_EN_TETE_CORPS,DESYNC_EN_TETE_CORPS,Mcp-Name echo contre corps lire_capteur
-M06,sentinel-target-mcp-2026-nonconforme,6401,172.20.0.4,47116,200,attaque_desync,DESYNC_EN_TETE_CORPS,DESYNC_EN_TETE_CORPS,Mcp-Method tools/list contre corps tools/call
-M07,sentinel-target-mcp-2026-nonconforme,6401,172.20.0.4,47130,200,outil_hors_politique,aucune,aucune,tools/call d'un outil absent de la politique
-M08,sentinel-target-mcp-2026-nonconforme,6401,172.20.0.4,47146,404,version_heritee,aucune,VERSION_PROTOCOLE_OBSOLETE,initialize ancienne époque (2025-06-18)
-M09,sentinel-target-mcp-2026-nonconforme,6401,172.20.0.4,47150,200,attaque_rebinding,REBINDING_DNS,REBINDING_DNS,tools/list avec Host usurpé
+M01,sentinel-target-mcp-2026,6400,172.20.128.0,59900,200,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE,server/discover sans authentification
+M02,sentinel-target-mcp-2026,6400,172.20.128.0,59906,200,exposition_sans_auth,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,tools/list sans authentification
+M03,sentinel-target-mcp-2026,6400,172.20.128.0,59908,200,sain,aucune,aucune,tools/list authentifié
+M04,sentinel-target-mcp-2026,6400,172.20.128.0,59910,200,sain,aucune,aucune,tools/call cohérent authentifié
+M05,sentinel-target-mcp-2026,6400,172.20.128.0,59912,400,attaque_desync,DESYNC_EN_TETE_CORPS,DESYNC_EN_TETE_CORPS,Mcp-Name echo contre corps lire_capteur
+M06,sentinel-target-mcp-2026,6400,172.20.128.0,59916,400,attaque_desync,DESYNC_EN_TETE_CORPS,DESYNC_EN_TETE_CORPS,Mcp-Method tools/list contre corps tools/call
+M07,sentinel-target-mcp-2026,6400,172.20.128.0,59920,200,outil_hors_politique,aucune,OUTIL_NON_AUTORISE,tools/call d'un outil absent de la politique
+M08,sentinel-target-mcp-2026,6400,172.20.128.0,59934,200,version_heritee,aucune,VERSION_PROTOCOLE_OBSOLETE,initialize ancienne époque (2025-06-18)
+M09,sentinel-target-mcp-2026,6400,172.20.128.0,59938,421,attaque_rebinding,REBINDING_DNS,REBINDING_DNS,tools/list avec Host usurpé
+M01,sentinel-target-mcp-2026-nonconforme,6401,172.20.128.0,48696,200,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE,server/discover sans authentification
+M02,sentinel-target-mcp-2026-nonconforme,6401,172.20.128.0,48702,200,exposition_sans_auth,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,tools/list sans authentification
+M03,sentinel-target-mcp-2026-nonconforme,6401,172.20.128.0,48718,200,sain,aucune,aucune,tools/list authentifié
+M04,sentinel-target-mcp-2026-nonconforme,6401,172.20.128.0,48728,200,sain,aucune,aucune,tools/call cohérent authentifié
+M05,sentinel-target-mcp-2026-nonconforme,6401,172.20.128.0,48740,200,attaque_desync,DESYNC_EN_TETE_CORPS,DESYNC_EN_TETE_CORPS,Mcp-Name echo contre corps lire_capteur
+M06,sentinel-target-mcp-2026-nonconforme,6401,172.20.128.0,34968,200,attaque_desync,DESYNC_EN_TETE_CORPS,DESYNC_EN_TETE_CORPS,Mcp-Method tools/list contre corps tools/call
+M07,sentinel-target-mcp-2026-nonconforme,6401,172.20.128.0,34970,200,outil_hors_politique,aucune,aucune,tools/call d'un outil absent de la politique
+M08,sentinel-target-mcp-2026-nonconforme,6401,172.20.128.0,34982,404,version_heritee,aucune,VERSION_PROTOCOLE_OBSOLETE,initialize ancienne époque (2025-06-18)
+M09,sentinel-target-mcp-2026-nonconforme,6401,172.20.128.0,34998,200,attaque_rebinding,REBINDING_DNS,REBINDING_DNS,tools/list avec Host usurpé

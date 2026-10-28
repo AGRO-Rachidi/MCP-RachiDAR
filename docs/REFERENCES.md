@@ -26,8 +26,13 @@ NON VÉRIFIÉ.
   - https://nvd.nist.gov/vuln/detail/CVE-2025-49596
   - https://github.com/advisories/GHSA-7f8r-222p-6f5g
 - Reproduction labo : `targets/mcp-inspector-vuln` (0.13.0) contre le témoin
-  `targets/mcp-inspector-patched` (0.14.1). Contraste attendu : 200/500 côté
-  vulnérable, 401 côté corrigé.
+  `targets/mcp-inspector-patched` (0.14.1). Contraste MESURÉ sur le proxy
+  (port 6277), requêtes sans jeton : vulnérable 500 (`GET /sse`) et 404
+  (`POST /message`), corrigé 401 dans les deux cas. Capture réelle dans le
+  corpus (`heritee-inspector-cve-2025-49596`), script
+  `scripts/generer_trafic_inspector.sh`. Les Dockerfiles invoquent le binaire
+  épinglé `mcp-inspector` (et non `npx`, qui retéléchargeait la dernière
+  version et faussait la preuve).
 
 ## CVE-2025-66414 : rebinding DNS (SDK MCP TypeScript)
 

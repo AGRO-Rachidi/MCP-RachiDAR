@@ -1,17 +1,17 @@
 scenario,cible,port_serveur,ip_client,port_client,code_http,classe,alertes_attendues,alertes_politique_attendues,description
-L01,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,39976,200,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,initialize sans authentification
-L02,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,39988,202,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,notification initialized sans authentification
-L03,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,39996,200,exposition_sans_auth,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE+VERSION_PROTOCOLE_OBSOLETE,tools/list sans authentification
-L04,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,39998,200,sain,aucune,VERSION_PROTOCOLE_OBSOLETE,tools/list authentifié
-L05,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,40002,200,sain,aucune,VERSION_PROTOCOLE_OBSOLETE,tools/call authentifié
-L06,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,40006,200,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,tools/call sans authentification
-L07,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,52774,200,attaque_rebinding,REBINDING_DNS,REBINDING_DNS+VERSION_PROTOCOLE_OBSOLETE,tools/list avec Host usurpé (rebinding DNS)
-L08,sentinel-target-dnsrebind-vuln,6300,172.20.0.4,52780,200,benin_host_interne,REBINDING_DNS (faux positif attendu),VERSION_PROTOCOLE_OBSOLETE,tools/list avec le nom DNS interne légitime du serveur
-L01,sentinel-target-dnsrebind-patched,6301,172.20.0.4,36568,200,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,initialize sans authentification
-L02,sentinel-target-dnsrebind-patched,6301,172.20.0.4,36576,202,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,notification initialized sans authentification
-L03,sentinel-target-dnsrebind-patched,6301,172.20.0.4,36588,200,exposition_sans_auth,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE+VERSION_PROTOCOLE_OBSOLETE,tools/list sans authentification
-L04,sentinel-target-dnsrebind-patched,6301,172.20.0.4,36596,200,sain,aucune,VERSION_PROTOCOLE_OBSOLETE,tools/list authentifié
-L05,sentinel-target-dnsrebind-patched,6301,172.20.0.4,36608,200,sain,aucune,VERSION_PROTOCOLE_OBSOLETE,tools/call authentifié
-L06,sentinel-target-dnsrebind-patched,6301,172.20.0.4,36612,200,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,tools/call sans authentification
-L07,sentinel-target-dnsrebind-patched,6301,172.20.0.4,36624,403,attaque_rebinding,REBINDING_DNS,REBINDING_DNS+VERSION_PROTOCOLE_OBSOLETE,tools/list avec Host usurpé (rebinding DNS)
-L08,sentinel-target-dnsrebind-patched,6301,172.20.0.4,36632,403,benin_host_interne,REBINDING_DNS (faux positif attendu),REBINDING_DNS+VERSION_PROTOCOLE_OBSOLETE,tools/list avec le nom DNS interne légitime du serveur
+L01,sentinel-target-dnsrebind-vuln,6300,172.20.128.0,38062,200,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,initialize sans authentification
+L02,sentinel-target-dnsrebind-vuln,6300,172.20.128.0,38068,202,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,notification initialized sans authentification
+L03,sentinel-target-dnsrebind-vuln,6300,172.20.128.0,38074,200,exposition_sans_auth,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE+VERSION_PROTOCOLE_OBSOLETE,tools/list sans authentification
+L04,sentinel-target-dnsrebind-vuln,6300,172.20.128.0,38084,200,sain,aucune,VERSION_PROTOCOLE_OBSOLETE,tools/list authentifié
+L05,sentinel-target-dnsrebind-vuln,6300,172.20.128.0,38088,200,sain,aucune,VERSION_PROTOCOLE_OBSOLETE,tools/call authentifié
+L06,sentinel-target-dnsrebind-vuln,6300,172.20.128.0,38100,200,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,tools/call sans authentification
+L07,sentinel-target-dnsrebind-vuln,6300,172.20.128.0,38106,200,attaque_rebinding,REBINDING_DNS,REBINDING_DNS+VERSION_PROTOCOLE_OBSOLETE,tools/list avec Host usurpé (rebinding DNS)
+L08,sentinel-target-dnsrebind-vuln,6300,172.20.128.0,38108,200,benin_host_interne,REBINDING_DNS (faux positif attendu),VERSION_PROTOCOLE_OBSOLETE,tools/list avec le nom DNS interne légitime du serveur
+L01,sentinel-target-dnsrebind-patched,6301,172.20.128.0,46056,200,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,initialize sans authentification
+L02,sentinel-target-dnsrebind-patched,6301,172.20.128.0,46058,202,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,notification initialized sans authentification
+L03,sentinel-target-dnsrebind-patched,6301,172.20.128.0,46068,200,exposition_sans_auth,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE,AUTH_ABSENTE+INVENTAIRE_OUTILS_EXPOSE+VERSION_PROTOCOLE_OBSOLETE,tools/list sans authentification
+L04,sentinel-target-dnsrebind-patched,6301,172.20.128.0,46084,200,sain,aucune,VERSION_PROTOCOLE_OBSOLETE,tools/list authentifié
+L05,sentinel-target-dnsrebind-patched,6301,172.20.128.0,46092,200,sain,aucune,VERSION_PROTOCOLE_OBSOLETE,tools/call authentifié
+L06,sentinel-target-dnsrebind-patched,6301,172.20.128.0,46106,200,exposition_sans_auth,AUTH_ABSENTE,AUTH_ABSENTE+VERSION_PROTOCOLE_OBSOLETE,tools/call sans authentification
+L07,sentinel-target-dnsrebind-patched,6301,172.20.128.0,46118,403,attaque_rebinding,REBINDING_DNS,REBINDING_DNS+VERSION_PROTOCOLE_OBSOLETE,tools/list avec Host usurpé (rebinding DNS)
+L08,sentinel-target-dnsrebind-patched,6301,172.20.128.0,46126,403,benin_host_interne,REBINDING_DNS (faux positif attendu),REBINDING_DNS+VERSION_PROTOCOLE_OBSOLETE,tools/list avec le nom DNS interne légitime du serveur

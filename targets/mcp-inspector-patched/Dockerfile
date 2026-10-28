@@ -15,4 +15,7 @@ EXPOSE 6274 6277
 ENV HOST=0.0.0.0
 ENV MCP_AUTO_OPEN_ENABLED=false
 
-CMD ["npx", "@modelcontextprotocol/inspector"]
+# CORRECTION (M4.6) : invoquer le binaire EXACT installé en global
+# (mcp-inspector), et non "npx @modelcontextprotocol/inspector" qui
+# retéléchargeait la DERNIÈRE version (corrigée) et faussait la preuve.
+CMD ["mcp-inspector"]

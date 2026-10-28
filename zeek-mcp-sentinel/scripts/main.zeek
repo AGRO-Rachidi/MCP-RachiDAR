@@ -62,11 +62,31 @@ redef record HTTP::Info += {
 	## log_tool_name est actif. Comparé à mcp_name_header, il révèle aussi une
 	## désynchronisation portant sur le nom.
 	mcp_tool_name_body: string &log &optional;
+	## Version du protocole lue dans le corps d'un initialize
+	## (params.protocolVersion). À l'époque héritée, la version n'est portée
+	## que par le corps (pas d'en-tête) : sans cela, VERSION_PROTOCOLE_OBSOLETE
+	## serait indécidable côté Zeek. Une date de version n'est pas un secret.
+	mcp_protocol_version_body: string &log &optional;
 
 	## Tampon interne (non journalisé : pas de &log) des premiers octets du
-	## corps, vidé dès que la méthode est trouvée.
+	## corps, vidé dès que tout le nécessaire est extrait.
 	mcp_tampon: string &default="";
 };
+
+# Vrai quand tout le nécessaire a été extrait du corps : la méthode, et selon
+# la méthode, le nom d'outil (tools/call) ou la version (initialize). Tant que
+# ce n'est pas le cas, on continue d'accumuler le corps.
+function mcp_extraction_terminee(c: connection): bool
+	{
+	if ( ! c$http?$mcp_method_body )
+		return F;
+	local m = c$http$mcp_method_body;
+	if ( log_tool_name && m == "tools/call" && ! c$http?$mcp_tool_name_body )
+		return F;
+	if ( m == "initialize" && ! c$http?$mcp_protocol_version_body )
+		return F;
+	return T;
+	}
 
 # Lecture des en-têtes de la REQUÊTE (is_orig = vrai : côté client).
 # On ignore ceux de la réponse, qui ne disent rien de l'authentification
@@ -106,9 +126,7 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
 	if ( ! is_orig || ! c?$http )
 		return;
 	# Tout est déjà extrait : plus besoin de lire ce corps.
-	if ( c$http?$mcp_method_body &&
-	     ( ! log_tool_name || c$http$mcp_method_body != "tools/call" ||
-	       c$http?$mcp_tool_name_body ) )
+	if ( mcp_extraction_terminee(c) )
 		return;
 
 	local deja = |c$http$mcp_tampon|;
@@ -157,10 +175,22 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
 			}
 		}
 
+	# Version du protocole, pour un initialize (époque héritée) : la valeur de
+	# params.protocolVersion. Une date de version, pas un secret.
+	if ( c$http?$mcp_method_body && c$http$mcp_method_body == "initialize" &&
+	     ! c$http?$mcp_protocol_version_body )
+		{
+		local ver = find_first(c$http$mcp_tampon,
+		    /\"protocolVersion\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/);
+		if ( ver != "" )
+			{
+			local pv = split_string(ver, /\"/);
+			c$http$mcp_protocol_version_body = pv[|pv| - 2];
+			}
+		}
+
 	# Le tampon n'a plus d'utilité une fois tout extrait : on le vide pour ne
 	# rien conserver du corps au-delà du strict nécessaire.
-	if ( c$http?$mcp_method_body &&
-	     ( ! log_tool_name || c$http$mcp_method_body != "tools/call" ||
-	       c$http?$mcp_tool_name_body ) )
+	if ( mcp_extraction_terminee(c) )
 		c$http$mcp_tampon = "";
 	}

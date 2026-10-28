@@ -1,8 +1,8 @@
-# Fiche technique : mcp-sentinel-corpus-v1
+# Fiche technique : mcp-sentinel-corpus-v1 (version 1.1)
 
 Fiche rédigée selon le modèle « Datasheets for Datasets » (T. Gebru et al.,
 Communications of the ACM, 64(12), 2021 ; arXiv:1803.09010). Les sept
-rubriques du modèle sont reprises.
+rubriques du modèle sont reprises. Historique des versions : `CHANGELOG.md`.
 
 ## 1. Motivation
 
@@ -14,32 +14,38 @@ rubriques du modèle sont reprises.
   protocole (poignée de main `initialize` et révision 2026-07-28 sans état).
 - **Quel manque comble-t-il ?** Il permet de rejouer, et de comparer à
   d'autres outils, la validation fonctionnelle de MCP-SENTINEL : sonde PCAP,
-  sonde Zeek, politique déclarative.
+  sonde Zeek, politique déclarative. La v1.1 ajoute le rejeu réel de
+  CVE-2025-49596 (MCP Inspector).
 - **Qui l'a créé ?** Le projet MCP-SENTINEL (Rachidi Tchêgoun AGRO), le
   2026-10-24.
 - **Financement :** aucun.
 
 ## 2. Composition
 
-- **Contenu :** trois captures réseau au format PCAP, leurs journaux Zeek et
-  un fichier d'étiquettes.
+- **Contenu :** quatre captures réseau au format PCAP (environ 100 Ko au
+  total), leurs journaux Zeek et un fichier d'étiquettes.
 
 | Capture | Époque du protocole | Cibles | Octets | Paquets | Connexions TCP | Flux MCP étiquetés |
 |---------|---------------------|--------|--------|---------|----------------|--------------------|
 | `heritee-sans-etat.pcap` | héritée, 2025-06-18, sans session | SDK TypeScript 1.23.0 (vulnérable CVE-2025-66414) et 1.24.0 (témoin) | 24 432 | 160 | 16 | 16 |
 | `heritee-session-pinot.pcap` | héritée, 2025-06-18, `Mcp-Session-Id` | mcp-pinot-server 3.0.1 (vulnérable CVE-2026-49257) et faux Pinot | 27 987 | 106 | 8 | 6 |
 | `moderne-2026-07-28.pcap` | moderne, 2026-07-28 | SDK Python mcp 2.3.0 (conforme) et cible non conforme minimale | 35 555 | 218 | 18 | 18 |
+| `heritee-inspector-cve-2025-49596.pcap` | héritée, proxy Inspector (port 6277) | MCP Inspector 0.13.0 (vulnérable CVE-2025-49596) et 0.14.1 (témoin) | 11 286 | 80 | 8 | 8 |
 
-  Total : 40 flux MCP étiquetés. Les 2 connexions non étiquetées de la
+  Total : 48 flux MCP étiquetés. Les 2 connexions non étiquetées de la
   capture pinot sont le relais de mcp-pinot vers le faux serveur Pinot (HTTP
   non MCP, preuve du confused deputy) ; une sonde MCP ne doit rien y signaler.
+  Dans la capture Inspector, les flux `controle_cve_http` (ouverture de
+  transport `GET /sse`) ne sont pas du JSON-RPC : aucune alerte MCP n'y est
+  attendue ; ils documentent le contraste de codes HTTP (500 côté vulnérable,
+  401 côté corrigé).
 - **Une instance = un flux TCP** (une requête HTTP et sa réponse), identifié
   par `capture`, `ip_client`, `port_client`.
 - **Étiquettes (`etiquettes.csv`) :** scénario, cible et rôle (vulnérable,
   témoin, conforme, non conforme), code HTTP réellement renvoyé, classe
   (`sain`, `exposition_sans_auth`, `attaque_rebinding`, `benin_host_interne`,
   `attaque_confused_deputy`, `attaque_desync`, `outil_hors_politique`,
-  `version_heritee`), CVE ou scénario, alertes attendues sans politique et
+  `version_heritee`, `controle_cve_http`), CVE ou scénario, alertes attendues sans politique et
   avec la politique `policy/mcp_autorises.yml` du dépôt.
 - **Journaux Zeek (`zeek/<capture>/`) :** produits par Zeek 9.0.0 : 
   `http_standard.log` (Zeek sans paquet), `http.log` (avec le paquet
@@ -99,14 +105,14 @@ rubriques du modèle sont reprises.
   recalculables par `python3 scripts/evaluer_corpus.py`) :**
 
   | Sonde | Sans politique | Avec politique |
-  |-------|----------------|----------------|
-  | Analyseur PCAP | 40/40 | 40/40 |
-  | Zeek + zeek-mcp-sentinel | 38/40 | 33/40 |
+|-------|----------------|----------------|
+| Analyseur PCAP | 48/48 | 48/48 |
+| Zeek + zeek-mcp-sentinel | 48/48 | 48/48 |
 
-  Écarts Zeek sans politique : les 2 flux M05 (désynchronisation portant sur
-  `Mcp-Name` ; le paquet ne lit pas le nom d'outil dans le corps). Écarts
-  supplémentaires avec politique : 5 flux `initialize`, dont la version n'est
-  portée que par le corps. Détails : `docs/ZEEK.md`, `docs/DESYNC.md`.
+Depuis la v1.1, le paquet Zeek lit le nom de l'outil et la version du corps
+d'un `initialize` : Zeek atteint la même conformité que la sonde PCAP, sans
+écart. Détails et limites intrinsèques de Zeek (contenu des réponses,
+trafic chiffré) : `docs/ZEEK.md`, `docs/DESYNC.md`.
 
 ## 6. Distribution
 

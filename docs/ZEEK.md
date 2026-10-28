@@ -6,7 +6,7 @@ produit les mêmes alertes JSON Lines que l'analyseur PCAP, en réutilisant les
 règles de `analyzer/mcp_common.py`.
 
 Le projet fournit un paquet Zeek, `zeek-mcp-sentinel/` (format zkg), qui
-ajoute à `http.log` les six champs dont la détection MCP a besoin (voir
+ajoute à `http.log` les sept champs dont la détection MCP a besoin (voir
 `zeek-mcp-sentinel/README.md`). Sans lui, un Zeek standard ne voit qu'une
 partie des classes.
 
@@ -31,7 +31,7 @@ Comptages produits par les sondes elles-mêmes, pas déduits.
 | REBINDING_DNS | 4 | 4 | 4 | le champ `host` est dans http.log standard |
 | FREQUENCE_ANORMALE | 2 | 0 | 0 | règle implémentée seulement dans l'analyseur PCAP (fenêtre glissante) ; portage possible, non fait |
 | Conformité flux par flux | 16/16 | 8/16 | 16/16 | les 8 écarts du Zeek standard sont exactement les flux `exposition_sans_auth` |
-| Version du protocole | oui (corps et en-tête) | non | partielle | le paquet lit l'en-tête `MCP-Protocol-Version` ; sur l'époque héritée, la version d'`initialize` n'est que dans le corps |
+| Version du protocole | oui (corps et en-tête) | non | oui (depuis M4.6) | le paquet lit l'en-tête `MCP-Protocol-Version` et, pour un `initialize`, `protocolVersion` dans le corps (`mcp_protocol_version_body`) |
 | Agent (clientInfo) | oui | non | non | clientInfo est dans le corps ; le paquet ne l'extrait pas (minimisation) |
 | Outil appelé | oui (corps) | non | oui (depuis M4.0) | corps via `mcp_tool_name_body` (option `log_tool_name`), ou en-tête `Mcp-Name` (2026-07-28) |
 | Outils exposés (réponse tools/list) | oui | non | non | contenu des réponses non journalisé |
@@ -72,15 +72,18 @@ Effet mesuré (Zeek 9.0.0, captures réelles, sans politique) :
 | révision 2026-07-28 (18 flux) | 16/18 (M05 invisible) | 18/18 |
 | mcp-pinot, époque héritée (6 flux) | 6/6 | 6/6 (outil désormais attribué) |
 
-Limite restante, avec politique : la version portée par le seul corps d'un
-`initialize` (époque héritée) n'est pas lue (2 flux sur 18, 1 sur 6, 2 sur 16).
+Depuis M4.6, le paquet lit aussi `protocolVersion` dans le corps d'un
+`initialize` (`mcp_protocol_version_body`) : la version de l'époque héritée,
+autrefois invisible pour Zeek, est désormais détectée. Sur le corpus v1.1,
+Zeek atteint 48/48 flux conformes avec ET sans politique, comme la sonde PCAP.
 
 ## Ce que le paquet ne fait pas, volontairement
 
 - Il ne journalise jamais la valeur d'un en-tête d'authentification.
 - Il ne journalise jamais le corps ni les arguments d'un outil. Seuls le nom
-  de la méthode JSON-RPC et, pour `tools/call`, le nom de l'outil sont
-  extraits des 4 premiers Ko du corps.
+  de la méthode JSON-RPC, pour `tools/call` le nom de l'outil, et pour
+  `initialize` la version du protocole (une date, pas un secret) sont extraits
+  des 4 premiers Ko du corps.
 - Il ne lit pas les réponses (liste d'outils exposés) : ce serait journaliser
   des données métier, hors du strict nécessaire à la détection.
 
