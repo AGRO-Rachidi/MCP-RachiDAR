@@ -417,3 +417,14 @@ présentés comme tels dans l'article.
 - Preuve : cas réel du corpus (mcp-pinot -> fake-pinot) ; déclaré 0 alerte,
   non déclaré 1 alerte, identique pour les deux sondes.
 - Limite : attribution perdue derrière un NAT ou un proxy.
+
+### M4.6 (socle), Robustesse : séquence TCP et identité de serveur (2026-10-28)
+- Réalisation : (a) réassemblage TCP par décalage modulo 2^32 (rebouclage des
+  numéros de séquence) ; (b) alerte HOTES_MULTIPLES quand un même (IP, port)
+  est contacté sous plusieurs identités d'hôte (usurpation Host / rebinding),
+  règle Sigma, Lucene, Neo4j, MITRE (mcp010) ; (c) IP fixes 172.20.10.x dans
+  docker-compose (clients jetables en 172.20.128.0/17).
+- Preuves : test de rebouclage (ISN proche de 2^32) ; HOTES_MULTIPLES levé
+  sur les captures réelles où le Host est usurpé, absent sinon ; 116 tests.
+- Reste de M4.6 (commit suivant) : rejeu réel de CVE-2025-49596 et corpus v1.1
+  régénéré avec les IP fixes.

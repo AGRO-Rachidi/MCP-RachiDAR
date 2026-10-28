@@ -58,9 +58,11 @@ def test_zeek_reel_tsv_equivaut_json(tmp_path):
 def test_zeek_standard_sans_paquet_couverture_partielle(tmp_path):
     rapport, (lignes, conformes, _, _) = _comparer(HTTP_STD, tmp_path)
     assert rapport["auth_indeterminee"] is True
-    # Seul REBINDING_DNS est décidable : jamais d'AUTH_ABSENTE ni d'inventaire.
+    # Sans le paquet, seuls REBINDING_DNS (par requête) et HOTES_MULTIPLES
+    # (niveau serveur, M4.6) sont décidables : jamais d'AUTH_ABSENTE ni
+    # d'inventaire, qui exigent l'en-tête d'auth ou le corps.
     types = {a["type"] for a in rapport["alertes"]}
-    assert types == {"REBINDING_DNS"}
+    assert types == {"REBINDING_DNS", "HOTES_MULTIPLES"}
     # Les 8 flux non conformes sont exactement ceux qui exigent l'auth.
     manques = {e["classe"] for e, att, obt, ok in lignes if not ok}
     assert manques == {"exposition_sans_auth"}
@@ -79,7 +81,10 @@ def test_aucune_valeur_d_authentification_journalisee():
 def test_synthetique_json_et_tsv_coherents():
     rj = z.analyser_zeek_http(SYNTH_JSON)
     rt = z.analyser_zeek_http(SYNTH_TSV)
-    assert [a["type"] for a in rj["alertes"]] == ["REBINDING_DNS"]
+    # REBINDING_DNS (par requête) et HOTES_MULTIPLES (niveau serveur, M4.6,
+    # deux identités d'hôte dans la fixture forgée).
+    assert sorted(a["type"] for a in rj["alertes"]) == ["HOTES_MULTIPLES",
+                                                        "REBINDING_DNS"]
     assert "REBINDING_DNS" in [a["type"] for a in rt["alertes"]]
 
 

@@ -69,5 +69,8 @@ def test_fixture_synthetique_cas_limite():
     rapport = m.analyser_pcap(SYNTHETIQUE)
     assert rapport["resume"]["serveurs_mcp_detectes"] == 1
     types = sorted(a["type"] for a in rapport["alertes"])
+    # HOTES_MULTIPLES (M4.6) : la fixture synthétique contient un Host local
+    # et un Host usurpé (attacker.evil.com), soit deux identités d'hôte.
     assert types == ["AUTH_ABSENTE", "AUTH_ABSENTE", "AUTH_ABSENTE",
-                     "INVENTAIRE_OUTILS_EXPOSE", "REBINDING_DNS"]
+                     "HOTES_MULTIPLES", "INVENTAIRE_OUTILS_EXPOSE",
+                     "REBINDING_DNS"]

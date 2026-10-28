@@ -141,6 +141,12 @@ TRAITEMENTS_ALERTE = {
 
     "CONNECTIVITE_SORTANTE_NON_DECLAREE": traiter_connectivite_sortante,
 
+    "HOTES_MULTIPLES": lambda tx, a: tx.run("""
+        MATCH (s:MCPServer {ip: $ip, port: $port})
+        SET s.hotes_multiples = true, s.hotes_observes = $hotes
+    """, ip=a["serveur_ip"], port=a["serveur_port"],
+         hotes=a.get("hotes_observes", [])),
+
     "OUTIL_NON_AUTORISE": lambda tx, a: tx.run("""
         MATCH (s:MCPServer {ip: $ip, port: $port})
         SET s.declare = true,

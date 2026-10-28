@@ -46,6 +46,7 @@ officielle).
 | (politique) | `OUTIL_NON_AUTORISE` | `mcp-sentinel.mcp007` | aucune technique adaptée (écart de politique) |, | n/a |
 | (politique) | `VERSION_PROTOCOLE_OBSOLETE` | `mcp-sentinel.mcp008` | aucune technique adaptée (hygiène de configuration) |, | n/a |
 | `mcp_connectivite_sortante.yml` | `CONNECTIVITE_SORTANTE_NON_DECLAREE` | `mcp-sentinel.mcp009` | T1041 Exfiltration Over C2 Channel (**Faible**) + T1071 Application Layer Protocol (**Moyen**) |, | Exfiltration / Command and Control |
+| `mcp_hotes_multiples.yml` | `HOTES_MULTIPLES` | `mcp-sentinel.mcp010` | T1189 Drive-by Compromise (**Moyen**) |, | Initial Access (usurpation Host / rebinding) |
 
 ## 3. Justification par vecteur
 
@@ -93,6 +94,13 @@ service non autorisé via un protocole applicatif (T1071 : **Moyen**). C'est la
 catégorie « connectivité Internet non régulée » du guide NSA (page 14).
 Limite : derrière un NAT ou un proxy, l'attribution du flux au serveur est
 perdue.
+
+### `mcp-sentinel.mcp010`, Plusieurs identités d'hôte pour un serveur (M4.6)
+Un même (IP, port) contacté sous plusieurs en-têtes Host trahit une
+usurpation d'hôte ou un rebinding DNS (le navigateur victime croit joindre un
+domaine public, mais atteint une IP locale). T1189 (Drive-by Compromise) rend
+le déclenchement par page malveillante : **Moyen**. Signal de corrélation,
+pas de preuve ; un proxy inverse légitime peut présenter plusieurs noms.
 
 ### `mcp-sentinel.mcp006` à `mcp008`, Gouvernance (policy/mcp_autorises.yml)
 Ces alertes signalent un écart entre le trafic et la politique de

@@ -16,3 +16,6 @@
 
 # mcp_connectivite_sortante.yml
 source:mcp\-sentinel AND type:CONNECTIVITE_SORTANTE_NON_DECLAREE
+
+# mcp_hotes_multiples.yml
+source:mcp\-sentinel AND type:HOTES_MULTIPLES

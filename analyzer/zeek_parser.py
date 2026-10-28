@@ -52,7 +52,7 @@ from mcp_common import (                      # noqa: E402
     resultat_reponse, severite_selon_resultat, resultat_serveur,
     motif_rebinding, alertes_frequence, FREQUENCE_FENETRE_DEFAUT,
     FREQUENCE_SEUIL_DEFAUT, alertes_connectivite_sortante,
-    evenement_serveur_observe,
+    alertes_hotes_multiples, evenement_serveur_observe,
 )
 from politique import (                       # noqa: E402
     Politique, alertes_politique_requete, alertes_serveurs_non_declares,
@@ -353,6 +353,9 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
             resultats_serveur.setdefault(serveur, []).append(resultat_reponse(code))
 
     debut_niveau_serveur = len(alertes)
+    # Usurpation d'identité de serveur (M4.6).
+    alertes.extend(alertes_hotes_multiples(
+        hosts_par_serveur, datetime.now(timezone.utc).isoformat()))
     # Fréquence anormale : même règle que la sonde PCAP (mcp_common, M4.2).
     alertes.extend(alertes_frequence(
         frequence_par_couple,

@@ -28,7 +28,8 @@ services:
     mem_limit: 1g
     cpus: 1
     networks:
-      - sentinel-lab
+      sentinel-lab:
+        ipv4_address: 172.20.10.2
 
   # ---------------------------------------------------------------
   # Cible vulnérable n°1 : CVE-2025-49596 (MCP Inspector < 0.14.1)
@@ -45,7 +46,8 @@ services:
     mem_limit: 512m
     cpus: 0.5
     networks:
-      - sentinel-lab
+      sentinel-lab:
+        ipv4_address: 172.20.10.11
 
   # ---------------------------------------------------------------
   # Cible témoin (contrôle) : version 0.14.1, corrigée de la CVE
@@ -61,7 +63,8 @@ services:
     mem_limit: 512m
     cpus: 0.5
     networks:
-      - sentinel-lab
+      sentinel-lab:
+        ipv4_address: 172.20.10.12
 
   # ---------------------------------------------------------------
   # Cible vulnérable n°2 : CVE-2025-66414 (rebinding DNS)
@@ -75,7 +78,8 @@ services:
     mem_limit: 256m
     cpus: 0.5
     networks:
-      - sentinel-lab
+      sentinel-lab:
+        ipv4_address: 172.20.10.21
 
   # ---------------------------------------------------------------
   # Cible témoin (contrôle) : SDK MCP >= 1.24.0 avec protection
@@ -91,7 +95,8 @@ services:
     mem_limit: 256m
     cpus: 0.5
     networks:
-      - sentinel-lab
+      sentinel-lab:
+        ipv4_address: 172.20.10.22
 
   # ---------------------------------------------------------------
   # Cible vulnérable n°3 : CVE-2026-49257 (confused deputy)
@@ -115,7 +120,8 @@ services:
     mem_limit: 256m
     cpus: 0.5
     networks:
-      - sentinel-lab
+      sentinel-lab:
+        ipv4_address: 172.20.10.31
 
   # ---------------------------------------------------------------
   # Faux serveur Pinot, outil de preuve du confused deputy
@@ -129,7 +135,8 @@ services:
     mem_limit: 128m
     cpus: 0.25
     networks:
-      - sentinel-lab
+      sentinel-lab:
+        ipv4_address: 172.20.10.32
 
   # ---------------------------------------------------------------
   # Cible révision 2026-07-28 : SDK officiel Python mcp 2.3.0
@@ -146,7 +153,8 @@ services:
     mem_limit: 256m
     cpus: 0.5
     networks:
-      - sentinel-lab
+      sentinel-lab:
+        ipv4_address: 172.20.10.41
 
   # ---------------------------------------------------------------
   # Cible de NON-CONFORMITÉ minimale (écrite par nous, stdlib) :
@@ -161,7 +169,8 @@ services:
     mem_limit: 128m
     cpus: 0.25
     networks:
-      - sentinel-lab
+      sentinel-lab:
+        ipv4_address: 172.20.10.42
 
   # ---------------------------------------------------------------
   # Emplacements réservés pour les prochaines étapes :
@@ -176,6 +185,17 @@ networks:
   sentinel-lab:
     driver: bridge
     name: mcp-sentinel-net
+    # Adresses FIXES (M4.6) : chaque service garde la même IP d'une session à
+    # l'autre. Avant, Docker réattribuait les adresses au démarrage, et le
+    # graphe Neo4j fusionnait sous un même nœud Host des cibles différentes.
+    # Services fixes : 172.20.10.0/24. Conteneurs jetables (client de trafic,
+    # capture) : plage dynamique 172.20.128.0/17, pour ne jamais occuper
+    # l'adresse d'un service qui démarrerait ensuite.
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+          ip_range: 172.20.128.0/17
+          gateway: 172.20.0.1
     # Note méthodologique (périmètre réseau, voir README) : ce réseau doit
     # rester isolé de tout accès externe, hors NAT temporaire pour les
     # mises à jour. Le durcissement réseau complet (restriction NAT,

@@ -499,37 +499,50 @@ def reassembler_flux(segments):
     sonde verra. Un trou (paquet perdu à la capture) est simplement sauté.
     """
     flux, reperes = bytearray(), []
-    blocs = []            # (seq_debut, position_dans_flux, longueur)
+    if not segments:
+        return b"", reperes
+
+    # Rebouclage des numéros de séquence (M4.6) : le compteur TCP est sur
+    # 32 bits et repasse par zéro après 2^32 - 1. Trier par numéro BRUT
+    # placerait les segments d'après le rebouclage avant ceux d'avant. On
+    # travaille donc sur un DÉCALAGE relatif au premier segment (celui de plus
+    # petit horodatage), calculé modulo 2^32 : les segments restent contigus à
+    # la traversée du rebouclage. Hypothèse (vraie pour MCP) : moins de 4 Go
+    # transférés dans un sens, donc le décalage reste sans ambiguïté.
+    MODULO = 1 << 32
+    base = min(segments, key=lambda x: x[1])[0]   # seq du plus petit ts
+    decale = lambda seq: (seq - base) % MODULO
+
+    blocs = []            # (offset_debut, position_dans_flux, longueur)
     prochain = None
 
-    def deja_recu(seq, n):
-        """Octets déjà placés pour [seq, seq+n), ou None si non couverts."""
-        for b_seq, b_pos, b_len in blocs:
-            if b_seq <= seq and seq + n <= b_seq + b_len:
-                debut = b_pos + (seq - b_seq)
+    def deja_recu(offset, n):
+        """Octets déjà placés pour [offset, offset+n), ou None si non couverts."""
+        for b_off, b_pos, b_len in blocs:
+            if b_off <= offset and offset + n <= b_off + b_len:
+                debut = b_pos + (offset - b_off)
                 return bytes(flux[debut:debut + n])
         return None
 
-    for seq, ts, octets in sorted(segments, key=lambda x: (x[0], x[1])):
+    for seq, ts, octets in sorted(segments, key=lambda x: (decale(x[0]), x[1])):
         if not octets:
             continue
-        if prochain is not None and seq < prochain:
-            n = min(prochain - seq, len(octets))
-            if deja_recu(seq, n) == octets[:n]:
+        offset = decale(seq)
+        if prochain is not None and offset < prochain:
+            n = min(prochain - offset, len(octets))
+            if deja_recu(offset, n) == octets[:n]:
                 if n >= len(octets):
                     continue                 # retransmission complète
-                octets, seq = octets[n:], seq + n   # recouvrement cohérent
+                octets, offset = octets[n:], offset + n   # recouvrement cohérent
             else:
                 # Contenu contradictoire : on l'ajoute tel quel à la suite.
                 reperes.append((len(flux), ts))
                 flux.extend(octets)
                 continue
         reperes.append((len(flux), ts))
-        blocs.append((seq, len(flux), len(octets)))
+        blocs.append((offset, len(flux), len(octets)))
         flux.extend(octets)
-        prochain = seq + len(octets)
-    # Limite assumée : le rebouclage des numéros de séquence (après 4 Go dans
-    # un même sens) n'est pas traité ; sans effet sur des flux MCP courts.
+        prochain = offset + len(octets)
     return bytes(flux), reperes
 
 
@@ -693,4 +706,49 @@ def alertes_connectivite_sortante(flux_sortants, ip_serveurs_mcp, politique,
             "detail": (f"Le serveur MCP {ip_init} contacte {ip_dest}:{port_dest}, "
                        "destination non déclarée dans la politique"),
         })
+    return alertes
+
+
+# ---------------------------------------------------------------------------
+# Identité de serveur et usurpation par l'en-tête Host (M4.6)
+# ---------------------------------------------------------------------------
+#
+# Un serveur MCP est identifié par le couple (IP, port), pas par son en-tête
+# Host : le Host est fourni par le CLIENT et donc falsifiable. Quand un même
+# (IP, port) est contacté sous plusieurs identités d'hôte distinctes, c'est le
+# signe d'un rebinding DNS (le navigateur victime croit joindre un domaine
+# public, mais atteint une IP locale) ou d'un hébergement virtuel trompeur.
+
+def _identite_hote(nom, ip_serveur):
+    """Replie les formes locales équivalentes en une seule identité 'local'.
+
+    localhost, 127.0.0.1, ::1 et l'IP du serveur désignent le même hôte : les
+    compter comme des identités différentes serait un faux positif."""
+    n = _nom_hote(nom).lower() if nom else ""
+    if n in ("", "localhost", "127.0.0.1", "::1", str(ip_serveur).lower()):
+        return "local"
+    return n
+
+
+def alertes_hotes_multiples(hosts_par_serveur, ts_iso=""):
+    """HOTES_MULTIPLES : un (IP, port) vu sous plusieurs identités d'hôte.
+
+    hosts_par_serveur : {(ip, port): ensemble de valeurs Host observées}.
+    Sévérité MOYENNE : signal de corrélation, pas une preuve d'attaque (un
+    reverse proxy légitime peut présenter plusieurs noms). La liste des hôtes
+    aide l'analyste à trancher.
+    """
+    alertes = []
+    for (ip, port), hosts in sorted(hosts_par_serveur.items(), key=str):
+        identites = {_identite_hote(h, ip) for h in hosts if h}
+        if len(identites) >= 2:
+            alertes.append({
+                "timestamp": ts_iso, "source": "mcp-sentinel",
+                "type": "HOTES_MULTIPLES", "cve": None, "severite": "MOYENNE",
+                "serveur_ip": ip, "serveur_port": port,
+                "hotes_observes": sorted(h for h in hosts if h),
+                "detail": (f"Le serveur {ip}:{port} est contacté sous "
+                           f"{len(identites)} identités d'hôte distinctes "
+                           f"(usurpation Host ou rebinding possible)"),
+            })
     return alertes

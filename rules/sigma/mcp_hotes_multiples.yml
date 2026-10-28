@@ -1,0 +1,36 @@
+title: Serveur MCP contacté sous plusieurs identités d'hôte
+id: 44fb49e9-ea9a-40a6-a3fa-6184ec6957d2
+status: experimental
+description: >
+    Détecte un même serveur MCP (identifié par IP et port) contacté sous
+    plusieurs identités d'en-tête Host distinctes. L'en-tête Host est fourni
+    par le client, donc falsifiable : plusieurs identités pour une seule
+    (IP, port) trahissent un rebinding DNS en cours ou un hébergement virtuel
+    trompeur. Signal de corrélation (un proxy inverse légitime peut présenter
+    plusieurs noms), d'où une sévérité moyenne.
+references:
+    - https://github.com/advisories/GHSA-w48q-cv73-mx4w
+author: AGRO-Rachidi (MCP-SENTINEL)
+date: 2026-10-28
+tags:
+    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
+    - attack.initial-access
+    - attack.t1189
+logsource:
+    product: mcp-sentinel
+    category: mcp-alert
+detection:
+    selection:
+        source: mcp-sentinel
+        type: HOTES_MULTIPLES
+    condition: selection
+fields:
+    - timestamp
+    - serveur_ip
+    - serveur_port
+    - hotes_observes
+    - detail
+falsepositives:
+    - Proxy inverse ou hébergement virtuel légitime multi-domaines
+    - Serveur déclaré sous plusieurs noms internes dans l'inventaire
+level: medium

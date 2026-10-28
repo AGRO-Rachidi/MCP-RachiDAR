@@ -42,7 +42,7 @@ from mcp_common import (
     resultat_reponse, severite_selon_resultat, resultat_serveur,
     evenement_serveur_observe, reassembler_flux, decouper_messages_http,
     alertes_frequence, FREQUENCE_FENETRE_DEFAUT, FREQUENCE_SEUIL_DEFAUT,
-    alertes_connectivite_sortante,
+    alertes_connectivite_sortante, alertes_hotes_multiples,
 )
 from politique import (
     Politique, alertes_politique_requete, alertes_serveurs_non_declares,
@@ -422,6 +422,10 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
 
     alertes.extend(alertes_serveurs_non_declares(
         politique, hosts_par_serveur, datetime.now(timezone.utc).isoformat()))
+    # Usurpation d'identité de serveur (M4.6) : même (IP, port) sous plusieurs
+    # identités d'hôte. Indépendant de la politique (signal intrinsèque).
+    alertes.extend(alertes_hotes_multiples(
+        hosts_par_serveur, datetime.now(timezone.utc).isoformat()))
     # Connectivité sortante (M4.9) : une IP de serveur MCP (détectée ou
     # déclarée) qui initie une connexion vers une destination non déclarée.
     ip_serveurs = {ip for ip, _port in serveurs_mcp}
