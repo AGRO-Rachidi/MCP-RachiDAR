@@ -1,0 +1,142 @@
+# Anatomie de MCP-SENTINEL, expliquée pas à pas
+
+Ce document explique le projet de bout en bout, pour quelqu'un qui débute. Il
+sert de support aux séances d'explication. Chaque couche a une analogie, puis
+le rôle de chaque composant, le pourquoi du choix, et la question qu'un
+relecteur poserait avec sa réponse.
+
+## Le problème, en une phrase
+
+Les agents IA se branchent aux outils internes d'une entreprise via des
+serveurs MCP. Mal configurés, ces serveurs deviennent des portes d'entrée. Le
+développeur voit son code ; l'analyste SOC, lui, ne voit que le réseau.
+MCP-SENTINEL donne à l'analyste un moyen de repérer ces serveurs depuis le
+réseau, sans agent sur les machines.
+
+## Le flux de données, en schéma
+
+```
+   [ Agents IA ]        [ Serveurs MCP du réseau ]
+        |  requêtes MCP (HTTP + JSON-RPC)  |
+        v                                  v
+   ============== TRAFIC RÉSEAU ==================
+        |                         |
+        | (capture PCAP)          | (journaux Zeek : http.log + paquet)
+        v                         v
+   analyzer/mcp_fingerprint   analyzer/zeek_parser
+        \                         /
+         \   mêmes règles        /   <- analyzer/mcp_common.py (source unique)
+          \  (+ politique)      /        + analyzer/politique.py
+           v                   v
+            [ alertes JSON Lines ]
+             /                 \
+            v                   v
+   rules/sigma -> Wazuh     analyzer/neo4j_peupler -> graphe Neo4j
+                                      |
+                                      v
+                             dashboard/app.py (vue SOC)
+```
+
+Idée clé : **deux chemins d'entrée (PCAP, Zeek) mais une seule définition des
+règles** (`mcp_common.py`), pour que ce qui est testé soit exactement ce qui
+tourne.
+
+## Couche 1 : Découverte
+
+- **Analogie** : un vigile qui regarde qui entre et sort d'un bâtiment, sans
+  ouvrir le courrier.
+- **Rôle** : repérer, sur le réseau, les flux HTTP qui ressemblent à du MCP.
+- **Pourquoi passif** : un SOC n'a pas le droit de perturber la production ;
+  observer ne casse rien.
+- **Question d'un relecteur** : « et si tout est chiffré (HTTPS) ? » Réponse :
+  on ne voit alors que les métadonnées TLS (SNI, empreinte JA3) ; le contenu
+  exige un point de déchiffrement. C'est écrit comme limite.
+
+## Couche 2 : Empreinte protocolaire
+
+- **Analogie** : reconnaître une langue à quelques mots typiques.
+- **Rôle** : lire les messages et reconnaître le MCP : méthodes JSON-RPC
+  (`initialize`, `tools/list`, `tools/call`...) et, depuis 2026-07-28, les
+  en-têtes `Mcp-Method`, `Mcp-Name`, `MCP-Protocol-Version`.
+- **Composants** : `mcp_fingerprint.py` (lit un PCAP, en flux, avec
+  réassemblage TCP) ; `zeek_parser.py` (lit les journaux Zeek) ; le paquet
+  `zeek-mcp-sentinel/` qui ajoute à `http.log` les champs MCP nécessaires.
+- **Pourquoi deux sondes** : l'analyste travaille parfois sur une capture
+  (enquête), parfois sur du Zeek déjà déployé (surveillance continue).
+- **Pourquoi le réassemblage** : sur du vrai trafic, un message HTTP arrive en
+  plusieurs morceaux ; sans recoller, on perd le contenu (vu réellement sur
+  mcp-pinot, qui renvoyait sa liste d'outils en plusieurs segments).
+- **Question d'un relecteur** : « pourquoi ne pas juste filtrer l'URL /mcp ? »
+  Réponse : un serveur peut être exposé sur n'importe quelle URL ; c'est la
+  méthode JSON-RPC dans le corps qui le trahit.
+
+## Couche 3 : Détection
+
+- **Analogie** : une liste de comportements suspects qu'un agent de sécurité
+  connaît par cœur.
+- **Rôle** : à partir d'une requête lue, lever (ou non) une alerte. Classes :
+  absence d'authentification, rebinding DNS, inventaire d'outils exposé,
+  désynchronisation en-tête/corps, fréquence anormale, et les alertes de
+  gouvernance (serveur non déclaré, outil non autorisé, version obsolète,
+  connectivité sortante, identités d'hôte multiples).
+- **Choix clé (mission 4-5)** : chaque alerte porte un **résultat** (la
+  requête a-t-elle été acceptée, refusée pour authentification, en erreur, ou
+  sans réponse vue ?) qui règle sa **sévérité**. Une attaque réussie n'a pas
+  la même urgence qu'une tentative bloquée.
+- **Format** : règles Sigma (standard ouvert), converties en requêtes Lucene
+  pour Wazuh. On n'invente pas un format maison.
+- **Question d'un relecteur** : « vos règles ne sont-elles pas taillées pour
+  votre propre trafic ? » Réponse : oui, c'est le risque de circularité ;
+  d'où le jeu de test tenu à l'écart et gelé (mission 5), et les négatifs
+  tiers.
+
+## Couche 4 : Inventaire (gouvernance)
+
+- **Analogie** : un registre municipal des bâtiments : lesquels existent, qui
+  en est responsable, depuis quand, avec qui ils communiquent.
+- **Rôle** : stocker dans un graphe Neo4j les serveurs, agents, outils et
+  leurs relations, plus la durée de vie (première/dernière observation).
+- **Politique déclarative** (`policy/mcp_autorises.yml`) : la liste de ce qui
+  est autorisé ; tout écart (serveur fantôme, outil interdit, sortie non
+  prévue) devient une alerte.
+- **Pourquoi un graphe** : les questions de gouvernance sont des questions de
+  relations (« quel agent appelle quel outil sur quel serveur ? »).
+- **Question d'un relecteur** : « pourquoi la durée de vie ? » Réponse : des
+  travaux montrent que beaucoup de serveurs MCP exposés disparaissent en
+  quelques jours ; un inventaire ponctuel les manque, une surveillance
+  continue les voit.
+
+## Couche 5 : Restitution
+
+- **Analogie** : le tableau de bord d'une salle de contrôle.
+- **Rôle** : `dashboard/app.py` montre l'inventaire, les alertes (avec leur
+  résultat et sévérité) et la santé du système.
+- **Choix de sécurité** : toute donnée venue du trafic (nom d'outil, Host) est
+  échappée avant affichage ; une donnée réseau peut venir d'un attaquant.
+- **Question d'un relecteur** : « le dashboard peut-il être trompé par un nom
+  d'outil piégé ? » Réponse : non, c'est précisément pour cela qu'on échappe
+  tout (faille XSS corrigée en mission 3).
+
+## Comment on se vérifie (l'honnêteté du projet)
+
+- **Validation fonctionnelle** : sur le corpus de développement, chaque flux
+  est étiqueté indépendamment de la sonde (par le port source TCP), et on
+  compare attendu/obtenu.
+- **Généralisation** : jeu de test rédigé à l'aveugle, détection gelée avant
+  la mesure (mission 5).
+- **Négatifs** : trafic tiers réel sans MCP, pour compter les faux positifs.
+- **Reproductibilité** : images Docker figées, empreintes SHA-256, scripts
+  versionnés.
+- **Limites écrites noir sur blanc** : TLS chiffré, NAT, trafic de
+  laboratoire. Rien n'est survendu.
+
+## Les trois vulnérabilités reproduites (pour fixer les idées)
+
+- **CVE-2025-49596** (MCP Inspector) : le proxy accepte des requêtes sans
+  jeton. On le prouve par contraste : la version vulnérable traite, la
+  corrigée répond 401.
+- **CVE-2025-66414** (SDK TypeScript) : pas de protection contre le rebinding
+  DNS par défaut ; un Host usurpé passe sur la version vulnérable, est rejeté
+  sur la corrigée.
+- **CVE-2026-49257** (mcp-pinot) : outils exposés sans authentification ; le
+  serveur relaie vers sa base avec ses propres droits (confused deputy).
