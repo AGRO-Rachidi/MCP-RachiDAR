@@ -108,7 +108,7 @@ Sans Docker, à partir des captures réelles versionnées :
 ```bash
 git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
 pip install -r requirements.txt --break-system-packages
-pytest -q                                          # 83 tests
+pytest -q                                          # 124 tests
 python3 scripts/evaluer_corpus.py                  # validation sur le corpus public
 sigma check rules/sigma/*.yml                      # 0 erreur attendu
 ```
