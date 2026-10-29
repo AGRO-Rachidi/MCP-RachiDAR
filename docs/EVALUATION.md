@@ -347,3 +347,54 @@ sont dilués dans du trafic réel. La sonde ne se laisse ni tromper ni noyer.
   publiquement à notre connaissance.
 - Une seule source tierce : CTU-Normal-32. D'autres sources renforceraient la
   mesure.
+
+# Partie 3 : négatifs difficiles (M5.2)
+
+## Pourquoi
+
+La partie 2 éprouve les faux positifs sur du trafic tiers surtout chiffré. Ici,
+on vise le cas le plus PIÉGEUX en clair : de vrais logiciels tiers qui parlent
+JSON, voire JSON-RPC 2.0 (la MÊME enveloppe que MCP), sans être des serveurs
+MCP. Si la sonde ne reconnaissait MCP que par « c'est du JSON-RPC », elle
+lèverait ici des alertes. Vérité terrain : aucun de ces services n'est MCP,
+donc toute alerte serait un faux positif.
+
+## Protocole
+
+Trois logiciels OSS exécutés localement, un à la fois (contrainte mémoire),
+trafic réel rejoué par `scripts/capturer_negatif_json.sh`, puis analyse par les
+DEUX sondes avec la politique. Images figées (digests dans
+`datasets/mcp-sentinel-corpus-v1/negatifs-difficiles/README.md`).
+
+- `geth` (go-ethereum v1.13.15) : JSON-RPC 2.0 sur HTTP POST (`eth_*`, `net_*`,
+  `web3_*`), y compris un lot (batch). C'est le négatif critique : enveloppe
+  identique à MCP.
+- `rqlite` (8.26.7) : JSON sur HTTP (SQL exposé en POST de tableaux JSON).
+- `CouchDB` (3.3.3) : JSON sur HTTP REST (base documentaire).
+
+## Résultats (2026-10-29)
+
+| Service | Requêtes | Serveurs MCP détectés | Alertes PCAP | Alertes Zeek |
+|---------|----------|-----------------------|--------------|--------------|
+| geth | 8 (JSON-RPC 2.0) | 0 | 0 | 0 |
+| rqlite | 5 | 0 | 0 | 0 |
+| CouchDB | 5 | 0 | 0 | 0 |
+
+**Zéro faux positif**, sur les deux sondes. En particulier, les appels `eth_*`
+de geth sont du JSON-RPC 2.0 parfaitement formé et ne sont PAS pris pour du MCP :
+la sonde reconnaît MCP par ses MÉTHODES (`initialize`, `tools/list`,
+`tools/call`, `server/discover`, ...) et ses en-têtes propres, pas par la seule
+enveloppe JSON-RPC. Aucune correction n'était donc nécessaire (pas de score
+avant/après à publier ici).
+
+## Limites
+
+- Trois logiciels, trafic de laboratoire que NOUS avons produit (requêtes
+  représentatives, non exhaustives). Un déploiement verrait d'autres méthodes
+  et d'autres volumes.
+- Ces négatifs sont en clair : ils éprouvent la discrimination d'enveloppe, pas
+  le cas chiffré (déjà discuté en partie 2).
+- geth parle JSON-RPC 2.0 mais ses méthodes ne recouvrent jamais un nom de
+  méthode MCP ; un logiciel tiers qui réutiliserait par coïncidence un nom comme
+  `tools/list` resterait un piège non couvert ici (cas non observé dans la
+  nature à notre connaissance).

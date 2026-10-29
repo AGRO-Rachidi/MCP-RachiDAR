@@ -557,3 +557,19 @@ présentés comme tels dans l'article.
   les cibles d'époque 2025-06-18 lèvent toujours VERSION_PROTOCOLE_OBSOLETE.
 - Reste dû par AGRO : un jeu de test MANUEL (scenarios_agro.csv), qui
   apporterait l'indépendance humaine encore absente.
+
+### M5.2, Négatifs difficiles (2026-10-29)
+- Réalisation : trois vrais logiciels OSS tiers exécutés localement, parlant
+  JSON / JSON-RPC 2.0 en clair sans être MCP : geth v1.13.15 (JSON-RPC 2.0,
+  négatif critique car même enveloppe que MCP), rqlite 8.26.7, CouchDB 3.3.3.
+  Trafic produit par nous (scripts/capturer_negatif_json.sh), images figées par
+  digest, corpus porté en v1.2 (dossier negatifs-difficiles/). Un service à la
+  fois, cibles du labo arrêtées, garde-fou mémoire.
+- Résultat : ZÉRO faux positif, sur les deux sondes (PCAP et Zeek). Les appels
+  eth_* de geth, pourtant JSON-RPC 2.0, ne sont pas pris pour du MCP : la sonde
+  discrimine par les méthodes MCP et ses en-têtes, pas par l'enveloppe. Aucune
+  correction nécessaire (pas de score avant/après).
+- Limites : trafic de labo représentatif mais non exhaustif ; négatifs en
+  clair seulement ; un tiers qui réutiliserait par coïncidence un nom de méthode
+  MCP resterait un piège non couvert (non observé dans la nature).
+- Détail : docs/EVALUATION.md partie 3 ; negatifs-difficiles/README.md.

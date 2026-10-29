@@ -1,5 +1,17 @@
 # Journal des versions du corpus
 
+## v1.2 (2026-10-29)
+
+- Ajout du dossier `negatifs-difficiles/` (M5.2) : captures de VRAIS logiciels
+  tiers parlant JSON / JSON-RPC 2.0 en clair sans être des serveurs MCP (geth
+  v1.13.15 en JSON-RPC 2.0, rqlite 8.26.7, CouchDB 3.3.3). Trafic produit par
+  nous, images figées par digest. Vérité terrain : aucun serveur MCP.
+- Résultat : zéro faux positif sur les deux sondes (voir
+  `negatifs-difficiles/resultats.csv` et `docs/EVALUATION.md` partie 3).
+- Ajout du dossier `test-aveugle/` déjà introduit en M5.1 (jeu de test de
+  généralisation tenu à l'écart).
+- Nouvelles empreintes SHA-256.
+
 ## v1.1 (2026-10-28)
 
 - Ajout d'une quatrième capture : `heritee-inspector-cve-2025-49596` (proxy
