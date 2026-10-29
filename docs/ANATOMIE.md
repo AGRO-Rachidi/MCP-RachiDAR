@@ -123,8 +123,12 @@ tourne.
   est étiqueté indépendamment de la sonde (par le port source TCP), et on
   compare attendu/obtenu.
 - **Généralisation** : jeu de test rédigé à l'aveugle, détection gelée avant
-  la mesure (mission 5).
-- **Négatifs** : trafic tiers réel sans MCP, pour compter les faux positifs.
+  la mesure (mission 5). On publie DEUX scores (accord brut avec l'analyste et
+  score arbitré selon les règles écrites d'avance) sans rien masquer
+  (`docs/EVALUATION.md` partie 1).
+- **Négatifs** : trafic tiers réel sans MCP, pour compter les faux positifs, y
+  compris des « négatifs difficiles » en JSON-RPC 2.0 non-MCP comme geth
+  (`docs/EVALUATION.md` parties 2 et 3).
 - **Reproductibilité** : images Docker figées, empreintes SHA-256, scripts
   versionnés.
 - **Limites écrites noir sur blanc** : TLS chiffré, NAT, trafic de
@@ -140,3 +144,12 @@ tourne.
   sur la corrigée.
 - **CVE-2026-49257** (mcp-pinot) : outils exposés sans authentification ; le
   serveur relaie vers sa base avec ses propres droits (confused deputy).
+
+## Pour aller plus loin
+
+- `docs/ARCHITECTURE.md` : pourquoi deux sondes (Python pour la recherche
+  hors-ligne, Zeek pour le déploiement continu) et une seule source de règles,
+  avec l'argument de débit et de ressources.
+- `docs/EVALUATION.md` : les trois évaluations (test à l'aveugle, trafic tiers,
+  négatifs difficiles).
+- `docs/CONFORMITE.md` : conformité des SDK officiels à la révision 2026-07-28.
