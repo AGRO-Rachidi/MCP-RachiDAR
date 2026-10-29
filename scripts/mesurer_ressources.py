@@ -150,14 +150,17 @@ def main():
     print(f"Matériel : {materiel()}")
     print(f"Date : {time.strftime('%Y-%m-%d %H:%M')} ; {args.repetitions} répétitions, "
           "médiane [min-max]\n")
-    print("| Facteur | Paquets | Taille (Mo) | Sonde PCAP : temps (s) | paquets/s | "
+    print("| Facteur | Paquets | Taille (Mo) | Sonde PCAP : temps (s) | paquets/s | Mb/s | "
           "mémoire max (Mo) | Ancienne lecture rdpcap : mémoire (Mo) | "
-          "Zeek : temps (s) | paquets/s | mémoire max (Mo) |")
-    print("|---|---|---|---|---|---|---|---|---|---|")
+          "Zeek : temps (s) | paquets/s | Mb/s | mémoire max (Mo) |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for k in args.facteurs:
         chemin = os.path.join(SORTIE, f"amplifie-x{k}.pcap")
         nb = amplifier(k, chemin)
-        taille = os.path.getsize(chemin) / 1024 / 1024
+        octets = os.path.getsize(chemin)
+        taille = octets / 1024 / 1024
+        # Débit en mégabits par seconde (décimal) : octets x 8 / temps / 1e6.
+        mbps = lambda t: octets * 8 / t / 1e6
         # Plusieurs répétitions : une mesure isolée de temps ou de mémoire
         # varie trop (cache disque, autres processus) pour être publiée seule.
         rp = [mesurer_pcap(chemin) for _ in range(args.repetitions)]
@@ -168,14 +171,14 @@ def main():
         m_old = (f"{mesurer_pcap(chemin, ancienne_lecture=True)[1]:.0f}"
                  if nb <= 100_000 else "non mesurée (risque de saturation)")
         if args.sans_zeek:
-            z = "n/a | n/a | n/a"
+            z = "n/a | n/a | n/a | n/a"
         else:
             rz = [mesurer_zeek(chemin) for _ in range(args.repetitions)]
             t_z, m_z = median([x[0] for x in rz]), median([x[1] for x in rz])
             z = (f"{t_z:.1f} {etendue([x[0] for x in rz], 1)} | {nb / t_z:,.0f} | "
-                 f"{m_z:.0f} {etendue([x[1] for x in rz], 0)}")
+                 f"{mbps(t_z):.1f} | {m_z:.0f} {etendue([x[1] for x in rz], 0)}")
         print(f"| x{k} | {nb:,} | {taille:.1f} | "
-              f"{t_p:.1f} {etendue([x[0] for x in rp], 1)} | {nb / t_p:,.0f} | "
+              f"{t_p:.1f} {etendue([x[0] for x in rp], 1)} | {nb / t_p:,.0f} | {mbps(t_p):.1f} | "
               f"{m_p:.0f} {etendue([x[1] for x in rp], 0)} | {m_old} | {z} |", flush=True)
 
 

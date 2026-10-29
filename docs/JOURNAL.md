@@ -573,3 +573,16 @@ présentés comme tels dans l'article.
   clair seulement ; un tiers qui réutiliserait par coïncidence un nom de méthode
   MCP resterait un piège non couvert (non observé dans la nature).
 - Détail : docs/EVALUATION.md partie 3 ; negatifs-difficiles/README.md.
+
+### M5.6, Débit et architecture (2026-10-29)
+- Réalisation : ajout du débit en Mb/s (en plus de paquets/s) au banc des deux
+  sondes (scripts/mesurer_ressources.py), table régénérée dans
+  docs/PERFORMANCES.md. Nouveau docs/ARCHITECTURE.md : Python = recherche /
+  hors-ligne (contenu complet, implémentation de référence), Zeek = voie de
+  déploiement (continu, C++, minimisation des données), source de règles unique.
+- Mesure (matériel i5-4210M, 7,2 Go) : sonde PCAP ~3,7 k paquets/s et ~5 Mb/s
+  à l'échelle ; Zeek ~17 k paquets/s et ~24 Mb/s. Débits = bornes basses
+  (captures saturées de MCP). Remplace la mesure du 2026-10-27 (comptes un peu
+  plus élevés depuis le corpus v1.1).
+- Limite : trafic de labo amplifié par copie ; machine partagée, ordres de
+  grandeur à retenir plutôt que chiffres absolus.
