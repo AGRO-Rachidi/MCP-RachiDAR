@@ -350,6 +350,20 @@ def verifier_desync(en_tetes, rpc):
             desaccords.append({"entete": "Mcp-Name",
                                "valeur_entete": nom_entete,
                                "valeur_corps": nom_corps})
+    # Version : l'en-tête MCP-Protocol-Version contre le _meta du corps.
+    # La section Server Validation de la révision 2026-07-28 impose de rejeter
+    # TOUTE valeur d'en-tête qui contredit le corps, sans se limiter à
+    # Mcp-Method / Mcp-Name. On ne compare que si les DEUX sont présents : une
+    # absence n'est pas une contradiction (cf. docs/DESYNC.md). Défaut mis au
+    # jour par le test à l'aveugle M5.1 (scénario S09).
+    version_entete = en_tetes.get("mcp-protocol-version")
+    params = rpc.get("params") or {}
+    meta = params.get("_meta") or {} if isinstance(params, dict) else {}
+    version_corps = meta.get(META_VERSION) if isinstance(meta, dict) else None
+    if version_entete and version_corps and version_entete != version_corps:
+        desaccords.append({"entete": "MCP-Protocol-Version",
+                           "valeur_entete": version_entete,
+                           "valeur_corps": version_corps})
     return desaccords
 
 

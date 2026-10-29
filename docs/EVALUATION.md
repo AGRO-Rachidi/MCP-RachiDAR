@@ -184,10 +184,29 @@ Nous nous appuyons sur le texte cité dans le dépôt. La lecture littérale de 
 texte commande toutefois le rejet, et nous retenons donc la lecture la plus
 stricte (défaut à corriger) plutôt que la plus indulgente.
 
-### Score corrigé (après le gel, à renseigner)
+### Score corrigé (après le gel)
 
-Cette sous-partie recevra la remesure une fois `verifier_desync` étendu à la
-version et le test ajouté. Elle ne remplace pas le score au gel ci-dessus.
+Correction appliquée : `verifier_desync` compare désormais aussi
+`MCP-Protocol-Version` (en-tête) à la version du corps (`_meta`), quand les
+DEUX sont présents (une absence n'est pas une contradiction). Trois tests
+ajoutés (`tests/test_protocole_2026.py`) : conflit détecté, pas d'alerte si la
+version du corps est absente, pas d'alerte si les deux coïncident.
+
+Effet sur le jeu à l'aveugle : **NUL**. Rejouées avec le code corrigé, les 10
+captures produisent EXACTEMENT les mêmes alertes (17 au total, même résultat,
+même sévérité) : aucune ajoutée, aucune retirée. C'est attendu, car aucun des
+10 scénarios tels que l'analyste les a spécifiés ne porte un conflit de version
+en-tête/corps ; ce conflit n'existait que dans notre artefact de traduction de
+S09. Le score corrigé sur le jeu aveugle est donc identique au score au gel
+(brut 8/10, arbitré 10/10).
+
+Ce que la correction apporte vraiment : une COUVERTURE nouvelle, démontrée par
+le test unitaire sur une requête à version en-tête/corps contradictoire, que la
+sonde PCAP lève maintenant en DESYNC_EN_TETE_CORPS. Réserve : la sonde Zeek ne
+lit pas le `_meta` du corps et ne voit donc pas ce conflit (docs/DESYNC.md,
+table de couverture) ; c'est une limite connue, pas un écart silencieux.
+
+Vérification : pytest 122 (dont 3 nouveaux), sigma check propre.
 
 ## Menace sur la validité (à ne pas cacher)
 

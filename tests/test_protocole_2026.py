@@ -62,6 +62,34 @@ def test_coherent_pas_de_desync():
     assert d == []
 
 
+def test_desync_version_en_tete_contre_corps():
+    # Défaut mis au jour par le test à l'aveugle M5.1 (S09) : un en-tête
+    # MCP-Protocol-Version qui contredit le _meta du corps est une
+    # non-conformité (Server Validation, 2026-07-28), à lever comme DESYNC.
+    d = c.verifier_desync(
+        {"mcp-protocol-version": "2025-03-26"},
+        {"method": "tools/call",
+         "params": {"name": "echo", "_meta": META_2026}})
+    assert d == [{"entete": "MCP-Protocol-Version",
+                  "valeur_entete": "2025-03-26",
+                  "valeur_corps": "2026-07-28"}]
+
+
+def test_pas_de_desync_version_si_en_tete_seul():
+    # Une absence (ici le _meta du corps) n'est pas une contradiction.
+    d = c.verifier_desync({"mcp-protocol-version": "2025-03-26"},
+                          {"method": "tools/call", "params": {"name": "echo"}})
+    assert d == []
+
+
+def test_pas_de_desync_version_si_egales():
+    d = c.verifier_desync(
+        {"mcp-protocol-version": "2026-07-28"},
+        {"method": "tools/call",
+         "params": {"name": "echo", "_meta": META_2026}})
+    assert d == []
+
+
 def test_mcp_name_base64_decode_avant_comparaison():
     # Exemple de la spécification : "Hello, 世界" encodé en sentinelle Base64.
     d = c.verifier_desync(

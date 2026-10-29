@@ -517,9 +517,15 @@ présentés comme tels dans l'article.
   limiter aux en-têtes Mcp-Method/Mcp-Name : verifier_desync aurait dû lever
   DESYNC_EN_TETE_CORPS sur un conflit de VERSION aussi. Angle mort.
   Conduite (consigne superviseur) : score au gel publié tel quel ; correction
-  APRÈS le gel (verifier_desync étendu à la version + test) ; score corrigé
+  APRÈS le gel (verifier_desync étendu à la version + 3 tests) ; score corrigé
   publié séparément. Réserve : révision 2026-07-28 non vérifiable publiquement,
   on retient la lecture littérale la plus stricte.
+- Correction faite : verifier_desync compare MCP-Protocol-Version au _meta du
+  corps quand les deux sont présents. Rejeu du jeu aveugle avec le code corrigé
+  : 17 alertes identiques, AUCUNE régression (le conflit de version n'était que
+  dans l'artefact de S09, pas dans les scénarios). Couverture nouvelle démontrée
+  par test unitaire ; Zeek ne lit pas le _meta, donc ne voit pas ce cas (limite
+  documentée dans DESYNC.md). pytest 122, sigma propre.
 - Défauts de script corrigés AVANT la mesure finale : échec curl cassant le
   CSV (un gros téléchargement concurrent affamait la RAM) ; absence d'attente
   de disponibilité des serveurs lents (uvicorn) avant la capture.

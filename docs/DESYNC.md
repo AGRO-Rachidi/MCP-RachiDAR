@@ -45,7 +45,12 @@ Pour chaque requête, la sonde compare (`mcp_common.verifier_desync`) :
 - `Mcp-Method` avec le champ `method` du corps ;
 - `Mcp-Name` avec `params.name` (`tools/call`, `prompts/get`) ou
   `params.uri` (`resources/read`), après décodage du format sentinelle
-  `=?base64?...?=` exigé par la spécification.
+  `=?base64?...?=` exigé par la spécification ;
+- `MCP-Protocol-Version` (en-tête) avec la version portée par le corps
+  (`params._meta` `io.modelcontextprotocol/protocolVersion`), quand les deux
+  sont présents. Ajout postérieur au gel M5.1 : le jeu de test à l'aveugle a
+  montré que la validation ci-dessus (« the values specified in the headers »)
+  ne vise pas que `Mcp-Method` / `Mcp-Name` (voir docs/EVALUATION.md, S09).
 
 Toute contradiction lève `DESYNC_EN_TETE_CORPS`. La **sévérité dépend de la
 réponse du serveur**, lue dans le même flux TCP :
@@ -91,10 +96,10 @@ Message d'erreur renvoyé par le SDK officiel pour M05 :
 
 ## Couverture par sonde
 
-| Sonde | Mcp-Method contre corps | Mcp-Name contre corps |
-|-------|-------------------------|-----------------------|
-| Analyseur PCAP | oui | oui |
-| Zeek + zeek-mcp-sentinel | oui | **non** : le paquet ne lit dans le corps que la méthode (minimisation des données) ; M05 n'est donc pas vu côté Zeek |
+| Sonde | Mcp-Method contre corps | Mcp-Name contre corps | MCP-Protocol-Version contre corps |
+|-------|-------------------------|-----------------------|-----------------------------------|
+| Analyseur PCAP | oui | oui | oui |
+| Zeek + zeek-mcp-sentinel | oui | **non** : le paquet ne lit dans le corps que la méthode (minimisation des données) ; M05 n'est donc pas vu côté Zeek | **non** : le paquet ne lit pas le `_meta` du corps, donc le conflit de version n'est pas vu côté Zeek |
 
 ## Limites
 
