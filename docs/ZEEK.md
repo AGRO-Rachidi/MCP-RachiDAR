@@ -31,7 +31,7 @@ Comptages produits par les sondes elles-mêmes, pas déduits.
 | REBINDING_DNS | 4 | 4 | 4 | le champ `host` est dans http.log standard |
 | FREQUENCE_ANORMALE | 2 | 0 | 0 | règle implémentée seulement dans l'analyseur PCAP (fenêtre glissante) ; portage possible, non fait |
 | Conformité flux par flux | 16/16 | 8/16 | 16/16 | les 8 écarts du Zeek standard sont exactement les flux `exposition_sans_auth` |
-| Version du protocole | oui (corps et en-tête) | non | oui (depuis M4.6) | le paquet lit l'en-tête `MCP-Protocol-Version` et, pour un `initialize`, `protocolVersion` dans le corps (`mcp_protocol_version_body`) |
+| Version du protocole | oui (corps et en-tête) | non | oui (depuis M4.6) | le paquet lit l'en-tête `MCP-Protocol-Version`, le `protocolVersion` d'un `initialize` (`mcp_protocol_version_body`) et, depuis M5.1, la version du `_meta` moderne (`mcp_meta_version_body`), ce qui permet de détecter un conflit de version en-tête/corps |
 | Agent (clientInfo) | oui | non | non | clientInfo est dans le corps ; le paquet ne l'extrait pas (minimisation) |
 | Outil appelé | oui (corps) | non | oui (depuis M4.0) | corps via `mcp_tool_name_body` (option `log_tool_name`), ou en-tête `Mcp-Name` (2026-07-28) |
 | Outils exposés (réponse tools/list) | oui | non | non | contenu des réponses non journalisé |

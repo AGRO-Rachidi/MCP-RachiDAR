@@ -16,6 +16,7 @@ a2122a1a2e6b2a518f6226d8f8204760dd5489cd45403fc62513e059af4cee74  test-aveugle/p
 5cdd10cbd79a141a5582ebd9c2ed9646267f80e551e90f43bd0a1033ff6e0341  test-aveugle/test-aveugle-B.pcap
 a6a9d6dfa44b4cf6a0b82d42e150f19ad92415108aa20271569f89f04be765c6  test-aveugle/test-aveugle-C.pcap
 6f8fd5ab58c55892c2f7c1cc01fe064518107cc2f0e5acfc1db14658724ce085  test-aveugle/test-aveugle-D.pcap
+952888c957755b0683661dfe908157359b00dc2e30317834ff33ae12f526416b  test-aveugle/test-aveugle-S01-sortant.pcap
 3baa8a8c6d580ef83e9a00b266f613a4d5be80e85a770d75f6e9a17144041f88  test-aveugle/test-aveugle.labels.csv
 02d5d20ab4bdc78ea1d549d4b16fa6b80deaa36b401462d81f995ddab8fcba64  zeek/heritee-inspector-cve-2025-49596/conn.log
 fc97b8def36dfdac1a341b2184c730ff9acaa2b63bc9c4fcef84423ad688544c  zeek/heritee-inspector-cve-2025-49596/http.log

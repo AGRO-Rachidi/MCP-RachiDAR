@@ -112,10 +112,20 @@ authentification sur un serveur sans auth, et lève AUTH_ABSENTE. Les deux ont
 raison dans leur cadre : c'est un désaccord de CADRAGE, pas un bug. Du point de
 vue d'un SOC, un `tools/call` non authentifié vers une base de données est
 précisément le risque de la CVE-2026-49257 (confused deputy) ; l'outil préfère
-le signaler. À noter honnêtement : notre traduction n'a capturé que la branche
-client -> pinot (filtre `tcp port 8080`), pas la branche sortante pinot ->
-backend sur 9000 ; le volet « connectivité sortante » du scénario S01 n'a donc
-pas été éprouvé ici (limite de la capture, pas de la détection).
+le signaler. Complément post-gel sur la connectivité sortante : S01 a été
+recapturé avec un filtre incluant la branche sortante pinot -> backend
+(`tcp port 8080 or tcp port 9000`, sur l'espace réseau de pinot ;
+`scripts/capturer_s01_sortant.sh`, `test-aveugle-S01-sortant.pcap`). Résultat
+honnête : AUCUNE branche sortante n'apparaît, parce que mcp-pinot est un serveur
+à SESSION (époque héritée) et répond `400 "Missing session ID"` à un `tools/call`
+nu ; il rejette la requête AVANT tout relais. Le scénario S01, qui n'incluait
+pas de poignée de main, ne peut donc pas déclencher le relais. Le relais
+confused deputy et son traitement correct (sortie vers `172.20.10.32:9000`
+DÉCLARÉE, donc pas de `CONNECTIVITE_SORTANTE_NON_DECLAREE`) sont, eux, bien
+capturés et vérifiés dans le corpus de développement
+(`captures/heritee-session-pinot.pcap`, P04/P05 ; docs/CONNECTIVITE_SORTANTE.md).
+Enseignement : une cible à session exige une poignée de main avant les appels ;
+un jeu de test réaliste doit en tenir compte.
 
 **S02 (sur-alerte, SERVEUR_NON_DECLARE).** L'analyste jugeait le proxy
 Inspector hérité (`/sse` + `/message`) HORS du périmètre MCP gouverné, donc
@@ -178,11 +188,18 @@ Conduite tenue, conforme à la consigne du superviseur :
    version, avec un test dédié), et le score corrigé est publié SÉPARÉMENT
    ci-dessous, sans réécrire le score au gel.
 
-Réserve de validité propre à ce point : la révision 2026-07-28 n'est pas
-vérifiable sur une page publique (voir la menace sur la validité ci-dessous).
-Nous nous appuyons sur le texte cité dans le dépôt. La lecture littérale de ce
-texte commande toutefois le rejet, et nous retenons donc la lecture la plus
-stricte (défaut à corriger) plutôt que la plus indulgente.
+Source, vérifiée. La révision 2026-07-28 est publique et le passage ci-dessus a
+été relu directement sur la page officielle
+`modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http`
+(sections *Protocol Version Header* et *Server Validation*), le 2026-10-29. Le
+texte y est explicite : « The header value MUST match the
+`io.modelcontextprotocol/protocolVersion` field carried in the request body's
+`_meta`. If the values do not match, the server MUST reject the request with
+`400 Bad Request` and a `HeaderMismatch` JSON-RPC error. » Le défaut de la sonde
+est donc établi par le texte même de la spécification, pas par une simple
+interprétation. (Un rapport d'étape antérieur disait cette révision « non
+vérifiable » : c'était une erreur de notre part, née de ce que le sous-agent
+aveugle ne l'avait pas retrouvée en ligne ; elle est corrigée ici.)
 
 ### Score corrigé (après le gel)
 
@@ -201,24 +218,29 @@ S09. Le score corrigé sur le jeu aveugle est donc identique au score au gel
 (brut 8/10, arbitré 10/10).
 
 Ce que la correction apporte vraiment : une COUVERTURE nouvelle, démontrée par
-le test unitaire sur une requête à version en-tête/corps contradictoire, que la
-sonde PCAP lève maintenant en DESYNC_EN_TETE_CORPS. Réserve : la sonde Zeek ne
-lit pas le `_meta` du corps et ne voit donc pas ce conflit (docs/DESYNC.md,
-table de couverture) ; c'est une limite connue, pas un écart silencieux.
+test unitaire sur une requête à version en-tête/corps contradictoire, que les
+DEUX sondes lèvent maintenant en DESYNC_EN_TETE_CORPS. Côté Zeek, le paquet
+`zeek-mcp-sentinel` lit désormais la version du `_meta` du corps
+(`mcp_meta_version_body`), dans la même borne de 4 Ko que le reste (consigne du
+superviseur) ; régénéré sur les 10 captures, il donne exactement les mêmes 17
+alertes qu'avant, et PCAP et Zeek restent identiques. La parité entre sondes est
+donc préservée sur ce point aussi.
 
-Vérification : pytest 122 (dont 3 nouveaux), sigma check propre.
+Vérification : pytest 124 (5 nouveaux : 3 PCAP, 2 Zeek), sigma check propre.
 
 ## Menace sur la validité (à ne pas cacher)
 
 Le jeu de test a été rédigé par un agent d'IA du MÊME type que celui qui a
 développé l'outil. L'indépendance est donc PROCÉDURALE (cloisonnement strict
 des accès, gel, conservation des traces) mais pas HUMAINE : un angle mort
-partagé par les deux agents ne serait pas révélé par ce test. De plus,
-l'analyste aveugle a pu confirmer en ligne la seule révision 2025-06-18 ; les
-détails des révisions 2025-11-25 et 2026-07-28 lui venaient de la politique du
-labo et de l'énoncé, pas d'une page de spécification vérifiable. Ce test est
-donc un garde-fou contre la circularité, pas une validation par un tiers
-humain indépendant, qui reste souhaitable avant publication.
+partagé par les deux agents ne serait pas révélé par ce test. Par ailleurs,
+l'analyste aveugle n'avait, lui, retrouvé en ligne que la révision 2025-06-18 et
+s'appuyait pour 2025-11-25 et 2026-07-28 sur la politique du labo et l'énoncé ;
+cette limite portait sur SA recherche, non sur l'existence de la spécification,
+qui est bien publique (révision 2026-07-28 relue le 2026-10-29, voir la section
+S09 et docs/REFERENCES.md). Ce test reste un garde-fou contre la circularité,
+pas une validation par un tiers humain indépendant, qui demeure souhaitable
+avant publication.
 
 ## Défauts trouvés pendant M5.1
 

@@ -99,7 +99,7 @@ Message d'erreur renvoyé par le SDK officiel pour M05 :
 | Sonde | Mcp-Method contre corps | Mcp-Name contre corps | MCP-Protocol-Version contre corps |
 |-------|-------------------------|-----------------------|-----------------------------------|
 | Analyseur PCAP | oui | oui | oui |
-| Zeek + zeek-mcp-sentinel | oui | **non** : le paquet ne lit dans le corps que la méthode (minimisation des données) ; M05 n'est donc pas vu côté Zeek | **non** : le paquet ne lit pas le `_meta` du corps, donc le conflit de version n'est pas vu côté Zeek |
+| Zeek + zeek-mcp-sentinel | oui | **non** : le paquet ne lit dans le corps que la méthode (minimisation des données) ; M05 n'est donc pas vu côté Zeek | oui (depuis M5.1) : le paquet lit la version du `_meta` du corps (`mcp_meta_version_body`), dans la même borne de 4 Ko |
 
 ## Limites
 

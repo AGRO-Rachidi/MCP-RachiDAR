@@ -1,8 +1,9 @@
 # Journal de bord, MCP-SENTINEL
 
-Rédigé par Claude Code, supervisé par AGRO Rachidi. Les entrées décrivent le
+Claude Code (rédacteur), supervisé par AGRO Rachidi. Les entrées décrivent le
 travail réalisé par l'outil sous cette supervision ; « nous » y désigne cet
-attelage, jamais AGRO seul.
+attelage, jamais AGRO seul. Aucun texte de ce dépôt n'est écrit au nom d'AGRO
+ni à sa première personne.
 
 ## Écarts assumés par rapport au cahier des charges initial
 
@@ -518,14 +519,32 @@ présentés comme tels dans l'article.
   DESYNC_EN_TETE_CORPS sur un conflit de VERSION aussi. Angle mort.
   Conduite (consigne superviseur) : score au gel publié tel quel ; correction
   APRÈS le gel (verifier_desync étendu à la version + 3 tests) ; score corrigé
-  publié séparément. Réserve : révision 2026-07-28 non vérifiable publiquement,
-  on retient la lecture littérale la plus stricte.
-- Correction faite : verifier_desync compare MCP-Protocol-Version au _meta du
-  corps quand les deux sont présents. Rejeu du jeu aveugle avec le code corrigé
-  : 17 alertes identiques, AUCUNE régression (le conflit de version n'était que
-  dans l'artefact de S09, pas dans les scénarios). Couverture nouvelle démontrée
-  par test unitaire ; Zeek ne lit pas le _meta, donc ne voit pas ce cas (limite
-  documentée dans DESYNC.md). pytest 122, sigma propre.
+  publié séparément. Source VÉRIFIÉE : la révision 2026-07-28 est publique
+  (modelcontextprotocol.io, relue le 2026-10-29) et impose explicitement que
+  MCP-Protocol-Version égale le _meta du corps, sinon 400 HeaderMismatch. Un
+  rapport antérieur l'avait dite « non vérifiable » : erreur corrigée.
+- Correction faite (deux sondes) : verifier_desync compare MCP-Protocol-Version
+  au _meta du corps quand les deux sont présents ; le paquet Zeek lit désormais
+  la version du _meta (mcp_meta_version_body), même borne de 4 Ko, pour voir le
+  conflit aussi (consigne superviseur point 3). Rejeu du jeu aveugle avec le
+  code et le paquet corrigés : 17 alertes identiques, AUCUNE régression, PCAP et
+  Zeek toujours identiques (le conflit n'était que dans l'artefact de S09).
+  Couverture démontrée par 5 tests (3 PCAP, 2 Zeek). pytest 124, sigma propre.
+  Note : les journaux Zeek du corpus de développement (datasets/.../zeek/)
+  précèdent la colonne mcp_meta_version_body ; le parser gère son absence (aucun
+  flux du corpus ne porte de conflit de version), ils restent valides et
+  régénérables au besoin.
+- Complément S01 (connectivité sortante, point 4 superviseur) : recapture avec
+  filtre incluant le port 9000 (scripts/capturer_s01_sortant.sh,
+  test-aveugle-S01-sortant.pcap). Aucune branche sortante : mcp-pinot est à
+  session et répond 400 "Missing session ID" au tools/call nu, rejet avant
+  relais. Le relais confused deputy est déjà capturé dans le corpus
+  (heritee-session-pinot.pcap P04/P05, sortie déclarée donc pas d'alerte).
+- Source spec VÉRIFIÉE (point 2) : révision 2026-07-28 publique
+  (modelcontextprotocol.io, relue le 2026-10-29), REFERENCES.md exact ; un
+  rapport antérieur la disait à tort non vérifiable, corrigé.
+- Signature (point 1) : mention "Claude Code (rédacteur), supervisé par AGRO
+  Rachidi" ; aucun texte au nom d'AGRO.
 - Défauts de script corrigés AVANT la mesure finale : échec curl cassant le
   CSV (un gros téléchargement concurrent affamait la RAM) ; absence d'attente
   de disponibilité des serveurs lents (uvicorn) avant la capture.

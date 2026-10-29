@@ -47,7 +47,8 @@ import argparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mcp_common import (                      # noqa: E402
-    MCP_METHODS, ecrire_jsonl, evaluer_requete, verifier_incoherence_host,
+    MCP_METHODS, META_VERSION, ecrire_jsonl, evaluer_requete,
+    verifier_incoherence_host,
     detecter_version_protocole, verifier_desync,
     resultat_reponse, severite_selon_resultat, resultat_serveur,
     motif_rebinding, alertes_frequence, FREQUENCE_FENETRE_DEFAUT,
@@ -285,9 +286,9 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
         code = _val(enreg, "status_code")
         ts = _iso(ts_epoch(enreg))
 
-        # Version : Zeek ne voit que l'en-tête MCP-Protocol-Version et la
-        # méthode ; la version portée par le corps (_meta, initialize) lui
-        # échappe (voir docs/ZEEK.md).
+        # Version : Zeek voit l'en-tête MCP-Protocol-Version, la méthode, et
+        # (via le paquet) la version portée par le corps, qu'elle vienne d'un
+        # initialize hérité ou du _meta moderne (voir docs/ZEEK.md).
         en_tetes = _en_tetes_mcp(enreg)
         rpc = {"method": methode} if methode else {}
         # Nom d'outil lu dans le corps par le paquet (option log_tool_name) :
@@ -302,6 +303,14 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
         ver_corps = _val(enreg, "mcp_protocol_version_body")
         if ver_corps:
             rpc.setdefault("params", {})["protocolVersion"] = ver_corps
+        # Version portée par le _meta du corps (révision 2026-07-28), lue par le
+        # paquet : la replacer dans params._meta pour que detecter_version et
+        # verifier_desync comparent en-tête et corps comme la sonde PCAP (sinon
+        # le conflit de version échappait à Zeek).
+        meta_ver = _val(enreg, "mcp_meta_version_body")
+        if meta_ver:
+            params = rpc.setdefault("params", {})
+            params.setdefault("_meta", {})[META_VERSION] = meta_ver
         version = detecter_version_protocole(en_tetes, rpc)
 
         hotes = politique.hotes_declares(serveur[1]) if politique else None
@@ -322,12 +331,14 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
                 alerte["motif"] = motif_rebinding(host_declare)
             nouvelles.append(alerte)
 
-        # Désynchronisation : la méthode est toujours comparable ; le nom
-        # d'outil seulement si le paquet l'a lu dans le corps. Sans nom lu,
-        # on ne compare PAS Mcp-Name (inconnu n'est pas différent).
+        # Désynchronisation : la méthode est toujours comparable ; la version
+        # en-tête/corps dès que le paquet a lu le _meta ; le nom d'outil
+        # seulement si le paquet l'a lu dans le corps. Sans nom lu, on ne
+        # compare PAS Mcp-Name (inconnu n'est pas différent).
         if methode:
             desaccords = [d for d in verifier_desync(en_tetes, rpc)
-                          if d["entete"] == "Mcp-Method" or nom_corps]
+                          if d["entete"] in ("Mcp-Method", "MCP-Protocol-Version")
+                          or nom_corps]
             if desaccords:
                 resume = "; ".join(f"{d['entete']}='{d['valeur_entete']}' contre "
                                    f"corps='{d['valeur_corps']}'" for d in desaccords)

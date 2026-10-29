@@ -100,7 +100,12 @@ NON VÉRIFIÉ.
 ## Spécification MCP, révision 2026-07-28, transport Streamable HTTP
 
 Source : https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
-(consultée le 2026-10-24). Compléments :
+(consultée le 2026-10-24, relue le 2026-10-29). Tous les points ci-dessous (en-tête
+MCP-Protocol-Version devant égaler le `_meta` du corps sinon 400 HeaderMismatch
+-32020, en-têtes Mcp-Method / Mcp-Name, sections Protocol Version Header et
+Server Validation, méthode server/discover, fonctionnement sans état) ont été
+confirmés mot pour mot sur la page officielle, y compris l'exemple de corps
+portant `io.modelcontextprotocol/protocolVersion`. Compléments :
 https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning et
 https://modelcontextprotocol.io/specification/2026-07-28/basic/transports.
 

@@ -144,3 +144,48 @@ def test_zeek_version_du_corps_lue(tmp_path):
     ok, n, rates = _conformite("mcp-2026", os.path.join(ZEEK, "mcp-2026", "http.log"),
                                tmp_path, pol)
     assert (ok, n) == (18, 18), rates
+
+
+def test_zeek_desync_version_en_tete_corps(tmp_path):
+    """Point M5.1 (après gel) : le paquet lit désormais la version du _meta du
+    corps (mcp_meta_version_body). Un en-tête MCP-Protocol-Version qui la
+    contredit lève DESYNC_EN_TETE_CORPS côté Zeek aussi, comme la sonde PCAP
+    (Server Validation, spec 2026-07-28)."""
+    import json
+    enreg = {
+        "ts": "2026-10-29T00:00:00Z", "uid": "CV", "id.orig_h": "172.20.128.5",
+        "id.orig_p": 55555, "id.resp_h": "172.20.10.41", "id.resp_p": 6400,
+        "method": "POST", "host": "localhost:6400", "uri": "/mcp",
+        "status_code": 200,
+        "mcp_method_header": "tools/call", "mcp_method_body": "tools/call",
+        "mcp_name_header": "echo", "mcp_tool_name_body": "echo",
+        "mcp_protocol_version": "2025-03-26",      # en-tête
+        "mcp_meta_version_body": "2026-07-28",     # corps (_meta)
+    }
+    httplog = tmp_path / "http.log"
+    httplog.write_text(json.dumps(enreg) + "\n")
+    sortie = tmp_path / "alertes.jsonl"
+    z.analyser_zeek_http(str(httplog), chemin_log=str(sortie))
+    types = [json.loads(l)["type"] for l in sortie.read_text().splitlines() if l.strip()]
+    assert "DESYNC_EN_TETE_CORPS" in types
+
+
+def test_zeek_pas_de_desync_version_si_coherente(tmp_path):
+    import json
+    enreg = {
+        "ts": "2026-10-29T00:00:00Z", "uid": "CV2", "id.orig_h": "172.20.128.5",
+        "id.orig_p": 55556, "id.resp_h": "172.20.10.41", "id.resp_p": 6400,
+        "method": "POST", "host": "localhost:6400", "uri": "/mcp",
+        "status_code": 200,
+        "mcp_method_header": "tools/call", "mcp_method_body": "tools/call",
+        "mcp_name_header": "echo", "mcp_tool_name_body": "echo",
+        "mcp_protocol_version": "2026-07-28",
+        "mcp_meta_version_body": "2026-07-28",
+    }
+    httplog = tmp_path / "http.log"
+    httplog.write_text(json.dumps(enreg) + "\n")
+    sortie = tmp_path / "alertes.jsonl"
+    z.analyser_zeek_http(str(httplog), chemin_log=str(sortie))
+    contenu = sortie.read_text() if sortie.exists() else ""
+    types = [json.loads(l)["type"] for l in contenu.splitlines() if l.strip()]
+    assert "DESYNC_EN_TETE_CORPS" not in types

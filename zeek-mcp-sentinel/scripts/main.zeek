@@ -67,6 +67,13 @@ redef record HTTP::Info += {
 	## que par le corps (pas d'en-tête) : sans cela, VERSION_PROTOCOLE_OBSOLETE
 	## serait indécidable côté Zeek. Une date de version n'est pas un secret.
 	mcp_protocol_version_body: string &log &optional;
+	## Version du protocole portée par le _meta du corps (révision 2026-07-28,
+	## clé io.modelcontextprotocol/protocolVersion). Comparée à l'en-tête
+	## MCP-Protocol-Version, elle révèle une désynchronisation de VERSION
+	## (Server Validation de la spec : un en-tête contredisant le corps DOIT
+	## être rejeté). Sans cela, ce conflit échappait à Zeek. Une date de
+	## version n'est pas un secret.
+	mcp_meta_version_body: string &log &optional;
 
 	## Tampon interne (non journalisé : pas de &log) des premiers octets du
 	## corps, vidé dès que tout le nécessaire est extrait.
@@ -84,6 +91,12 @@ function mcp_extraction_terminee(c: connection): bool
 	if ( log_tool_name && m == "tools/call" && ! c$http?$mcp_tool_name_body )
 		return F;
 	if ( m == "initialize" && ! c$http?$mcp_protocol_version_body )
+		return F;
+	# Requête moderne (en-tête Mcp-Method présent) : attendre aussi la version
+	# du _meta, pour pouvoir la comparer à l'en-tête MCP-Protocol-Version. Sinon
+	# l'extraction se terminerait dès la méthode lue et viderait le tampon avant
+	# le _meta, qui vient après params dans le corps.
+	if ( c$http?$mcp_method_header && ! c$http?$mcp_meta_version_body )
 		return F;
 	return T;
 	}
@@ -186,6 +199,20 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
 			{
 			local pv = split_string(ver, /\"/);
 			c$http$mcp_protocol_version_body = pv[|pv| - 2];
+			}
+		}
+
+	# Version portée par le _meta du corps (révision 2026-07-28). Tentée sur
+	# toute requête : le _meta vient après params, donc après la méthode et le
+	# nom d'outil. Une date de version, pas un secret.
+	if ( ! c$http?$mcp_meta_version_body )
+		{
+		local mv = find_first(c$http$mcp_tampon,
+		    /\"io\.modelcontextprotocol\/protocolVersion\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/);
+		if ( mv != "" )
+			{
+			local mvp = split_string(mv, /\"/);
+			c$http$mcp_meta_version_body = mvp[|mvp| - 2];
 			}
 		}
 
