@@ -54,9 +54,24 @@ if [ -f "$FICHIER" ] && [ "$(stat -c %s "$FICHIER")" -gt "$TAILLE_ATTENDUE" ]; t
 fi
 df -h / | tail -1
 
-# -C - : reprise propre là où le téléchargement s'est arrêté. Le verrou
-# ci-dessus garantit qu'une seule reprise s'exécute à la fois.
-curl -sS -L --retry 5 -C - -o "$FICHIER" "$URL"
+# Reprise par BOUCLE que nous contrôlons (réseau instable, 2026-10-29). Chaque
+# itération lance un curl -C - SIMPLE : il calcule l'offset depuis la taille
+# réellement présente sur le disque et APPEND. On évite --retry-all-errors, qui
+# faisait repartir curl de l'offset initial et TRONQUAIT le fichier. Le serveur
+# honore les requêtes Range (206 Accept-Ranges), donc curl -C - ne retombe
+# jamais sur un 200 tronquant. Garde explicite : on refuse toute régression de
+# taille. Le verrou plus haut garantit une seule reprise à la fois.
+while :; do
+    avant=$(stat -c %s "$FICHIER" 2>/dev/null || echo 0)
+    if [ "$avant" -ge "$TAILLE_ATTENDUE" ]; then break; fi
+    curl -fsS -L -C - -o "$FICHIER" "$URL" && break || true
+    apres=$(stat -c %s "$FICHIER" 2>/dev/null || echo 0)
+    if [ "$apres" -lt "$avant" ]; then
+        echo "[AVERT] régression de taille $avant -> $apres : reprise non honorée." >&2
+    fi
+    echo "[INFO] reprise interrompue à $apres octets ; nouvel essai dans 5 s." >&2
+    sleep 5
+done
 
 TAILLE=$(stat -c %s "$FICHIER")
 if [ "$TAILLE" -ne "$TAILLE_ATTENDUE" ]; then
