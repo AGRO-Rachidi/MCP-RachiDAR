@@ -586,3 +586,26 @@ présentés comme tels dans l'article.
   plus élevés depuis le corpus v1.1).
 - Limite : trafic de labo amplifié par copie ; machine partagée, ordres de
   grandeur à retenir plutôt que chiffres absolus.
+
+### M5.5, Conformité du SDK TypeScript officiel (2026-10-29)
+- Réalisation : cible bâtie sur le SDK TypeScript OFFICIEL v2
+  (@modelcontextprotocol/server 2.4.0, node 2.1.2), targets/mcp-2026-typescript/,
+  soumise au banc scripts/tester_conformite.sh.
+- Constat vérifié (inattendu) : le SDK TS stable 2.4.0 NE NÉGOCIE PAS 2026-07-28.
+  LATEST_PROTOCOL_VERSION = 2025-11-25 ; SUPPORTED sans 2026-07-28 ;
+  DEFAULT_NEGOTIATED = 2025-03-26. Une requête 2026-07-28 est rejetée
+  (400, -32000 « Unsupported protocol version »). Le code 2026-07-28 existe mais
+  est inactif ; forcer supportedProtocolVersions ne l'active pas (garde version
+  future). Donc T1/T2 (désync) ne s'appliquent pas : ce n'est pas « accepte la
+  désync », c'est « reste en époque 2025-11-25 à session ».
+- Honnêteté source : le README du paquet annonce 2026-07-28, mais la 2.4.0
+  négocie 2025-11-25. REFERENCES.md corrigé (mention TS « implémente 2026-07-28 »
+  marquée NON VÉRIFIÉE au niveau du comportement). Seul le SDK Python a été vu
+  négocier réellement 2026-07-28 (M4.5, CONFORME).
+- Divulgation : rien à divulguer comme faille ; l'écart est documentaire et
+  public (npm + code). Cas proche suivi en amont (typescript-sdk #2108).
+- Cadre communautaire : reporté (mission « si la machine suit »), pour ne pas
+  enchaîner un build lourd ; beaucoup de cadres s'appuient sur les SDK officiels
+  et hériteraient du même plafond. Licence appsecco/vulnerable-mcp-servers-lab :
+  MIT (vérifiée le 2026-10-29).
+- Détail : docs/CONFORMITE.md (section SDK TypeScript).

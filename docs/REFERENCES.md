@@ -171,6 +171,18 @@ Implémentations officielles de la révision 2026-07-28 (vérifiées le
 `@modelcontextprotocol/server` 2.x (la ligne `@modelcontextprotocol/sdk` 1.x
 reste sur l'ancienne époque).
 
+Correction vérifiée (M5.5, 2026-10-29) : le README du SDK TypeScript v2 annonce
+« implementing the 2026-07-28 MCP spec », MAIS la version stable publiée 2.4.0
+négocie au plus 2025-11-25. Constantes lues dans le paquet installé :
+`LATEST_PROTOCOL_VERSION = 2025-11-25`,
+`SUPPORTED_PROTOCOL_VERSIONS = [2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05,
+2024-10-07]`, `DEFAULT_NEGOTIATED = 2025-03-26`. Le code 2026-07-28 est présent
+mais inactif par défaut, et ne s'active pas via `supportedProtocolVersions`
+(garde « version future inconnue »). Pour le SDK TypeScript, la mention
+« implémente 2026-07-28 » est donc NON VÉRIFIÉE au niveau du comportement
+négocié de la 2.4.0 ; seul le SDK Python a été vu négocier réellement
+2026-07-28 (voir docs/CONFORMITE.md).
+
 ## Guides et référentiels
 
 - NSA Artificial Intelligence Security Center, avec le Software Engineering
