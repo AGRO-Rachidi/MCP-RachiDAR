@@ -222,6 +222,34 @@ selon le protocole de `docs/PROPOSITION_EVALUATION.md`.
 
 ---
 
+## Généralisation et négatifs difficiles (mission 5)
+
+La validation fonctionnelle ci-dessus porte sur le jeu de DÉVELOPPEMENT. La
+mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
+
+- **Jeu de test à l'aveugle** (`datasets/.../test-aveugle/`, `docs/EVALUATION.md`
+  partie 1) : 10 scénarios rédigés par un agent sans accès à l'implémentation,
+  détection GELÉE avant la mesure. Accord brut avec l'analyste : 8/10 ; les deux
+  sondes PCAP et Zeek produisent le même ensemble d'alertes ; 6/6 alertes
+  d'attaque détectées. Un défaut découvert (version en-tête/corps non vérifiée)
+  a été corrigé après le gel, score corrigé publié à part.
+- **Négatifs difficiles** (`datasets/.../negatifs-difficiles/`,
+  `docs/EVALUATION.md` partie 3) : de vrais logiciels tiers parlant JSON ou
+  JSON-RPC 2.0 en clair sans être MCP (geth, rqlite, CouchDB). **Zéro faux
+  positif** : la sonde discrimine MCP par ses méthodes, pas par l'enveloppe.
+- **Conformité des SDK** (`docs/CONFORMITE.md`) : le SDK officiel Python négocie
+  et rejette la désynchronisation (CONFORME 2026-07-28) ; le SDK officiel
+  TypeScript stable (2.4.0), lui, ne négocie pas encore 2026-07-28 (il reste en
+  2025-11-25), constat vérifié et documenté.
+- **Débit et architecture** (`docs/PERFORMANCES.md`, `docs/ARCHITECTURE.md`) :
+  débit des deux sondes en paquets/s et Mb/s ; Python pour la recherche
+  hors-ligne, Zeek pour le déploiement continu, même source de règles.
+
+Corpus porté en **v1.2** (ajout des dossiers `test-aveugle/` et
+`negatifs-difficiles/` ; `CHANGELOG.md`).
+
+---
+
 ## Limites, et comment elles sont traitées
 
 Ce projet reste une preuve de concept. Les trois limites initialement
