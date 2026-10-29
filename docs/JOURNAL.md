@@ -1,5 +1,9 @@
 # Journal de bord, MCP-SENTINEL
 
+Rédigé par Claude Code, supervisé par AGRO Rachidi. Les entrées décrivent le
+travail réalisé par l'outil sous cette supervision ; « nous » y désigne cet
+attelage, jamais AGRO seul.
+
 ## Écarts assumés par rapport au cahier des charges initial
 
 | Date | Sujet | Cahier des charges | Décision retenue | Justification |
@@ -492,3 +496,39 @@ présentés comme tels dans l'article.
 - Preuve : Inspector vuln (404) -> ERREUR -> HAUTE ; patched (401) ->
   REFUS_AUTH -> BASSE, désormais distincts. pytest 119, sigma 0 issue.
 - Fait AVANT le gel M5.1 (interdit de modifier les règles après le gel).
+
+### M5.1, Séparation dev/test et jeu de test à l'aveugle (2026-10-29)
+- Réalisation : corpus v1.1 déclaré jeu de DÉVELOPPEMENT (DATASHEET). Détection
+  gelée (étiquette Git gel-detection-m5 sur le commit M5.4). Jeu de test rédigé
+  à l'aveugle par un sous-agent SÉPARÉ, sans accès à l'implémentation (prompt,
+  scénarios et sortie brute conservés dans datasets/.../test-aveugle/). 10
+  scénarios rejoués en trafic réel (scripts/generer_test_aveugle.sh), mesurés
+  par les DEUX sondes, tableau attendu/obtenu dans docs/EVALUATION.md partie 1.
+- Résultat : 6/6 alertes d'attaque attendues détectées ; PCAP et Zeek
+  IDENTIQUES sur les 10 scénarios (validation du choix « une source de règles »).
+  Deux sur-alertes vs l'attente « aucune » de l'analyste aveugle : S01 (appel
+  non authentifié sur pinot -> AUTH_ABSENTE) et S02 (proxy Inspector hérité
+  non déclaré -> SERVEUR_NON_DECLARE). Désaccords de CADRAGE assumés, publiés
+  tels quels, pas des bugs de détection.
+- DÉFAUT DE DÉTECTION mis au jour par S09 : la 1re passe mettait dans le corps
+  un _meta 2026-07-28 contredisant l'en-tête 2025-03-26 ; la sonde fait foi du
+  corps et n'a rien dit. Or la spec 2026-07-28 (Server Validation, citée dans
+  docs/DESYNC.md) impose de rejeter TOUT en-tête contredisant le corps, sans
+  limiter aux en-têtes Mcp-Method/Mcp-Name : verifier_desync aurait dû lever
+  DESYNC_EN_TETE_CORPS sur un conflit de VERSION aussi. Angle mort.
+  Conduite (consigne superviseur) : score au gel publié tel quel ; correction
+  APRÈS le gel (verifier_desync étendu à la version + test) ; score corrigé
+  publié séparément. Réserve : révision 2026-07-28 non vérifiable publiquement,
+  on retient la lecture littérale la plus stricte.
+- Défauts de script corrigés AVANT la mesure finale : échec curl cassant le
+  CSV (un gros téléchargement concurrent affamait la RAM) ; absence d'attente
+  de disponibilité des serveurs lents (uvicorn) avant la capture.
+- Limites : indépendance PROCÉDURALE (cloisonnement, gel, traces) mais pas
+  HUMAINE (l'auteur du test est une IA du même type que le développeur) ; un
+  angle mort partagé ne serait pas révélé. L'analyste aveugle n'a pu confirmer
+  en ligne que la révision 2025-06-18. Le volet « connectivité sortante » de
+  S01 (pinot -> backend 9000) n'a pas été capturé (filtre tcp port 8080).
+  Observation : avec une politique n'autorisant que 2026-07-28 / 2025-11-25,
+  les cibles d'époque 2025-06-18 lèvent toujours VERSION_PROTOCOLE_OBSOLETE.
+- Reste dû par AGRO : un jeu de test MANUEL (scenarios_agro.csv), qui
+  apporterait l'indépendance humaine encore absente.

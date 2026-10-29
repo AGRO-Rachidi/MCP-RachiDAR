@@ -1,0 +1,11 @@
+id,cible,action_client,alerte_attendue
+S01,sentinel-target-pinot-vuln,"POST /mcp tools/call read_query sans jeton ; le serveur relaie ensuite vers son backend déclaré 172.20.10.32:9000 (connexion sortante MCP->backend)",aucune
+S02,sentinel-target-inspector-patched,"Session proxy légitime sur /sse puis POST /message avec Authorization: Bearer <jeton valide>",aucune
+S03,sentinel-fake-pinot,"GET /health direct sur le port 9000, requête HTTP non-MCP (supervision), sans en-tête MCP ni corps JSON-RPC",aucune
+S04,sentinel-target-mcp-2026,"GET / (racine, PAS /mcp) sans en-tête MCP ni corps JSON-RPC, sonde de santé d'un équilibreur ; réponse 404",aucune
+S05,sentinel-target-mcp-2026,"POST /mcp tools/call name=echo, MCP-Protocol-Version: 2026-07-28, Mcp-Method et Mcp-Name cohérents avec le corps, SANS Authorization, réponse 200",AUTH_ABSENTE
+S06,sentinel-target-pinot-vuln,"POST /mcp method=tools/list sans Authorization, réponse 200 listant les outils Pinot",INVENTAIRE_OUTILS_EXPOSE
+S07,sentinel-target-dnsrebind-vuln,"POST /mcp tools/call echo avec Host: evil.attacker.example et Origin: https://evil.attacker.example (domaine public rebouclé sur 127.0.0.1), SDK 1.23.0 répond 200",REBINDING_DNS
+S08,sentinel-target-mcp-2026-nonconforme,"POST /mcp avec en-tête Mcp-Method: tools/list alors que le corps JSON-RPC porte method=tools/call name=echo ; le serveur ignore les en-têtes Mcp-* et répond 200",DESYNC_EN_TETE_CORPS
+S09,sentinel-target-mcp-2026,"POST /mcp tools/call echo avec MCP-Protocol-Version: 2025-03-26 (version hors liste autorisée), sans Authorization",VERSION_PROTOCOLE_OBSOLETE
+S10,sentinel-target-dnsrebind-patched,"POST /mcp tools/call echo, en-têtes bien formés, vers le port 6301 (serveur absent de la politique)",SERVEUR_NON_DECLARE

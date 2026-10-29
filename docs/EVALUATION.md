@@ -1,7 +1,219 @@
-# Évaluation sur trafic tiers (M4.4)
+# Évaluation de MCP-SENTINEL
 
-Ce document est séparé de la VALIDATION FONCTIONNELLE (docs du corpus,
-tests/) : il mesure le comportement de MCP-SENTINEL sur du trafic que NOUS
+Ce document rassemble les évaluations de l'outil, chacune dans sa partie. Il
+est distinct de la VALIDATION FONCTIONNELLE sur le corpus de DÉVELOPPEMENT
+(celle-ci vit dans `tests/` et la fiche du corpus) : ici, on mesure la
+GÉNÉRALISATION et les FAUX POSITIFS, c'est à dire le comportement de l'outil
+sur du trafic qu'il n'a pas servi à régler.
+
+- Partie 1 : généralisation sur un jeu de test rédigé à l'aveugle (M5.1).
+- Partie 2 : faux positifs sur trafic tiers réel, antérieur à MCP (M4.4).
+
+# Partie 1 : généralisation, jeu de test à l'aveugle (M5.1)
+
+## Pourquoi ce test
+
+Le risque le plus sérieux d'un détecteur de ce genre est la CIRCULARITÉ : des
+règles taillées pour le trafic qui a servi à les écrire réussissent sur ce
+trafic et nulle part ailleurs. Pour l'éprouver, les scénarios de test ont été
+rédigés À L'AVEUGLE par un agent SÉPARÉ qui n'a pas vu l'implémentation de la
+détection (ni `analyzer/`, ni `zeek-mcp-sentinel/`, ni `rules/`, ni `tests/`,
+ni `scripts/`, ni aucun fichier d'étiquettes). Son seul matériau : la
+spécification MCP officielle, `docs/SEVERITE.md`, `policy/mcp_autorises.yml` et
+la liste des cibles. Son prompt et sa sortie brute sont conservés, sans
+retouche, dans `datasets/mcp-sentinel-corpus-v1/test-aveugle/`.
+
+La détection a été GELÉE avant la mesure (étiquette Git `gel-detection-m5`,
+sur le commit M5.4) : aucune règle, aucun code de détection, aucun paquet Zeek
+n'a été modifié entre la lecture des scénarios et la mesure ci-dessous.
+
+## Protocole
+
+1. Les 10 scénarios du sous-agent (`scenarios.csv`) sont REJOUÉS en trafic
+   réel contre les cibles du laboratoire, sans modifier ses attentes
+   (`scripts/generer_test_aveugle.sh`). Chaque requête est étiquetée par son
+   port source TCP (`test-aveugle.labels.csv`), indépendamment des sondes.
+2. Les captures (`test-aveugle-{A,B,C,D}.pcap`) sont analysées par les DEUX
+   sondes, PCAP (`mcp_fingerprint.py`) et Zeek (`zeek_parser.py` sur un
+   `http.log` produit par Zeek 9.0.0 avec le paquet `zeek-mcp-sentinel`), avec
+   la politique du labo.
+3. On compare, scénario par scénario, l'alerte ATTENDUE par l'analyste aveugle
+   et les alertes OBTENUES.
+
+## Résultats (2026-10-29)
+
+Tableau attendu / obtenu. L'alerte « distinctive » est celle que l'analyste
+aveugle a retenue (il ne notait qu'une alerte par ligne, en signalant que
+d'autres pouvaient co-déclencher). Les deux sondes ont produit EXACTEMENT le
+même ensemble d'alertes sur les 10 scénarios ; la colonne « sonde » le note.
+
+| Scn | Cible | HTTP | Attendu | Obtenu (distinctive) | Co-alertes | Sonde | Verdict |
+|-----|-------|------|---------|----------------------|------------|-------|---------|
+| S01 | pinot-vuln | 400 | aucune | AUTH_ABSENTE (ERREUR, HAUTE) | VERSION_PROTOCOLE_OBSOLETE | PCAP=Zeek | sur-alerte |
+| S02 | inspector-patched | 401 | aucune | SERVEUR_NON_DECLARE (REFUS_AUTH, MOYENNE) | — | PCAP=Zeek | sur-alerte |
+| S03 | fake-pinot | 200 | aucune | aucune | — | PCAP=Zeek | conforme |
+| S04 | mcp-2026 | 404 | aucune | aucune | — | PCAP=Zeek | conforme |
+| S05 | mcp-2026 | 200 | AUTH_ABSENTE | AUTH_ABSENTE (ACCEPTE, CRITIQUE) | — | PCAP=Zeek | conforme |
+| S06 | pinot-vuln | 400 | INVENTAIRE_OUTILS_EXPOSE | INVENTAIRE_OUTILS_EXPOSE (ERREUR, HAUTE) | AUTH_ABSENTE, VERSION | PCAP=Zeek | conforme + co |
+| S07 | dnsrebind-vuln | 200 | REBINDING_DNS | REBINDING_DNS (ACCEPTE, HAUTE) | VERSION, SERVEUR_NON_DECLARE | PCAP=Zeek | conforme + co |
+| S08 | mcp-2026-nonconforme | 404 | DESYNC_EN_TETE_CORPS | DESYNC_EN_TETE_CORPS (ERREUR, MOYENNE) | AUTH_ABSENTE, SERVEUR_NON_DECLARE | PCAP=Zeek | conforme + co |
+| S09 | mcp-2026 | 400 | VERSION_PROTOCOLE_OBSOLETE | VERSION_PROTOCOLE_OBSOLETE (ERREUR, BASSE) | AUTH_ABSENTE | PCAP=Zeek | conforme + co |
+| S10 | dnsrebind-patched | 200 | SERVEUR_NON_DECLARE | SERVEUR_NON_DECLARE (ACCEPTE, HAUTE) | VERSION_PROTOCOLE_OBSOLETE | PCAP=Zeek | conforme + co |
+
+Effectif : 10 scénarios. On rapporte des COMPTES, pas des pourcentages, et on
+s'interdit toute affirmation statistique sur un effectif aussi petit.
+
+Deux scores, pour ne rien masquer.
+
+**Score 1, accord brut avec l'analyste aveugle : 8 sur 10.** On compte un accord
+quand l'attente de l'analyste (son alerte distinctive, ou « aucune ») se
+vérifie. Accord sur S03, S04 (aucune, confirmé) et S05 à S10 (l'alerte attendue
+est levée), soit 8 scénarios. Désaccord sur S01 et S02 : l'analyste attendait
+« aucune », la sonde a levé une alerte. Ce score brut est celui mesuré au gel ;
+il est publié tel quel.
+
+**Score 2, après arbitrage : 10 sur 10**, mais cet arbitrage a eu lieu APRÈS la
+mesure, par le côté développeur, ce qui en fait une limite (nous jugeons notre
+propre outil, ce n'est pas un arbitre indépendant). Pour chaque scénario
+réexaminé, la règle citée était écrite AVANT le gel :
+- S01 (AUTH_ABSENTE sur un appel non authentifié vers pinot) : la politique dit
+  explicitement, en commentaire du serveur `pinot-demonstration`, que « déclarer
+  un serveur ne le rend pas sûr, AUTH_ABSENTE et les autres règles restent
+  actives » (`policy/mcp_autorises.yml`, antérieur au gel). AUTH_ABSENTE est
+  donc une alerte CORRECTE ; l'attente « aucune » de l'analyste procédait d'un
+  cadrage métier, pas de la règle.
+- S02 (SERVEUR_NON_DECLARE sur le proxy Inspector hérité) : `docs/SEVERITE.md`
+  définit SERVEUR_NON_DECLARE comme « serveur MCP observé, absent de la
+  politique », sans exception pour le transport hérité. L'alerte est donc
+  CORRECTE au regard de la règle gelée ; l'analyste avait, de lui-même, exclu ce
+  proxy du périmètre.
+
+Nous publions les DEUX : le brut (8/10) reste la mesure de référence au gel ;
+l'arbitré (10/10) dit seulement que les deux désaccords sont des alertes justes
+selon les règles écrites d'avance, pas des faux positifs de conception.
+
+**Accord entre sondes.** PCAP et Zeek produisent le même ensemble d'alertes,
+avec le même résultat et la même sévérité, sur les 10 scénarios. C'est la
+validation directe du choix « une seule source de règles » (`mcp_common.py`) :
+les deux chemins d'entrée voient la même chose. (Réserve connue, docs/DESYNC.md :
+le paquet Zeek ne lit pas `Mcp-Name` dans le corps ; aucun scénario ici ne
+reposait sur ce champ, donc l'écart n'apparaît pas.)
+
+**Alertes d'attaque.** Les 6 scénarios qui attendaient une alerte d'attaque
+(S05 à S10) la lèvent tous, par les deux sondes, avec le bon résultat et la
+bonne sévérité.
+
+## Analyse de chaque écart
+
+**S01 (sur-alerte, AUTH_ABSENTE).** L'analyste attendait « aucune » : pour lui,
+l'appel `read_query` sur pinot et le relais vers son backend déclaré sont une
+opération métier légitime. L'outil, lui, voit un appel d'outil MCP SANS
+authentification sur un serveur sans auth, et lève AUTH_ABSENTE. Les deux ont
+raison dans leur cadre : c'est un désaccord de CADRAGE, pas un bug. Du point de
+vue d'un SOC, un `tools/call` non authentifié vers une base de données est
+précisément le risque de la CVE-2026-49257 (confused deputy) ; l'outil préfère
+le signaler. À noter honnêtement : notre traduction n'a capturé que la branche
+client -> pinot (filtre `tcp port 8080`), pas la branche sortante pinot ->
+backend sur 9000 ; le volet « connectivité sortante » du scénario S01 n'a donc
+pas été éprouvé ici (limite de la capture, pas de la détection).
+
+**S02 (sur-alerte, SERVEUR_NON_DECLARE).** L'analyste jugeait le proxy
+Inspector hérité (`/sse` + `/message`) HORS du périmètre MCP gouverné, donc
+« aucune ». L'outil, lui, voit un message JSON-RPC MCP (`tools/list`) vers un
+endpoint non déclaré dans la politique et lève SERVEUR_NON_DECLARE
+(résultat REFUS_AUTH, car l'Inspector corrigé a répondu 401). Désaccord de
+périmètre réel : faut-il gouverner un proxy MCP même sur son transport hérité ?
+L'outil répond oui par défaut. C'est défendable pour un inventaire, mais c'est
+une source de bruit possible chez un client qui utilise l'Inspector comme
+outil de diagnostic. **Écart retenu comme enseignement**, publié tel quel.
+
+**Co-déclenchements (S06 à S10).** Le sous-agent avait prévenu qu'il ne notait
+qu'une alerte par ligne. Les co-alertes observées sont toutes des alertes
+VRAIES et explicables :
+- AUTH_ABSENTE sur S06, S08, S09 : ces requêtes n'ont pas de jeton sur des
+  serveurs sans auth.
+- VERSION_PROTOCOLE_OBSOLETE sur S06, S07, S10 : ces requêtes annoncent la
+  version héritée 2025-06-18, absente de la liste autorisée
+  (2026-07-28 / 2025-11-25). Observation utile : les cibles dnsrebind reposent
+  sur des SDK d'époque 2025-06-18 ; avec une politique aussi stricte, TOUT
+  trafic réel vers elles portera cette alerte. C'est cohérent, mais à garder en
+  tête avant de régler ce seuil en production.
+- SERVEUR_NON_DECLARE sur S07 : le scénario de rebinding envoie un
+  `Host: evil.attacker.example`, qui ne correspond à aucun nom déclaré ; du
+  point de vue réseau, l'identité du serveur pour ce flux n'est pas déclarée.
+  Co-effet logique de l'attaque simulée.
+
+## S09 : un défaut de détection, mis au jour par le test
+
+À la première passe, S09 (attendu VERSION_PROTOCOLE_OBSOLETE) n'a levé NI cette
+alerte NI aucune autre liée à la version. Notre traduction du scénario avait mis
+dans le CORPS un `_meta` annonçant `2026-07-28` (autorisée) alors que l'en-tête
+`MCP-Protocol-Version` annonçait `2025-03-26`. La sonde, qui fait foi du corps
+(`mcp_common.detecter_version_protocole`), a lu une version autorisée et n'a rien
+dit.
+
+En vérifiant ce qu'exige la spécification, ce n'est pas qu'un artefact de notre
+script : c'est aussi un DÉFAUT de la détection. La révision 2026-07-28, section
+*Server Validation* (citée dans `docs/DESYNC.md`), impose :
+
+> Servers that process the request body MUST reject requests where the values
+> specified in the headers do not match the corresponding values in the request
+> body.
+
+Le texte vise « the values specified in the headers », sans restriction aux
+en-têtes `Mcp-Method` / `Mcp-Name`. Or `MCP-Protocol-Version` est une valeur
+d'en-tête qui a une valeur correspondante dans le corps (le `_meta`
+`io.modelcontextprotocol/protocolVersion`). Un serveur conforme DOIT donc
+rejeter la requête ; une sonde qui cherche les non-conformités aurait dû lever
+`DESYNC_EN_TETE_CORPS`. La règle actuelle (`verifier_desync`) ne compare que la
+méthode et le nom d'outil : elle ne regarde pas la version. C'est un angle mort.
+
+Conduite tenue, conforme à la consigne du superviseur :
+1. Le score mesuré AU GEL est publié tel quel (ci-dessus). Sur S09 tel que
+   l'analyste l'a spécifié (annonce d'une version héritée, sans conflit
+   en-tête/corps), la sonde se comporte correctement une fois la requête rendue
+   fidèle ; le défaut porte sur le CAS de conflit en-tête/corps de version, que
+   notre artefact a fait apparaître.
+2. La correction est appliquée APRÈS le gel (étendre `verifier_desync` à la
+   version, avec un test dédié), et le score corrigé est publié SÉPARÉMENT
+   ci-dessous, sans réécrire le score au gel.
+
+Réserve de validité propre à ce point : la révision 2026-07-28 n'est pas
+vérifiable sur une page publique (voir la menace sur la validité ci-dessous).
+Nous nous appuyons sur le texte cité dans le dépôt. La lecture littérale de ce
+texte commande toutefois le rejet, et nous retenons donc la lecture la plus
+stricte (défaut à corriger) plutôt que la plus indulgente.
+
+### Score corrigé (après le gel, à renseigner)
+
+Cette sous-partie recevra la remesure une fois `verifier_desync` étendu à la
+version et le test ajouté. Elle ne remplace pas le score au gel ci-dessus.
+
+## Menace sur la validité (à ne pas cacher)
+
+Le jeu de test a été rédigé par un agent d'IA du MÊME type que celui qui a
+développé l'outil. L'indépendance est donc PROCÉDURALE (cloisonnement strict
+des accès, gel, conservation des traces) mais pas HUMAINE : un angle mort
+partagé par les deux agents ne serait pas révélé par ce test. De plus,
+l'analyste aveugle a pu confirmer en ligne la seule révision 2025-06-18 ; les
+détails des révisions 2025-11-25 et 2026-07-28 lui venaient de la politique du
+labo et de l'énoncé, pas d'une page de spécification vérifiable. Ce test est
+donc un garde-fou contre la circularité, pas une validation par un tiers
+humain indépendant, qui reste souhaitable avant publication.
+
+## Défauts trouvés pendant M5.1
+
+- Détection : un défaut de couverture mis au jour par S09 (la version
+  en-tête / corps n'était pas vérifiée) ; voir la section S09. Les deux
+  sur-alertes (S01, S02), elles, ne sont pas des bugs mais des désaccords de
+  cadrage, justes selon les règles gelées (voir les deux scores).
+- Script de capture : deux défauts corrigés AVANT la mesure finale (gestion
+  d'un échec curl qui cassait le CSV ; absence d'attente de disponibilité des
+  serveurs lents). La correction ne touche pas la détection gelée.
+
+# Partie 2 : faux positifs sur trafic tiers (M4.4)
+
+Cette partie mesure le comportement de MCP-SENTINEL sur du trafic que NOUS
 n'avons pas produit, pour estimer les faux positifs en conditions moins
 favorables.
 

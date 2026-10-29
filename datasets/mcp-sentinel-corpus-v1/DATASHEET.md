@@ -4,6 +4,17 @@ Fiche rédigée selon le modèle « Datasheets for Datasets » (T. Gebru et al.,
 Communications of the ACM, 64(12), 2021 ; arXiv:1803.09010). Les sept
 rubriques du modèle sont reprises. Historique des versions : `CHANGELOG.md`.
 
+## 0. Rôle : jeu de DÉVELOPPEMENT
+
+Ce corpus (v1.1) est le **jeu de développement** de MCP-SENTINEL : les règles,
+les seuils et le paquet Zeek ont été calibrés et mis au point dessus. Les
+scores obtenus sur lui (48/48) sont donc une **validation fonctionnelle**, pas
+une preuve de généralisation. Pour mesurer la généralisation, un **jeu de test
+tenu à l'écart** a été constitué séparément (M5.1), à partir de scénarios
+rédigés par un agent qui n'a pas vu l'implémentation, et la détection a été
+**gelée** (tag git `gel-detection-m5`) avant de le capturer. Voir
+`test-aveugle/` et `docs/EVALUATION.md`.
+
 ## 1. Motivation
 
 - **Pourquoi ce jeu de données ?** Pour évaluer la détection réseau des

@@ -1,0 +1,11 @@
+scenario,cible,port_serveur,ip_client,port_client,code_http,alerte_attendue
+S06,sentinel-target-pinot-vuln,8080,172.20.128.0,32978,400,INVENTAIRE_OUTILS_EXPOSE
+S01,sentinel-target-pinot-vuln,8080,172.20.128.0,32994,400,aucune
+S03,sentinel-fake-pinot,9000,172.20.128.0,39502,200,aucune
+S04,sentinel-target-mcp-2026,6400,172.20.128.0,57240,404,aucune
+S05,sentinel-target-mcp-2026,6400,172.20.128.0,57244,200,AUTH_ABSENTE
+S09,sentinel-target-mcp-2026,6400,172.20.128.0,57254,400,VERSION_PROTOCOLE_OBSOLETE
+S08,sentinel-target-mcp-2026-nonconforme,6401,172.20.128.0,49296,404,DESYNC_EN_TETE_CORPS
+S07,sentinel-target-dnsrebind-vuln,6300,172.20.128.0,57248,200,REBINDING_DNS
+S10,sentinel-target-dnsrebind-patched,6301,172.20.128.0,44670,200,SERVEUR_NON_DECLARE
+S02,sentinel-target-inspector-patched,6277,172.20.128.0,51030,401,aucune
