@@ -1,8 +1,7 @@
 # Journal de bord, MCP-SENTINEL
 
-Journal de bord du projet MCP-SENTINEL. « Nous » y désigne le travail réalisé
-sous supervision, jamais AGRO à titre personnel. Aucun texte de ce dépôt n'est
-signé ni rédigé au nom d'une personne.
+Journal de bord du projet MCP-SENTINEL (auteur : AGRO Rachidi). « Nous » y
+désigne le travail du projet. Le projet est publié au nom d'AGRO Rachidi.
 
 ## Écarts assumés par rapport au cahier des charges initial
 
