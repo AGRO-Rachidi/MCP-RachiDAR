@@ -416,6 +416,36 @@ mesure (Zeek 3 faux positifs) et le score corrigé (0), sans réécrire le premi
 Reste, côté Zeek, une seule passe (paquet, JSON) mesurée ici faute de relancer
 les trois passes du script sur 862 Mo ; la logique de parsing est identique.
 
+## M6.2 : un second trafic tiers, jamais vu (2026-10-30)
+
+Objection : les corrections de M5.3 ont été faites sur CTU-Normal-32 lui-même.
+On éprouve donc la détection sur une capture DIFFÉRENTE et JAMAIS VUE, mesurée
+UNE SEULE FOIS avec la détection telle qu'elle est, sans aucune correction
+préalable.
+
+Capture : Stratosphere, CTU-Normal-23 (`2017-04-18_win-normal.pcap`, navigation
+Windows normale, 2017, antérieure à MCP ; même source et même citation que
+CTU-Normal-32, non redistribuée). 294 700 097 octets, SHA-256
+`50ccaa483200a73c87be73ce3cae95c16afe0941021ff6d5e8e1cacf5a90807b`, 440 240
+paquets, 3 636 flux TCP. Vérité terrain : zéro serveur MCP.
+
+Part de HTTP en clair : 556 flux, 6,3 % des octets (TLS 92,3 %). Honnêtement,
+cette capture est bien plus CHIFFRÉE que CTU-Normal-32 (41 % en clair) : elle
+éprouve surtout l'absence de faux positifs, avec tout de même 556 flux HTTP en
+clair.
+
+Faux positifs (mesure unique, avec politique) :
+
+| Sonde | Serveurs MCP détectés | Faux positifs |
+|-------|-----------------------|---------------|
+| PCAP | 0 | 0 |
+| Zeek | 0 | 0 |
+
+Zéro faux positif sur les deux sondes, du premier coup, sans correction. En
+particulier, la correction du faux positif Zeek de M5.3 (chemin `/mcp` exact
+plutôt que sous-chaîne) tient sur ces données neuves. Aucune correction n'était
+nécessaire ; il n'y a donc pas de second score à publier.
+
 # Partie 3 : négatifs difficiles (M5.2)
 
 ## Pourquoi

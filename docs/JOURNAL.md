@@ -655,3 +655,15 @@ présentés comme tels dans l'article.
 - Piège évité : deux mesures lancées par erreur en parallèle se sont faussées
   (surcoûts incompatibles 1 % vs 44 %) ; mesure refaite seule, reps Python
   serrés (630-652 s) confirmant l'absence de concurrence.
+
+### M6.2, Second trafic tiers jamais vu (2026-10-30)
+- Capture Stratosphere CTU-Normal-23 (2017-04-18_win-normal.pcap, 294 700 097
+  octets, SHA-256 50ccaa48...90807b, 440 240 paquets ; même source/citation que
+  CTU-Normal-32, non redistribuée). Jamais vue ; mesurée UNE fois, détection
+  actuelle, sans correction préalable.
+- Part de HTTP clair : 556 flux, 6,3 % des octets (92,3 % TLS) : capture plus
+  chiffrée que CTU-Normal-32 (41 % clair), noté honnêtement.
+- Faux positifs : 0 serveur MCP et 0 alerte, sonde PCAP ET sonde Zeek. La
+  correction du faux positif Zeek de M5.3 (chemin /mcp exact) tient sur données
+  neuves. Aucune correction nécessaire (pas de second score).
+- Détail : docs/EVALUATION.md partie 2 (M6.2).
