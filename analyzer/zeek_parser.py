@@ -196,14 +196,28 @@ def _booleen(valeur):
     return None
 
 
-def _est_mcp(enreg):
-    """Requête MCP si l'URI l'indique OU si le paquet a lu une méthode MCP.
+def _chemin_uri(uri):
+    """Chemin seul de l'URI : sans query (?), sans fragment (#), sans slash
+    final superflu. '/mcp/' et '/mcp?x=1' donnent '/mcp'."""
+    chemin = uri.split("?", 1)[0].split("#", 1)[0]
+    if len(chemin) > 1:
+        chemin = chemin.rstrip("/")
+    return chemin or "/"
 
-    Le second critère compte : un serveur MCP peut être exposé sur une URI
-    quelconque (par exemple /api/v1), seule la méthode JSON-RPC le trahit.
+
+def _est_mcp(enreg):
+    """Requête MCP si le CHEMIN de l'URI EST un endpoint MCP, OU si le paquet a
+    lu une méthode MCP dans le corps.
+
+    Critère URI : le chemin doit être EXACTEMENT un endpoint MCP (/mcp, /sse,
+    /messages), pas seulement contenir cette sous-chaîne. Un vrai site peut
+    servir des ressources sous un préfixe /mcp/ sans aucun rapport avec Model
+    Context Protocol (ex. /mcp/prod/v-432/default/mcpDesktop.css, observé sur du
+    trafic tiers réel en M5.3) : de tels chemins ne doivent PAS être pris pour
+    du MCP. Le second critère (méthode JSON-RPC dans le corps) couvre, lui, un
+    serveur MCP exposé sur une URI quelconque.
     """
-    uri = _val(enreg, "uri")
-    if any(ind in uri for ind in INDICES_URI_MCP):
+    if _chemin_uri(_val(enreg, "uri")) in INDICES_URI_MCP:
         return True
     return _val(enreg, CHAMP_METHODE_CORPS) in MCP_METHODS
 

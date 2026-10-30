@@ -189,3 +189,26 @@ def test_zeek_pas_de_desync_version_si_coherente(tmp_path):
     contenu = sortie.read_text() if sortie.exists() else ""
     types = [json.loads(l)["type"] for l in contenu.splitlines() if l.strip()]
     assert "DESYNC_EN_TETE_CORPS" not in types
+
+
+def test_est_mcp_chemin_exact_pas_sous_chaine():
+    """M5.3 : un chemin qui CONTIENT 'mcp' sans ÊTRE l'endpoint MCP ne doit pas
+    être pris pour du MCP (faux positif observé sur trafic tiers réel :
+    /mcp/prod/v-432/default/mcpDesktop.css sur nordstromrack.com)."""
+    # Négatifs : 'mcp' n'est qu'un segment d'URL banal.
+    assert not z._est_mcp({"uri": "/mcp/prod/v-432/default/mcpDesktop.css"})
+    assert not z._est_mcp({"uri": "/mcp/prod/v-432/default/mcpDesktop.js"})
+    assert not z._est_mcp({"uri": "/static/mcp.css"})
+    # Positifs : le chemin EST l'endpoint MCP (avec ou sans query / slash final).
+    assert z._est_mcp({"uri": "/mcp"})
+    assert z._est_mcp({"uri": "/mcp?session=1"})
+    assert z._est_mcp({"uri": "/mcp/"})
+    assert z._est_mcp({"uri": "/messages?sessionId=abc"})
+    assert z._est_mcp({"uri": "/sse"})
+
+
+def test_est_mcp_par_methode_sur_uri_quelconque():
+    """Un serveur MCP exposé sur une URI quelconque reste détecté par la méthode
+    JSON-RPC lue dans le corps."""
+    assert z._est_mcp({"uri": "/api/v1", z.CHAMP_METHODE_CORPS: "tools/list"})
+    assert not z._est_mcp({"uri": "/api/v1"})

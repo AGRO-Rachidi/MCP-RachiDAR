@@ -338,9 +338,10 @@ sont dilués dans du trafic réel. La sonde ne se laisse ni tromper ni noyer.
 
 ## Limites de cette évaluation
 
-- Échantillon (133 Mo) et non la journée complète : mesure INDICATIVE. La
-  mesure de référence sur les 862 Mo reste à produire (téléchargement en
-  cours). À refaire avant toute affirmation chiffrée dans l'article.
+- Les résultats ci-dessus (Expériences 1 et 2) portent sur un ÉCHANTILLON de
+  133 Mo. La mesure de RÉFÉRENCE sur le jeu COMPLET (862 Mo) a depuis été
+  produite : voir « M5.3 » ci-dessous (0 faux positif PCAP ; Zeek 3 faux
+  positifs dus à un défaut découvert et corrigé, puis 0).
 - Capture très majoritairement chiffrée (HTTPS) : elle éprouve surtout
   l'absence de faux positifs, peu la détection en clair (déjà couverte par le
   corpus). Une capture tierce contenant du HTTP MCP en clair n'existe pas
@@ -348,39 +349,72 @@ sont dilués dans du trafic réel. La sonde ne se laisse ni tromper ni noyer.
 - Une seule source tierce : CTU-Normal-32. D'autres sources renforceraient la
   mesure.
 
-## M5.3 : vers le jeu complet, et part de HTTP en clair (2026-10-30)
+## M5.3 : jeu CTU complet et part de HTTP en clair (référence, 2026-10-30)
 
-Le téléchargement du jeu CTU complet (862 264 590 octets) se fait sur un réseau
-lent et instable ; il est repris par une boucle `curl -C -` contrôlée
-(`scripts/telecharger_trafic_negatif.sh`). La mesure de RÉFÉRENCE sur les 862 Mo
-complets reste à produire (téléchargement en cours).
+Jeu CTU-Normal-32 COMPLET : 862 264 590 octets (taille exacte attendue),
+téléchargé par une boucle `curl -C -` contrôlée (`scripts/telecharger_trafic_negatif.sh`,
+reprenable ; le serveur honore les requêtes Range). SHA-256 enregistré :
+`b4702f5028296fd01c69a288b37f0f10642f42403749bc6a18dd4bdc0547dfd6`. Trafic tiers
+réel de 2017, antérieur à MCP : vérité terrain, zéro serveur MCP ; toute alerte
+est un faux positif. 1 601 294 paquets, 17 930 flux TCP.
 
-En attendant, mesure INDICATIVE sur un instantané du téléchargement partiel
-(359 697 994 octets, soit environ 42 % du jeu, 745 987 paquets ; copie figée
-pour ne pas lire un fichier en cours d'écriture). Ce partiel reste du trafic
-tiers réel de 2017, antérieur à MCP : vérité terrain inchangée (zéro serveur MCP).
+### Part de HTTP en clair
 
-Part de HTTP en clair (`scripts/mesurer_http_clair.py`), le seul trafic où une
-alerte MCP serait possible (le TLS cache en-têtes et corps) :
+`scripts/mesurer_http_clair.py` sur le fichier complet. C'est le seul trafic où
+une alerte MCP serait possible (le TLS cache en-têtes et corps) :
 
 | Classe | Flux | Part des octets |
 |--------|------|-----------------|
-| HTTP en clair | 3 181 | 39,8 % |
-| TLS (chiffré) | 5 061 | 56,8 % |
-| autre | 11 | 3,5 % |
+| HTTP en clair | 7 658 | 41,1 % |
+| TLS (chiffré) | 10 239 | 55,8 % |
+| autre | 33 | 3,0 % |
 
 Enseignement : contrairement à ce que laissait croire l'échantillon de 133 Mo
-(surtout chiffré), une part SUBSTANTIELLE du jeu (environ 40 % des octets, plus
-de 3 000 flux) est du HTTP en clair. C'est donc une vraie épreuve de faux
-positifs en clair, pas seulement d'absence de contenu déchiffrable.
+(surtout chiffré), une part SUBSTANTIELLE du jeu (41 % des octets, 7 658 flux)
+est du HTTP en clair. C'est donc une vraie épreuve de faux positifs en clair.
 
-Faux positifs sur ce partiel (sonde PCAP, avec politique) : **0 serveur MCP
-détecté, 0 alerte** sur 745 987 paquets. Résultat cohérent avec la partie 2 et
-avec les négatifs difficiles (partie 3).
+### Faux positifs : un défaut Zeek découvert sur le vrai trafic
 
-À finaliser sur le fichier COMPLET (862 Mo) : reprendre la même mesure PCAP ET
-Zeek, et recalculer la part de HTTP clair sur l'ensemble. La présente mesure est
-indicative (42 %), pas la référence.
+Mesure de référence, avec politique, sur les 862 Mo :
+
+| Sonde | Serveurs MCP détectés | Faux positifs | Score |
+|-------|-----------------------|---------------|-------|
+| PCAP (`mcp_fingerprint.py`) | 0 | 0 | parfait |
+| Zeek (`zeek_parser.py`) | 1 | **3** | défaut |
+
+Les deux sondes DIVERGENT ici, et c'est précisément ce que la mesure sur vrai
+trafic devait révéler. La sonde Zeek a pris un serveur web banal pour un serveur
+MCP (`shared.nordstrom.com` / `nordstromrack.com`, 95.101.243.145:80) et a levé
+3 alertes (2 × REBINDING_DNS, 1 × SERVEUR_NON_DECLARE).
+
+Cause racine : `zeek_parser._est_mcp` classait un flux comme MCP dès que l'URI
+CONTENAIT la sous-chaîne `/mcp`. Or ce site servait des ressources statiques
+sous `/mcp/prod/v-432/default/mcpDesktop.css` (et `.js`) : « mcp » n'y a aucun
+rapport avec Model Context Protocol. La sonde PCAP, elle, s'appuie sur la méthode
+JSON-RPC du corps et ne s'y laissait pas prendre (0).
+
+### Correction (après la mesure) et score corrigé
+
+`_est_mcp` compare désormais le CHEMIN exact de l'URI (`/mcp`, `/sse`,
+`/messages`, query et slash final ignorés) au lieu d'une sous-chaîne ; le second
+critère (méthode JSON-RPC dans le corps) couvre toujours un serveur MCP exposé
+sur une URI quelconque. Deux tests de non-régression ajoutés
+(`tests/test_zeek_parser.py`).
+
+Remesure sur les mêmes 862 Mo après correction :
+
+| Sonde | Serveurs MCP détectés | Faux positifs |
+|-------|-----------------------|---------------|
+| PCAP | 0 | 0 |
+| Zeek | 0 | 0 |
+
+Plus aucun faux positif, les deux sondes concordent. Le corpus de développement
+reste à 48/48 (PCAP et Zeek, avec et sans politique) : la correction ne retire
+aucun vrai positif. Nous publions les DEUX scores : la référence au moment de la
+mesure (Zeek 3 faux positifs) et le score corrigé (0), sans réécrire le premier.
+
+Reste, côté Zeek, une seule passe (paquet, JSON) mesurée ici faute de relancer
+les trois passes du script sur 862 Mo ; la logique de parsing est identique.
 
 # Partie 3 : négatifs difficiles (M5.2)
 

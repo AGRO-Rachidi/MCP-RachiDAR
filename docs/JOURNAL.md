@@ -622,3 +622,22 @@ présentés comme tels dans l'article.
   faux positif malgré cela.
 - À finaliser : PCAP + Zeek sur le fichier complet, part de HTTP clair sur
   l'ensemble. Indicatif tant que les 862 Mo ne sont pas mesurés.
+
+### M5.3 (suite), Mesure de référence sur le jeu CTU complet (2026-10-30)
+- Téléchargement COMPLET : 862 264 590 octets (taille exacte), SHA-256
+  b4702f50...47dfd6. 1 601 294 paquets, 17 930 flux. wget échouait (code 144) ;
+  curl en boucle contrôlée a fini (le --retry-all-errors de curl tronquait).
+- Part de HTTP clair (fichier complet) : 7 658 flux / 41,1 % des octets (TLS
+  55,8 %). Part substantielle, contrairement à l'échantillon 133 Mo surtout
+  chiffré.
+- DÉFAUT DE DÉTECTION découvert sur le vrai trafic : la sonde PCAP donne 0 faux
+  positif, mais la sonde Zeek en donne 3 (serveur web nordstrom pris pour du MCP,
+  2 REBINDING_DNS + 1 SERVEUR_NON_DECLARE). Cause : zeek_parser._est_mcp
+  classait MCP dès que l'URI CONTENAIT '/mcp' ; or le site servait
+  /mcp/prod/v-432/default/mcpDesktop.css (mcp = segment d'URL fortuit).
+- Correction (après mesure) : _est_mcp compare le CHEMIN exact de l'URI aux
+  endpoints (/mcp,/sse,/messages), plus le critère méthode JSON-RPC du corps.
+  2 tests de non-régression ajoutés. Remesure : Zeek 0 faux positif, PCAP 0,
+  les deux sondes concordent. Corpus toujours 48/48 (aucun vrai positif retiré).
+  Les deux scores publiés (référence 3, corrigé 0). pytest 126.
+- Limite : une seule passe Zeek (paquet) mesurée sur 862 Mo (pas les 3 du script).
