@@ -22,15 +22,20 @@
 # officiel exige un formulaire nominatif (nom, e-mail, organisation), à
 # remplir par AGRO lui-même ; la journée bénigne pèse environ 11 Go.
 #
-# Usage : bash scripts/telecharger_trafic_negatif.sh   (reprenable : curl -C -)
+# Usage : bash scripts/telecharger_trafic_negatif.sh [URL] [FICHIER] [TAILLE]
+#   Sans argument : capture CTU-Normal-32 (M4.4, défaut, reprenable).
+#   Avec arguments : toute autre capture de la MÊME source Stratosphere (même
+#   citation), par ex. CTU-Normal-23 pour le second négatif tiers (M6.2). La
+#   TAILLE attendue (Content-Length) sert de garde-fou d'intégrité.
+# Reprenable (boucle curl -C -).
 # =============================================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-DOSSIER="donnees_tierces/ctu-normal-32"
-URL="https://mcfp.felk.cvut.cz/publicDatasets/CTU-Normal-32/2017-05-02_normal.pcap"
-FICHIER="$DOSSIER/2017-05-02_normal.pcap"
-TAILLE_ATTENDUE=862264590       # Content-Length annoncé par le serveur
+URL="${1:-https://mcfp.felk.cvut.cz/publicDatasets/CTU-Normal-32/2017-05-02_normal.pcap}"
+FICHIER="${2:-donnees_tierces/ctu-normal-32/2017-05-02_normal.pcap}"
+TAILLE_ATTENDUE="${3:-862264590}"   # Content-Length annoncé par le serveur
+DOSSIER="$(dirname "$FICHIER")"
 LIMITE_OCTETS=$((15 * 1024 * 1024 * 1024))   # arrêt prévu par la mission
 
 mkdir -p "$DOSSIER"
