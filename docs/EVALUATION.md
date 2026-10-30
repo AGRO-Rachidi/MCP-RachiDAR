@@ -348,6 +348,40 @@ sont dilués dans du trafic réel. La sonde ne se laisse ni tromper ni noyer.
 - Une seule source tierce : CTU-Normal-32. D'autres sources renforceraient la
   mesure.
 
+## M5.3 : vers le jeu complet, et part de HTTP en clair (2026-10-30)
+
+Le téléchargement du jeu CTU complet (862 264 590 octets) se fait sur un réseau
+lent et instable ; il est repris par une boucle `curl -C -` contrôlée
+(`scripts/telecharger_trafic_negatif.sh`). La mesure de RÉFÉRENCE sur les 862 Mo
+complets reste à produire (téléchargement en cours).
+
+En attendant, mesure INDICATIVE sur un instantané du téléchargement partiel
+(359 697 994 octets, soit environ 42 % du jeu, 745 987 paquets ; copie figée
+pour ne pas lire un fichier en cours d'écriture). Ce partiel reste du trafic
+tiers réel de 2017, antérieur à MCP : vérité terrain inchangée (zéro serveur MCP).
+
+Part de HTTP en clair (`scripts/mesurer_http_clair.py`), le seul trafic où une
+alerte MCP serait possible (le TLS cache en-têtes et corps) :
+
+| Classe | Flux | Part des octets |
+|--------|------|-----------------|
+| HTTP en clair | 3 181 | 39,8 % |
+| TLS (chiffré) | 5 061 | 56,8 % |
+| autre | 11 | 3,5 % |
+
+Enseignement : contrairement à ce que laissait croire l'échantillon de 133 Mo
+(surtout chiffré), une part SUBSTANTIELLE du jeu (environ 40 % des octets, plus
+de 3 000 flux) est du HTTP en clair. C'est donc une vraie épreuve de faux
+positifs en clair, pas seulement d'absence de contenu déchiffrable.
+
+Faux positifs sur ce partiel (sonde PCAP, avec politique) : **0 serveur MCP
+détecté, 0 alerte** sur 745 987 paquets. Résultat cohérent avec la partie 2 et
+avec les négatifs difficiles (partie 3).
+
+À finaliser sur le fichier COMPLET (862 Mo) : reprendre la même mesure PCAP ET
+Zeek, et recalculer la part de HTTP clair sur l'ensemble. La présente mesure est
+indicative (42 %), pas la référence.
+
 # Partie 3 : négatifs difficiles (M5.2)
 
 ## Pourquoi

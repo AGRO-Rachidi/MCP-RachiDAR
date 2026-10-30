@@ -609,3 +609,16 @@ présentés comme tels dans l'article.
   et hériteraient du même plafond. Licence appsecco/vulnerable-mcp-servers-lab :
   MIT (vérifiée le 2026-10-29).
 - Détail : docs/CONFORMITE.md (section SDK TypeScript).
+
+### M5.3, Jeu CTU complet et part de HTTP clair (2026-10-30, EN COURS)
+- Téléchargement des 862 Mo repris par boucle curl -C - contrôlée (le serveur
+  honore Range ; le --retry-all-errors de curl tronquait, retiré). Reprenable,
+  seul, conteneurs arrêtés. wget échouait (code 144) dans cet environnement.
+- Mesure de RÉFÉRENCE sur 862 Mo : encore à produire (téléchargement lent).
+- Mesure INDICATIVE sur instantané partiel (~42 %, 745 987 paquets, copie figée) :
+  part de HTTP clair = 3 181 flux / 39,8 % des octets (TLS 56,8 %, autre 3,5 %) ;
+  faux positifs sonde PCAP = 0 serveur MCP, 0 alerte. Donc part en clair
+  SUBSTANTIELLE (contrairement à l'échantillon 133 Mo surtout chiffré), et zéro
+  faux positif malgré cela.
+- À finaliser : PCAP + Zeek sur le fichier complet, part de HTTP clair sur
+  l'ensemble. Indicatif tant que les 862 Mo ne sont pas mesurés.
