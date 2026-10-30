@@ -81,3 +81,38 @@ nombreuses depuis le corpus v1.1, d'où des comptes un peu plus élevés).
 - Le trafic est de laboratoire, amplifié par copie : il ne reproduit pas la
   diversité ni le bruit d'un vrai réseau. Une mesure sur trafic tiers figure
   en docs/EVALUATION.md (M4.4).
+
+## Débit réel sur le jeu CTU complet (M6.1, 2026-10-30)
+
+Objection de M5.6 : le « 24 Mb/s » annoncé pour Zeek venait de petites captures
+AMPLIFIÉES, où le coût FIXE (démarrage du conteneur, init de Zeek) dominait le
+temps. Mesure refaite ici sur le jeu CTU-Normal-32 COMPLET (862 264 590 octets
+de vrai trafic), avec le coût fixe exclu :
+
+- temps pris À L'INTÉRIEUR du conteneur (démarrage Docker exclu) ;
+- moins un PASSAGE À VIDE (même commande sur une capture de 8 Ko) pour retirer
+  l'init de Zeek et ne garder que le traitement ;
+- trois répétitions, médiane. Script : `scripts/mesurer_debit_reel.sh`.
+  Matériel : Intel i5-4210M (2014), 7,2 Go, machine partagée (Wazuh actif).
+
+| Sonde / config | Temps de traitement (s) | Débit (Mb/s) | Pic mémoire (Mo) |
+|----------------|-------------------------|--------------|------------------|
+| Zeek seul (scripts par défaut) | 38,8 | 177,8 | 492 |
+| Zeek + paquet zeek-mcp-sentinel | 37,7 | 182,9 | 562 |
+| Sonde PCAP (Python) | 634 | 10,9 | 123 |
+
+Lecture :
+
+- Zeek traite le vrai trafic à environ 180 Mb/s (un run indépendant, non
+  retenu ici car concurrent, a donné 231 Mb/s ; la machine est partagée, d'où
+  une variabilité de l'ordre de +/- 30 %). C'est un ORDRE DE GRANDEUR au-dessus
+  des 24 Mb/s, et au-dessus de 100 Mb/s.
+- SURCOÛT de notre paquet : nul en débit (l'écart Zeek seul / Zeek + paquet,
+  -3 % ici, est dans le bruit ; un autre run a donné +1 %), pour environ +70 Mo
+  de mémoire. L'analyse des 4 premiers Ko du corps est négligeable devant le
+  traitement HTTP de base de Zeek. C'est le chiffre principal : enrichir Zeek
+  pour MCP ne lui coûte pratiquement rien.
+- La sonde Python tient environ 11 Mb/s : prévue pour l'enquête hors-ligne et
+  comme implémentation de référence, pas pour la dorsale d'un grand réseau.
+- Débits = bornes basses d'un matériel ancien ; sur du vrai trafic, une partie
+  des paquets n'est pas du HTTP vers un endpoint MCP et est écartée tôt.

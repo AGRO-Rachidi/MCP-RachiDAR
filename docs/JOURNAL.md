@@ -639,3 +639,19 @@ présentés comme tels dans l'article.
   les deux sondes concordent. Corpus toujours 48/48 (aucun vrai positif retiré).
   Les deux scores publiés (référence 3, corrigé 0). pytest 126.
 - Limite : une seule passe Zeek (paquet) mesurée sur 862 Mo (pas les 3 du script).
+
+## Mission 6 (branche mission-6, depuis main)
+
+### M6.1, Débit réel (2026-10-30)
+- Objection : le 24 Mb/s de M5.6 venait de petites captures amplifiées (coût
+  fixe dominant). Remesure sur le jeu CTU COMPLET (862 Mo), démarrage Docker
+  exclu et passage à vide soustrait, 3 reps médiane (scripts/mesurer_debit_reel.sh).
+- Résultat : Zeek environ 180 Mb/s (un run indépendant 231 ; machine partagée,
+  variabilité ~30 %), AVEC ou SANS notre paquet. SURCOÛT du paquet nul en débit
+  (dans le bruit), +70 Mo de mémoire. Sonde Python environ 11 Mb/s.
+- Conclusion : l'argument de déploiement tient (Zeek au-dessus de 100 Mb/s, le
+  paquet ne grève pas le débit). PERFORMANCES.md et ARCHITECTURE.md mis à jour ;
+  le 24 Mb/s trompeur est explicité et remplacé.
+- Piège évité : deux mesures lancées par erreur en parallèle se sont faussées
+  (surcoûts incompatibles 1 % vs 44 %) ; mesure refaite seule, reps Python
+  serrés (630-652 s) confirmant l'absence de concurrence.

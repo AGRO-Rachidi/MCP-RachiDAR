@@ -66,23 +66,29 @@ l'on teste est donc exactement ce qui tourne, quel que soit le chemin d'entrée.
   fois (sur PCAP, riche), on déploie en continu (sur Zeek), sans divergence de
   comportement. C'est l'argument central de déploiement.
 
-## Débit et ressources (M5.6)
+## Débit et ressources
 
-Les mesures de débit (paquets/s et Mb/s) et de mémoire des deux sondes, sur
-captures amplifiées de tailles croissantes et sur un matériel décrit, sont dans
-`docs/PERFORMANCES.md`. Lecture courte pour le déploiement :
+Les mesures complètes (paquets/s, Mb/s, mémoire) sont dans `docs/PERFORMANCES.md`.
+Le débit RÉEL (M6.1) a été mesuré sur le jeu CTU complet (862 Mo de vrai trafic),
+démarrage Docker exclu et init Zeek soustrait, trois répétitions médiane :
 
-- La sonde PCAP tient un débit modeste (quelques Mb/s sur ce matériel ancien) :
-  suffisant pour de l'enquête sur captures, pas pour la dorsale d'un grand
-  réseau. Sa mémoire croît avec le nombre de flux et de serveurs distincts, pas
-  avec le volume brut.
-- Zeek est plusieurs fois plus rapide et à mémoire quasi constante : c'est la
-  voie pour la surveillance continue. La comparaison n'est pas à armes égales
-  (la sonde PCAP produit directement alertes et graphe), mais le partage des
-  règles garantit le même verdict.
-- Borne basse : sur du vrai trafic, une grande partie des paquets n'est pas du
-  HTTP vers un endpoint MCP et est écartée tôt ; les débits mesurés sur des
-  captures saturées de MCP sont donc pessimistes.
+- **Zeek, environ 180 Mb/s** (un run indépendant a donné 231 Mb/s ; machine
+  partagée, d'où la variabilité), avec OU sans notre paquet : le surcoût de notre
+  paquet est dans le bruit de mesure (quelques pour cent au plus) pour environ
+  +70 Mo de mémoire. Notre enrichissement ne grève donc PAS le débit de Zeek.
+  C'est la voie du déploiement en surveillance continue : à ce débit, un seul
+  capteur suit confortablement un lien d'entreprise typique.
+- **Sonde PCAP (Python), environ 11 Mb/s** : conçue pour l'enquête hors-ligne et
+  comme implémentation de référence, pas pour la dorsale d'un grand réseau. Sa
+  mémoire (environ 120 Mo ici) croît avec le nombre de flux distincts, pas avec
+  le volume brut.
+- Les 24 Mb/s cités en M5.6 venaient de petites captures amplifiées où le coût
+  FIXE (démarrage, init) dominait ; ils ne reflétaient pas le débit de traitement
+  réel. L'argument de déploiement (Zeek pour le continu) est donc bien soutenu :
+  Zeek est largement au-dessus de 100 Mb/s, et notre paquet n'y change rien.
+- Ces débits restent des bornes basses d'un matériel ancien (i5 de 2014) : sur du
+  vrai trafic, une partie des paquets n'est pas du HTTP vers un endpoint MCP et
+  est écartée tôt.
 
 ## Chaîne de restitution
 
