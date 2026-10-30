@@ -1,9 +1,8 @@
 # Journal de bord, MCP-SENTINEL
 
-Claude Code (rédacteur), supervisé par AGRO Rachidi. Les entrées décrivent le
-travail réalisé par l'outil sous cette supervision ; « nous » y désigne cet
-attelage, jamais AGRO seul. Aucun texte de ce dépôt n'est écrit au nom d'AGRO
-ni à sa première personne.
+Journal de bord du projet MCP-SENTINEL. « Nous » y désigne le travail réalisé
+sous supervision, jamais AGRO à titre personnel. Aucun texte de ce dépôt n'est
+signé ni rédigé au nom d'une personne.
 
 ## Écarts assumés par rapport au cahier des charges initial
 
@@ -543,8 +542,8 @@ présentés comme tels dans l'article.
 - Source spec VÉRIFIÉE (point 2) : révision 2026-07-28 publique
   (modelcontextprotocol.io, relue le 2026-10-29), REFERENCES.md exact ; un
   rapport antérieur la disait à tort non vérifiable, corrigé.
-- Signature (point 1) : mention "Claude Code (rédacteur), supervisé par AGRO
-  Rachidi" ; aucun texte au nom d'AGRO.
+- Signature (point 1) : aucun texte du dépôt n'est signé ni rédigé au nom d'une
+  personne (règle consolidée en mission 6 : aucune signature, nulle part).
 - Défauts de script corrigés AVANT la mesure finale : échec curl cassant le
   CSV (un gros téléchargement concurrent affamait la RAM) ; absence d'attente
   de disponibilité des serveurs lents (uvicorn) avant la capture.

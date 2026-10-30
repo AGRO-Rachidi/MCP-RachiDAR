@@ -50,10 +50,10 @@ même ensemble d'alertes sur les 10 scénarios ; la colonne « sonde » le note.
 | Scn | Cible | HTTP | Attendu | Obtenu (distinctive) | Co-alertes | Sonde | Verdict |
 |-----|-------|------|---------|----------------------|------------|-------|---------|
 | S01 | pinot-vuln | 400 | aucune | AUTH_ABSENTE (ERREUR, HAUTE) | VERSION_PROTOCOLE_OBSOLETE | PCAP=Zeek | sur-alerte |
-| S02 | inspector-patched | 401 | aucune | SERVEUR_NON_DECLARE (REFUS_AUTH, MOYENNE) | — | PCAP=Zeek | sur-alerte |
-| S03 | fake-pinot | 200 | aucune | aucune | — | PCAP=Zeek | conforme |
-| S04 | mcp-2026 | 404 | aucune | aucune | — | PCAP=Zeek | conforme |
-| S05 | mcp-2026 | 200 | AUTH_ABSENTE | AUTH_ABSENTE (ACCEPTE, CRITIQUE) | — | PCAP=Zeek | conforme |
+| S02 | inspector-patched | 401 | aucune | SERVEUR_NON_DECLARE (REFUS_AUTH, MOYENNE) | aucune | PCAP=Zeek | sur-alerte |
+| S03 | fake-pinot | 200 | aucune | aucune | aucune | PCAP=Zeek | conforme |
+| S04 | mcp-2026 | 404 | aucune | aucune | aucune | PCAP=Zeek | conforme |
+| S05 | mcp-2026 | 200 | AUTH_ABSENTE | AUTH_ABSENTE (ACCEPTE, CRITIQUE) | aucune | PCAP=Zeek | conforme |
 | S06 | pinot-vuln | 400 | INVENTAIRE_OUTILS_EXPOSE | INVENTAIRE_OUTILS_EXPOSE (ERREUR, HAUTE) | AUTH_ABSENTE, VERSION | PCAP=Zeek | conforme + co |
 | S07 | dnsrebind-vuln | 200 | REBINDING_DNS | REBINDING_DNS (ACCEPTE, HAUTE) | VERSION, SERVEUR_NON_DECLARE | PCAP=Zeek | conforme + co |
 | S08 | mcp-2026-nonconforme | 404 | DESYNC_EN_TETE_CORPS | DESYNC_EN_TETE_CORPS (ERREUR, MOYENNE) | AUTH_ABSENTE, SERVEUR_NON_DECLARE | PCAP=Zeek | conforme + co |
