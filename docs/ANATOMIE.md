@@ -145,6 +145,27 @@ tourne.
 - **CVE-2026-49257** (mcp-pinot) : outils exposés sans authentification ; le
   serveur relaie vers sa base avec ses propres droits (confused deputy).
 
+## Mise à jour (mission 6 : consolidation avant gel)
+
+Depuis la première version de ce document :
+
+- **Discriminateur de confusabilité** : plusieurs protocoles parlent JSON-RPC 2.0
+  comme MCP. A2A (Agent2Agent) utilise des méthodes propres, donc aucun risque.
+  LSP (Language Server Protocol) partage en revanche la méthode `initialize` :
+  la sonde ne compte un `initialize` comme MCP que s'il porte
+  `params.protocolVersion` (requis par MCP, absent en LSP). Sans ce garde-fou,
+  un `initialize` LSP était pris pour du MCP (corrigé en M6.3).
+- **Débit réel** : mesuré sur 862 Mo de vrai trafic, Zeek traite à environ
+  180 Mb/s, et notre paquet d'enrichissement ne coûte quasiment rien
+  (docs/PERFORMANCES.md). Cela soutient l'argument « Zeek pour le déploiement ».
+- **Démonstration en direct** : la chaîne a tourné 30 minutes EN CONTINU (Zeek
+  en écoute live, serveurs éphémères qui apparaissent et disparaissent, Neo4j et
+  dashboard mis à jour sans intervention), avec mesure du délai requête vers
+  alerte (docs/demo/). Preuve que l'outil ne marche pas qu'en rejeu de capture.
+- **Négatifs** : deux captures tierces réelles antérieures à MCP (CTU-Normal-32
+  et -23) et des négatifs de protocole (geth, rqlite, CouchDB, A2A, LSP) servent
+  à compter les faux positifs (docs/EVALUATION.md).
+
 ## Pour aller plus loin
 
 - `docs/ARCHITECTURE.md` : pourquoi deux sondes (Python pour la recherche
