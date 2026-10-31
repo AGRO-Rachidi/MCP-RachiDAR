@@ -139,7 +139,11 @@ TRAITEMENTS_ALERTE = {
         MATCH (s:MCPServer {ip: $ip, port: $port}) SET s.declare = false
     """, ip=a["serveur_ip"], port=a["serveur_port"]),
 
-    "CONNECTIVITE_SORTANTE_NON_DECLAREE": traiter_connectivite_sortante,
+    # Enveloppé dans une lambda : la fonction est définie plus bas dans le
+    # module ; une référence nue ici lèverait NameError au chargement (le dict
+    # est évalué avant la définition). La lambda diffère la résolution du nom
+    # jusqu'à l'appel, quand le module est entièrement chargé.
+    "CONNECTIVITE_SORTANTE_NON_DECLAREE": lambda tx, a: traiter_connectivite_sortante(tx, a),
 
     "HOTES_MULTIPLES": lambda tx, a: tx.run("""
         MATCH (s:MCPServer {ip: $ip, port: $port})
