@@ -681,3 +681,12 @@ présentés comme tels dans l'article.
   a été rendue réaliste et régénérée. Tests de non-régression ajoutés.
 - Score corrigé : A2A 0, LSP 0, les deux sondes. Corpus de dev toujours 48/48.
   Deux scores publiés (EVALUATION partie 3). Corpus v1.3.
+
+### M6.4, SDK TypeScript : vérification et signalement (2026-10-31)
+- Revérifié sur @modelcontextprotocol/server 2.4.0 : LATEST_PROTOCOL_VERSION
+  2025-11-25 ; SUPPORTED sans 2026-07-28 ; DEFAULT 2025-03-26 ; code 2026-07-28
+  présent dans dist mais inactif ; README annonce « implementing the 2026-07-28
+  MCP spec ». Forcer supportedProtocolVersions ne l'active pas.
+- Texte d'issue (anglais, courtois, factuel) préparé dans
+  docs/SIGNALEMENTS/sdk-typescript-2026-07-28.md, NON publié (AGRO publiera).
+  CONFORMITE.md renvoie à ce fichier.

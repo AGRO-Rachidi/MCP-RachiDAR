@@ -75,6 +75,8 @@ propre à 2026-07-28) ne s'appliquent pas, puisque le serveur refuse d'abord la
 version. Ce n'est donc PAS « le SDK accepte la désynchronisation » ; c'est « le
 SDK officiel stable fonctionne encore en époque 2025-11-25 (à session) ».
 
+Signalement (M6.4) : un texte d'issue courtois et factuel pour les mainteneurs du SDK est prêt dans docs/SIGNALEMENTS/sdk-typescript-2026-07-28.md (NON publié ; AGRO le publiera depuis son compte). Revérifié le 2026-10-31 sur la 2.4.0 (LATEST 2025-11-25).
+
 Nuance de source importante : le README du paquet affirme « implementing the
 2026-07-28 MCP spec », mais la version 2.4.0 publiée négocie au plus 2025-11-25.
 Nous retenons le COMPORTEMENT OBSERVÉ (constantes du paquet), pas la seule
