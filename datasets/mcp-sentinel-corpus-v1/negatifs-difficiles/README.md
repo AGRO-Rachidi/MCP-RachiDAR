@@ -53,3 +53,25 @@ JSON-RPC 2.0, n'est pas pris pour du MCP.
 
 Reproduire : `bash scripts/capturer_negatif_json.sh <geth|couchdb|rqlite>`.
 Analyse dans `docs/EVALUATION.md`, partie 3.
+
+## Négatifs de protocole confusables (M6.3, v1.3)
+
+Deux protocoles qui parlent JSON-RPC 2.0 comme MCP, ajoutés comme négatifs les
+plus piégeux (trafic produit par nous via `scripts/capturer_negatif_protocole.sh`
+vers un puits HTTP `scripts/sink_jsonrpc.py`) :
+
+- `negatif-a2a.pcap` : requêtes A2A (Agent2Agent) authentiques, méthodes
+  officielles `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`
+  (SDK officiel `a2a-sdk` 1.3.0, Apache-2.0, Google) et fiche d'agent
+  `/.well-known/agent-card.json`. Spec : a2a-protocol.org v0.3.
+- `negatif-lsp.pcap` : requêtes LSP (Language Server Protocol) sur HTTP
+  (`initialize`, `initialized`, `textDocument/didOpen`, `textDocument/completion`,
+  `shutdown`). LSP transite normalement par stdio ; on teste ici le JSON-RPC LSP
+  sur HTTP pour éprouver la confusabilité de la méthode `initialize`, partagée
+  avec l'époque héritée de MCP.
+
+Résultat (2026-10-31) : A2A, zéro faux positif d'emblée (ses méthodes diffèrent
+de MCP). LSP, d'abord 3 faux positifs sur les DEUX sondes (le `initialize` LSP
+pris pour un `initialize` MCP), PUIS 0 après correction : un `initialize` n'est
+reconnu MCP que s'il porte `params.protocolVersion` (requis par MCP, absent en
+LSP). Voir `docs/EVALUATION.md` partie 3 (scores de référence et corrigés).

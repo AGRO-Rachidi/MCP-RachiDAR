@@ -219,7 +219,15 @@ def _est_mcp(enreg):
     """
     if _chemin_uri(_val(enreg, "uri")) in INDICES_URI_MCP:
         return True
-    return _val(enreg, CHAMP_METHODE_CORPS) in MCP_METHODS
+    methode = _val(enreg, CHAMP_METHODE_CORPS)
+    if methode not in MCP_METHODS:
+        return False
+    # Garde-fou confusabilité (M6.3) : `initialize` est partagé avec LSP. Un
+    # `initialize` MCP porte params.protocolVersion ; le paquet le lit dans
+    # mcp_protocol_version_body. Un `initialize` LSP n'en a pas -> non MCP.
+    if methode == "initialize":
+        return bool(_val(enreg, "mcp_protocol_version_body"))
+    return True
 
 
 def _paquet_charge(enregistrements):

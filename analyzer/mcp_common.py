@@ -40,6 +40,28 @@ MCP_METHODS = {
     "server/discover", "subscriptions/listen",
 }
 
+
+def est_requete_mcp(rpc):
+    """Vrai si la requête JSON-RPC est bien du MCP (pas seulement du JSON-RPC
+    qui PARTAGE une méthode avec MCP).
+
+    Garde-fou contre les protocoles confusables (M6.3) : `initialize` est aussi
+    la méthode d'ouverture de LSP (Language Server Protocol). Un `initialize`
+    MCP porte TOUJOURS `params.protocolVersion` (une date de révision) ; un
+    `initialize` LSP, non (il a `processId` / `rootUri`). On n'accepte donc un
+    `initialize` comme MCP que s'il porte cette version. Les autres méthodes de
+    MCP_METHODS sont propres à MCP (A2A, par ex., utilise message/send,
+    tasks/get, hors de cette liste)."""
+    if not isinstance(rpc, dict):
+        return False
+    methode = rpc.get("method", "")
+    if methode not in MCP_METHODS:
+        return False
+    if methode == "initialize":
+        params = rpc.get("params") or {}
+        return isinstance(params, dict) and bool(params.get("protocolVersion"))
+    return True
+
 # Première révision "moderne" (métadonnées par requête, sans état). Les dates
 # de révision sont au format AAAA-MM-JJ : l'ordre alphabétique est l'ordre
 # chronologique, d'où des comparaisons de chaînes simples et sûres.

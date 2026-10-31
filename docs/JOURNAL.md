@@ -667,3 +667,17 @@ présentés comme tels dans l'article.
   correction du faux positif Zeek de M5.3 (chemin /mcp exact) tient sur données
   neuves. Aucune correction nécessaire (pas de second score).
 - Détail : docs/EVALUATION.md partie 2 (M6.2).
+
+### M6.3, Négatifs les plus confusables : A2A et LSP (2026-10-31)
+- A2A (SDK officiel a2a-sdk 1.3.0, Apache-2.0) et LSP, tous deux JSON-RPC 2.0.
+  Trafic authentique rejoué vers un puits HTTP (scripts/capturer_negatif_protocole.sh,
+  scripts/sink_jsonrpc.py). Mesuré une fois, sans correction préalable.
+- Référence : A2A 0 faux positif (méthodes propres) ; LSP 3 faux positifs sur
+  les DEUX sondes (initialize LSP pris pour initialize MCP hérité).
+- Correction (après mesure) : discriminateur partagé mcp_common.est_requete_mcp
+  -> un initialize n'est MCP que s'il porte params.protocolVersion (LSP ne l'a
+  pas). Appliqué aux deux sondes (Zeek via mcp_protocol_version_body). La fixture
+  synthétique, dont l'initialize forgé n'avait pas de protocolVersion (irréaliste),
+  a été rendue réaliste et régénérée. Tests de non-régression ajoutés.
+- Score corrigé : A2A 0, LSP 0, les deux sondes. Corpus de dev toujours 48/48.
+  Deux scores publiés (EVALUATION partie 3). Corpus v1.3.

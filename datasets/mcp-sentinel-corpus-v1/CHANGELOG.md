@@ -1,5 +1,16 @@
 # Journal des versions du corpus
 
+## v1.3 (2026-10-31)
+
+- Ajout aux negatifs-difficiles/ des protocoles les plus confusables (M6.3) :
+  A2A (Agent2Agent, SDK officiel a2a-sdk 1.3.0, requetes message/send, tasks/get...)
+  et LSP (Language Server Protocol sur HTTP, initialize, textDocument/*). Trafic
+  produit par nous. Verite terrain : ni A2A ni LSP ne sont du MCP.
+- Resultat : A2A 0 faux positif ; LSP 3 faux positifs d'abord (initialize
+  partage avec MCP herite), puis 0 apres correction (un initialize n'est MCP que
+  s'il porte protocolVersion). Deux scores dans docs/EVALUATION.md partie 3.
+- Nouvelles empreintes SHA-256.
+
 ## v1.2 (2026-10-29)
 
 - Ajout du dossier `negatifs-difficiles/` (M5.2) : captures de VRAIS logiciels

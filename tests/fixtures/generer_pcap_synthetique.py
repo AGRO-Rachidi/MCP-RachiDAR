@@ -50,7 +50,10 @@ def s2c(payload):  # serveur vers client
         TCP(sport=SRV_PORT, dport=CLI_PORT, flags="PA") / Raw(load=payload)
 
 
-init = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"demo-agent","version":"1.0"}}}'
+# initialize MCP réaliste : un vrai initialize MCP porte TOUJOURS
+# protocolVersion (ce qui le distingue d'un initialize LSP, qui partage le nom
+# de méthode mais n'a pas ce champ ; voir le garde-fou M6.3 est_requete_mcp).
+init = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","clientInfo":{"name":"demo-agent","version":"1.0"}}}'
 tlist = '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
 tcall = '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_query","arguments":{"query":"SELECT 1"}}}'
 tlist_resp = '{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"read_query","description":"SQL"},{"name":"create_schema","description":"admin"}]}}'

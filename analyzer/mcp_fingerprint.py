@@ -33,7 +33,7 @@ from collections import defaultdict
 
 # Briques partagées (aucune dépendance scapy).
 from mcp_common import (
-    MCP_METHODS, AUTH_HEADERS,
+    MCP_METHODS, AUTH_HEADERS, est_requete_mcp,
     ecrire_jsonl, extraire_payload,
     parser_requete_http, parser_reponse_http, extraire_json_rpc,
     verifier_auth_absente, verifier_incoherence_host,
@@ -215,7 +215,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
         # ---- Cas 1 : c'est une REQUÊTE (client -> serveur) ----
         if requete:
             rpc = extraire_json_rpc(requete["corps"])
-            if not rpc or rpc.get("method") not in MCP_METHODS:
+            if not rpc or not est_requete_mcp(rpc):
                 continue
 
             methode = rpc["method"]

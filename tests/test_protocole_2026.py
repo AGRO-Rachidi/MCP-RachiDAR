@@ -129,3 +129,24 @@ def test_hote_declare_supprime_faux_positif_rebinding():
     e = {"host": "mcp.usine.local:8080"}
     assert c.verifier_incoherence_host(e, "10.0.0.5")[0] is True
     assert c.verifier_incoherence_host(e, "10.0.0.5", ["mcp.usine.local"])[0] is False
+
+
+def test_est_requete_mcp_discrimine_lsp_et_a2a():
+    """M6.3 : distinguer le MCP des protocoles JSON-RPC confusables.
+    initialize est partagé avec LSP : n'est MCP que s'il porte protocolVersion."""
+    # MCP initialize (avec protocolVersion) -> MCP
+    assert c.est_requete_mcp({"method": "initialize",
+                              "params": {"protocolVersion": "2025-06-18",
+                                         "clientInfo": {"name": "x"}}})
+    # LSP initialize (processId/rootUri, pas de protocolVersion) -> PAS MCP
+    assert not c.est_requete_mcp({"method": "initialize",
+                                  "params": {"processId": 42,
+                                             "rootUri": "file:///p",
+                                             "capabilities": {"textDocument": {}}}})
+    # A2A : méthodes propres, hors MCP_METHODS -> PAS MCP
+    assert not c.est_requete_mcp({"method": "message/send", "params": {}})
+    assert not c.est_requete_mcp({"method": "tasks/get", "params": {"id": "t"}})
+    # Méthode MCP non ambiguë -> MCP
+    assert c.est_requete_mcp({"method": "tools/list", "params": {}})
+    # initialize sans params exploitables -> prudence, PAS MCP
+    assert not c.est_requete_mcp({"method": "initialize"})

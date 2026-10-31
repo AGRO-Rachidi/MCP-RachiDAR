@@ -485,6 +485,52 @@ la sonde reconnaît MCP par ses MÉTHODES (`initialize`, `tools/list`,
 enveloppe JSON-RPC. Aucune correction n'était donc nécessaire (pas de score
 avant/après à publier ici).
 
+## M6.3 : les négatifs les PLUS confusables (A2A, LSP, 2026-10-31)
+
+Deux protocoles d'agents/outils qui parlent JSON-RPC 2.0, encore plus proches de
+MCP. Trafic authentique rejoué vers un puits HTTP
+(`scripts/capturer_negatif_protocole.sh`, `scripts/sink_jsonrpc.py`), mesuré UNE
+fois avec la détection d'alors, sans correction préalable.
+
+- A2A (Agent2Agent) : SDK officiel `a2a-sdk` 1.3.0 (Apache-2.0, Google ; spec
+  a2a-protocol.org v0.3). Méthodes `message/send`, `message/stream`, `tasks/get`,
+  `tasks/cancel`, et fiche `/.well-known/agent-card.json`.
+- LSP (Language Server Protocol) sur HTTP : `initialize`, `initialized`,
+  `textDocument/didOpen`, `textDocument/completion`, `shutdown`. LSP transite
+  normalement par stdio ; on teste le JSON-RPC LSP sur HTTP pour éprouver la
+  méthode `initialize`, PARTAGÉE avec l'époque héritée de MCP. C'est le cas le
+  plus piégeux.
+
+Score de référence (avant toute correction) :
+
+| Protocole | Serveurs MCP détectés | Faux positifs PCAP | Faux positifs Zeek |
+|-----------|-----------------------|--------------------|--------------------|
+| A2A | 0 | 0 | 0 |
+| LSP | 1 | **3** | **3** |
+
+A2A : zéro faux positif d'emblée (ses méthodes ne recouvrent aucune méthode MCP).
+LSP : les deux sondes ont pris le `initialize` LSP pour un `initialize` MCP
+hérité et ont levé 3 alertes (AUTH_ABSENTE, REBINDING_DNS, SERVEUR_NON_DECLARE).
+C'est un vrai faux positif, le plus subtil rencontré : deux protocoles
+différents partagent le nom de méthode `initialize`.
+
+Correction (après la mesure) : un `initialize` n'est reconnu MCP que s'il porte
+`params.protocolVersion` (une date de révision, REQUISE par MCP). Un `initialize`
+LSP n'en a pas (il porte `processId`, `rootUri`). Garde-fou partagé
+`mcp_common.est_requete_mcp`, appliqué aux deux sondes (côté Zeek via la version
+du corps déjà lue par le paquet). Tests de non-régression ajoutés.
+
+Score corrigé :
+
+| Protocole | Faux positifs PCAP | Faux positifs Zeek |
+|-----------|--------------------|--------------------|
+| A2A | 0 | 0 |
+| LSP | 0 | 0 |
+
+Plus aucun faux positif. Le corpus de développement reste à 48/48 (le vrai
+`initialize` MCP, qui porte `protocolVersion`, est toujours détecté). Nous
+publions les DEUX scores (référence LSP 3, corrigé 0). Ajout au corpus en v1.3.
+
 ## Limites
 
 - Trois logiciels, trafic de laboratoire que NOUS avons produit (requêtes
@@ -492,7 +538,8 @@ avant/après à publier ici).
   et d'autres volumes.
 - Ces négatifs sont en clair : ils éprouvent la discrimination d'enveloppe, pas
   le cas chiffré (déjà discuté en partie 2).
-- geth parle JSON-RPC 2.0 mais ses méthodes ne recouvrent jamais un nom de
-  méthode MCP ; un logiciel tiers qui réutiliserait par coïncidence un nom comme
-  `tools/list` resterait un piège non couvert ici (cas non observé dans la
-  nature à notre connaissance).
+- Méthodes partagées : le cas réel du `initialize` partagé avec LSP a été
+  trouvé et traité (M6.3, discriminateur `protocolVersion`). Il resterait un
+  piège si un protocole tiers réutilisait par coïncidence une méthode
+  SPÉCIFIQUE à MCP (par ex. `tools/call`, `server/discover`) avec la même
+  sémantique de nom ; non observé dans la nature à notre connaissance.
