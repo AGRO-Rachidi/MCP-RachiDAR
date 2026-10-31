@@ -233,7 +233,7 @@ Vérification : pytest 124 (5 nouveaux : 3 PCAP, 2 Zeek), sigma check propre.
 Le jeu de test a été rédigé par un agent d'IA du MÊME type que celui qui a
 développé l'outil. L'indépendance est donc PROCÉDURALE (cloisonnement strict
 des accès, gel, conservation des traces) mais pas HUMAINE : un angle mort
-partagé par les deux agents ne serait pas révélé par ce test. Par ailleurs,
+partagé par les deux agents ne serait pas révélé par ce test. Autre point,
 l'analyste aveugle n'avait, lui, retrouvé en ligne que la révision 2025-06-18 et
 s'appuyait pour 2025-11-25 et 2026-07-28 sur la politique du labo et l'énoncé ;
 cette limite portait sur SA recherche, non sur l'existence de la spécification,

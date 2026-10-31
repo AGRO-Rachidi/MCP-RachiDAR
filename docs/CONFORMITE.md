@@ -132,7 +132,7 @@ Le seul écart relevé est documentaire, non exploitable : le README du SDK
 TypeScript annonce la révision 2026-07-28 alors que la version 2.4.0 publiée
 négocie au plus 2025-11-25. Ce n'est pas une faille ; nous ne le « divulguons »
 pas, nous le constatons publiquement ici à partir de données publiques (npm,
-code du paquet). Le comportement de version en-tête/corps proche est par ailleurs
+code du paquet). Le comportement de version en-tête/corps proche est aussi
 suivi en amont (issue publique typescript-sdk #2108).
 
 Si un test futur révélait qu'une implémentation tierce ACCEPTE la
