@@ -83,7 +83,7 @@ FIN=$(( $(date +%s) + DUREE ))
   while [ "$(date +%s)" -lt "$FIN" ]; do
     curl -s -m 5 http://localhost:5000/            > "$DEMO/dashboard-$(printf '%02d' $i).html" 2>/dev/null || true
     curl -s -m 5 http://localhost:5000/api/health  > "$DEMO/health-$(printf '%02d' $i).json" 2>/dev/null || true
-    i=$((i+1)); sleep 60
+    i=$((i+1)); sleep 300
   done
 ) & PIDS+=($!)
 

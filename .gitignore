@@ -24,6 +24,7 @@ CLAUDE.md
 # Journaux de sortie (générés à l exécution, non versionnés)
 logs/*.log
 logs/*.json
+logs/*.jsonl
 !logs/.gitkeep
 
 # Captures amplifiées et données de mesure (regénérables, volumineuses)

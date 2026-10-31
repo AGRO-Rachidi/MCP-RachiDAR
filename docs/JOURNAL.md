@@ -690,3 +690,25 @@ présentés comme tels dans l'article.
 - Texte d'issue (anglais, courtois, factuel) préparé dans
   docs/SIGNALEMENTS/sdk-typescript-2026-07-28.md, NON publié (AGRO publiera).
   CONFORMITE.md renvoie à ce fichier.
+
+### M6.5, Démonstration en continu, en direct (2026-10-31)
+- scripts/demo_continue.sh : Zeek écoute EN DIRECT l'interface de mcp-sentinel-net
+  (validé : capture live du trafic inter-conteneurs) ; générateur normal +
+  attaques + serveur ÉPHÉMÈRE (apparaît/disparaît) ; boucle pipeline (5 s)
+  zeek_parser -> neo4j_peupler ; dashboard Flask ; sans intervention. Run de
+  30 min.
+- Résultats : alertes live (VERSION 982, AUTH_ABSENTE 284, DESYNC 284, REBINDING
+  187, SERVEUR_NON_DECLARE 51, HOTES_MULTIPLES 42) ; état final dashboard 8
+  serveurs, 10 critiques, 4 hautes. Preuves dans docs/demo/ (états live JSON/CSV
+  des API, latences.csv).
+- Latence requête->alerte : médiane ~50 s (10,6 à 92,3 s), CROISSANTE. Cause
+  HONNÊTE : la boucle de démo ré-analyse tout le journal Zeek cumulatif à chaque
+  cycle (coût croissant), plus le tampon de Zeek en direct. Limite de la BOUCLE
+  de démo, pas de la détection ; un déploiement lirait en incrémental. Noté
+  comme travail futur.
+- Correctif en préparant ce lot : neo4j_peupler.py plantait à l'import
+  (NameError), corrigé (commit séparé) ; sans quoi le peuplement du graphe était
+  cassé.
+- "Captures d'écran" : le dashboard est un gabarit qui charge ses données par
+  API ; faute de navigateur sans tête sur la machine, la preuve d'état est en
+  JSON/CSV (docs/demo/etat-live-*). Limite assumée.
