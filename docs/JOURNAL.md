@@ -712,3 +712,17 @@ présentés comme tels dans l'article.
 - "Captures d'écran" : le dashboard est un gabarit qui charge ses données par
   API ; faute de navigateur sans tête sur la machine, la preuve d'état est en
   JSON/CSV (docs/demo/etat-live-*). Limite assumée.
+
+### M6.6, Version et gel (2026-10-31)
+- Rejeu du quickstart depuis un clone propre : pytest 128, corpus 48/48, sigma
+  propre (reproductible). Liens REFERENCES.md/ETAT_DE_L_ART.md : 30/31 OK, le PDF
+  NSA bot-bloqué (403) mais vérifié dans le PDF par AGRO. ANATOMIE.md à jour.
+  DATASHEET portée en v1.3 (négatifs difficiles v1.2/v1.3).
+- Nettoyage demandé par AGRO : aucune signature de l'outil nulle part ; les
+  trailers Co-Authored-By retirés de l'historique Git (réécriture). Le nom
+  d'AGRO (auteur) reste. Deux connecteurs répétitifs variés (style).
+- HONNÊTETÉ maintenue : la divulgation que le jeu de test aveugle a été rédigé
+  par une IA RESTE (c'est une limite déclarée, pas à cacher dans un article).
+  Un jeu de test écrit par un humain reste le travail futur propre.
+- GEL du code de détection : tag v0.9-gel-article. Phase suivante = explication
+  de l'anatomie puis rédaction de l'article.

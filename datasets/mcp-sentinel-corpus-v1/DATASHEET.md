@@ -1,4 +1,4 @@
-# Fiche technique : mcp-sentinel-corpus-v1 (version 1.1)
+# Fiche technique : mcp-sentinel-corpus-v1 (version 1.3)
 
 Fiche rédigée selon le modèle « Datasheets for Datasets » (T. Gebru et al.,
 Communications of the ACM, 64(12), 2021 ; arXiv:1803.09010). Les sept
@@ -14,6 +14,12 @@ tenu à l'écart** a été constitué séparément (M5.1), à partir de scénari
 rédigés par un agent qui n'a pas vu l'implémentation, et la détection a été
 **gelée** (tag git `gel-detection-m5`) avant de le capturer. Voir
 `test-aveugle/` et `docs/EVALUATION.md`.
+
+Depuis, deux ajouts (CHANGELOG) : v1.2 et v1.3 apportent le dossier
+`negatifs-difficiles/` : des logiciels tiers réels (geth, rqlite, CouchDB) et
+des protocoles proches (A2A, LSP) qui parlent JSON ou JSON-RPC 2.0 sans être du
+MCP, pour compter les faux positifs sur les cas les plus confusables. Trafic
+produit par nous ; vérité terrain : aucun serveur MCP.
 
 ## 1. Motivation
 
