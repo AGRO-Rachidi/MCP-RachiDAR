@@ -251,6 +251,11 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
   un Zeek sans notre paquet perd toutes les alertes de sémantique MCP ; un
   scanner MCP actif doit se connecter au serveur et le connaître à l'avance.
   Approches complémentaires.
+- **Serveurs éphémères** (`docs/EXP_EPHEMERITE.md`) : simulation seedée des
+  paradigmes de collecte, ancrée sur une mesure de terrain (arXiv:2608.00150,
+  41,6 % des serveurs MCP disparaissent sous 3 jours). L'observation passive
+  continue voit 95 à 100 % des serveurs éphémères ; un scanner actif périodique,
+  même avec toutes les adresses connues d'avance, en manque la moitié ou plus.
 - **Conformité des SDK** (`docs/CONFORMITE.md`) : le SDK officiel Python négocie
   et rejette la désynchronisation (CONFORME 2026-07-28) ; le SDK officiel
   TypeScript stable (2.4.0), lui, ne négocie pas encore 2026-07-28 (il reste en
