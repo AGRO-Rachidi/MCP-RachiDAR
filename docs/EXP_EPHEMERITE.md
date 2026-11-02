@@ -199,3 +199,84 @@ grandeur concorde.
   ceux qui dorment, mais seulement s'il connaît leur adresse. Les deux sont
   complémentaires ; aucun ne domine dans tous les régimes. On le dit tel quel
   dans l'article.
+
+## Validation réelle (mission 7-bis, 7B.1)
+
+### Ce qui a été fait
+
+Une exécution avec de VRAIS conteneurs, comparée serveur par serveur à la
+prédiction du modèle pour les MÊMES paramètres.
+
+- Plan produit par le modèle :
+  `python scripts/banc_ephemerite.py --plan ... --plan-graine 86 --plan-N 8
+  --plan-W 600 --plan-T 90 --plan-delta 90 --plan-taux 0.0333 --plan-fantomes 0.5`.
+  8 serveurs sur 600 s : 4 fantômes (aucun trafic), 4 serveurs recevant des
+  requêtes au taux de 1 toutes les 30 s ; vie moyenne 90 s ; scanner toutes les
+  90 s ; les instants de naissance, mort, requêtes et scans sont figés dans le
+  plan (`docs/ephemerite_reelle/plan.json`).
+- **Choix de la graine, dit franchement** : la graine 86 a été CHOISIE parmi les
+  graines 1 à 399 pour deux raisons : (1) jamais plus de 2 serveurs vivants à la
+  fois (contrainte de la machine du labo, qui a planté le jour même) ; (2) les
+  quatre cas présents (fantôme vu par l'actif seul, fantôme vu par personne,
+  serveur avec trafic vu par les deux, vu par le passif seul). Ce n'est donc PAS
+  une estimation de taux de détection : c'est une vérification, serveur par
+  serveur, que le modèle prédit ce que fait la vraie chaîne. Ce choix
+  n'avantage aucun des deux détecteurs.
+- Exécution : `python scripts/ephemerite_reelle.py <plan.json> <dossier>`. Chaque
+  serveur est un conteneur de la cible dnsrebind (SDK MCP TypeScript), lancé et
+  tué aux instants prévus, avec une IP fixe ; Zeek AVEC notre paquet écoute en
+  continu le pont du réseau du labo ; un client légitime (172.20.30.251) envoie
+  les requêtes prévues (`tools/list` non authentifié) ; le scanner actif
+  (172.20.30.250) passe toutes les 90 s sur les 8 adresses (il les connaît
+  toutes : avantage maximal).
+- **Scanner actif** : `scripts/scanner_actif_minimal.py`, écrit par nous, même
+  principe que `snyk-agent-scan inspect` (connexion, `initialize`, `tools/list`).
+  Pourquoi pas l'outil Snyk ici : le réseau du labo n'est pas isolé d'Internet et
+  l'outil peut contacter son service ; on reste 100 % local et léger.
+- **Piège évité** : le trafic du scanner passe lui aussi devant Zeek. Ses flux
+  sont EXCLUS du verdict passif (filtre sur l'IP du client) ; sinon le passif
+  « verrait » des serveurs grâce au scanner. 18 alertes Zeek venaient du scanner.
+- Analyse : `python scripts/ephemerite_analyse.py docs/ephemerite_reelle`
+  (rejouable depuis les fichiers versionnés). Pour chaque serveur et chaque
+  détecteur, trois verdicts : PLAN (modèle, instants prévus), RECALCULÉ (même
+  modèle sur les instants réels, disponibilité à partir du moment où le serveur
+  écrit qu'il écoute), OBSERVÉ (vraie chaîne).
+
+### Résultats (2026-11-02)
+
+| Serveur | Trafic | Vie prévue (s) | Vie réelle joignable (s) | Requêtes réussies | Passif : plan / recalculé / observé | Actif : plan / recalculé / observé |
+|---|---|---|---|---|---|---|
+| eph1 | fantôme | 332-335 | jamais joignable (vie 2,9 s < démarrage) | 0/0 | non / non / non | non / non / non |
+| eph2 | fantôme | 352-386 | 355-386 | 0/0 | non / non / non | oui / oui / oui |
+| eph3 | fantôme | 5-12 | 9-12 | 0/0 | non / non / non | non / non / non |
+| eph4 | fantôme | 211-301 | 215-301 | 0/0 | non / non / non | oui / oui / oui |
+| eph5 | oui | 345-498 | 348-498 | 4/5 | oui / oui / oui | oui / oui / oui |
+| eph6 | oui | 319-340 | 325-340 | 0/1 | **oui** / non / non | non / non / non |
+| eph7 | oui | 72-103 | 79-103 | 2/3 | oui / oui / oui | oui / oui / oui |
+| eph8 | oui | 396-458 | 400-458 | 2/2 | oui / oui / oui | oui / oui / oui |
+
+- **Actif** : plan 5/8, observé 5/8, accord **8/8**.
+- **Passif** : plan 4/8, observé 3/8, accord **7/8** ; recalculé 3/8, accord
+  recalculé/observé **8/8**.
+- Délai mesuré entre la naissance prévue et le moment où le serveur écoute :
+  3,4 à 7,1 s (lancement du conteneur, puis démarrage de Node).
+- Zeek en direct : 495 paquets reçus, **0 perdu**.
+
+### Lecture
+
+- **Le modèle prédit correctement la vraie chaîne**, à une simplification près :
+  il suppose un serveur joignable dès sa naissance. Le seul écart (eph6) en
+  vient : son unique requête est arrivée avant que le serveur écoute, a été
+  refusée, et le passif n'avait donc rien à voir. Avec la disponibilité réelle,
+  l'accord est total pour les deux détecteurs.
+- **Le cas où l'actif bat le passif existe en vrai** : les fantômes eph2 et eph4,
+  que personne n'appelle, ne sont vus que par le scanner. C'est exactement ce que
+  prédit l'analyse de sensibilité à trafic nul.
+- **Nuance sur le délai de démarrage** : dans notre rejeu, les requêtes partent à
+  l'instant prévu, prêtes ou non. Un vrai client appelle en général un serveur
+  APRÈS qu'il est prêt ; le délai de démarrage pénalise donc ici le passif plus
+  qu'il ne le ferait en exploitation. On le garde tel quel, sans le corriger.
+- **Portée** : une seule exécution, 8 serveurs, un seul type de serveur (SDK
+  TypeScript), 10 minutes. C'est une validation du mécanisme, pas une mesure de
+  terrain ni un taux. Le nombre de serveurs est borné par la machine (au plus 2
+  vivants à la fois).

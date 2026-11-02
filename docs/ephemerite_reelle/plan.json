@@ -1,0 +1,115 @@
+{
+  "graine": 86,
+  "N": 8,
+  "W": 600.0,
+  "T_vie": 90.0,
+  "delta": 90.0,
+  "taux_actif": 0.0333333,
+  "part_fantome": 0.5,
+  "scans": [
+    0.0,
+    90.0,
+    180.0,
+    270.0,
+    360.0,
+    450.0,
+    540.0
+  ],
+  "serveurs": [
+    {
+      "naissance": 332.4408931038157,
+      "mort": 335.2781865842971,
+      "taux": 0.0,
+      "requetes": [],
+      "id": "eph1",
+      "ip": "172.20.30.10",
+      "prediction_passif": false,
+      "prediction_actif": false
+    },
+    {
+      "naissance": 351.85162780062785,
+      "mort": 386.2283081429733,
+      "taux": 0.0,
+      "requetes": [],
+      "id": "eph2",
+      "ip": "172.20.30.11",
+      "prediction_passif": false,
+      "prediction_actif": true
+    },
+    {
+      "naissance": 5.047622940223975,
+      "mort": 11.5480289493995,
+      "taux": 0.0,
+      "requetes": [],
+      "id": "eph3",
+      "ip": "172.20.30.12",
+      "prediction_passif": false,
+      "prediction_actif": false
+    },
+    {
+      "naissance": 210.93799003197822,
+      "mort": 300.80867697691355,
+      "taux": 0.0,
+      "requetes": [],
+      "id": "eph4",
+      "ip": "172.20.30.13",
+      "prediction_passif": false,
+      "prediction_actif": true
+    },
+    {
+      "naissance": 344.97874664549016,
+      "mort": 497.8732133557603,
+      "taux": 0.0333333,
+      "requetes": [
+        348.22707728201624,
+        408.0316954592625,
+        411.0528274036319,
+        462.4376572298496,
+        480.9475143774063
+      ],
+      "id": "eph5",
+      "ip": "172.20.30.14",
+      "prediction_passif": true,
+      "prediction_actif": true
+    },
+    {
+      "naissance": 318.98491121287077,
+      "mort": 340.0238634875903,
+      "taux": 0.0333333,
+      "requetes": [
+        320.91165528779953
+      ],
+      "id": "eph6",
+      "ip": "172.20.30.15",
+      "prediction_passif": true,
+      "prediction_actif": false
+    },
+    {
+      "naissance": 72.37206091285411,
+      "mort": 102.54968034257004,
+      "taux": 0.0333333,
+      "requetes": [
+        75.0130554408536,
+        90.06094679140672,
+        100.502091113306
+      ],
+      "id": "eph7",
+      "ip": "172.20.30.16",
+      "prediction_passif": true,
+      "prediction_actif": true
+    },
+    {
+      "naissance": 396.2861921006937,
+      "mort": 457.62030137011845,
+      "taux": 0.0333333,
+      "requetes": [
+        413.0348943406697,
+        456.0479704773913
+      ],
+      "id": "eph8",
+      "ip": "172.20.30.17",
+      "prediction_passif": true,
+      "prediction_actif": true
+    }
+  ]
+}
