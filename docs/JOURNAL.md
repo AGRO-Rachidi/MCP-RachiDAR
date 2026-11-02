@@ -879,3 +879,14 @@ v0.9.2-gel-article) / B (après correction).
   détection de l'exposition sans authentification ; mesuré, il ne la signale pas.
 - Le redémarrage de 16:12 a vidé /tmp (bac à sable) : installations jetables
   perdues, réinstallées dans mesures/ (conservé au redémarrage).
+
+### 7B.4 Release
+- Code de détection modifié en 7-bis (paquet Zeek uniquement) : tag local
+  annoté v0.9.3-gel-article (AGRO pousse). EVALUATION (convention A/B 7-bis,
+  index) et OBJECTIONS_RESTANTES (gravité et statut explicites pour les 13
+  objections ; prémisse fausse de l'objection 4 dite en clair) mis à jour.
+- Alignements : 162 tests (README, REPRODUCTIBILITE), corpus v1.6 (README,
+  DATASHEET), un tiret cadratin résiduel retiré de EXP_EPHEMERITE.md (texte
+  M7.3) ; aucun dans les fichiers versionnés.
+- Validation finale : pytest 162, corpus 48/48 PCAP et Zeek avec et sans
+  politique, sigma check propre, SHA256SUMS du corpus vérifié.

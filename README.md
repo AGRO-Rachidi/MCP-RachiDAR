@@ -76,7 +76,7 @@ mcp-sentinel-lab/
 ├── rules/sigma/                # Règles Sigma (5) ; rules/wazuh/ : requêtes Lucene
 ├── scripts/                    # Capture sans sudo, génération de trafic réel,
 │                               # journaux Zeek, comparaison attendu/obtenu, corpus
-├── tests/                      # pytest (153 tests) + fixtures réelles étiquetées
+├── tests/                      # pytest (162 tests) + fixtures réelles étiquetées
 ├── docs/                       # Références, Zeek, désynchronisation, MITRE,
 │                               # état de l'art, proposition d'évaluation, journal
 └── docker-compose.yml          # Orchestration du labo (ports liés à 127.0.0.1)
@@ -108,7 +108,7 @@ Sans Docker, à partir des captures réelles versionnées :
 ```bash
 git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
 pip install -r requirements.txt --break-system-packages
-pytest -q                                          # 153 tests
+pytest -q                                          # 162 tests
 python3 scripts/evaluer_corpus.py                  # validation sur le corpus public
 sigma check rules/sigma/*.yml                      # 0 erreur attendu
 ```
@@ -182,8 +182,9 @@ règles**, pas une mesure de performance sur trafic d'entreprise.
 | Zeek + paquet zeek-mcp-sentinel | 48/48 | 48/48 |
 | Zeek standard (sans paquet), capture de démonstration | 8/16 | n/a |
 
-Corpus v1.3 (jeu de développement : 4 captures, 48 flux, deux époques du
-protocole ; v1.2 et v1.3 ajoutent test-aveugle/ et negatifs-difficiles/). Depuis que le
+Corpus v1.6 (jeu de développement : 4 captures, 48 flux, deux époques du
+protocole ; les versions suivantes ajoutent test-aveugle/, negatifs-difficiles/,
+clients-reels/ et régénèrent les journaux Zeek, voir `CHANGELOG.md`). Depuis que le
 paquet Zeek lit le nom d'outil et la version du corps, les deux sondes
 atteignent la même conformité (`docs/ZEEK.md`). Contraste vulnérable / témoin
 observé sur le fil :
@@ -278,8 +279,10 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
   conteneurs du même hôte, trafic local) avec, pour chacun, ce qui est vu,
   partiel ou invisible.
 
-Corpus porté en **v1.4** (ajout de `clients-reels/` ; auparavant `test-aveugle/`
-et `negatifs-difficiles/` ; `CHANGELOG.md`).
+Corpus porté en **v1.6** : `clients-reels/` (v1.4), vrai trafic 2026-07-28 du
+client officiel Python (v1.5), journaux Zeek régénérés avec le paquet corrigé en
+mission 7-bis (v1.6) ; auparavant `test-aveugle/` et `negatifs-difficiles/`
+(`CHANGELOG.md`).
 
 ---
 

@@ -42,7 +42,7 @@ section « Sensibilité au trafic » lève cette hypothèse.
 - Échelle de temps du lab : on COMPRIME l'échelle réelle (jours -> secondes)
   pour que l'expérience tienne en quelques minutes. Les durées de vie sont
   tirées d'une loi exponentielle de moyenne T_vie, calibrée pour qu'environ
-  41,6 % des serveurs vivent moins de 0,3 x (fenêtre d'observation) — même
+  41,6 % des serveurs vivent moins de 0,3 x (fenêtre d'observation), soit la même
   proportion « courte durée » que l'ancrage de terrain, transposée à l'échelle
   du lab. La transposition d'échelle est explicitement une hypothèse.
 

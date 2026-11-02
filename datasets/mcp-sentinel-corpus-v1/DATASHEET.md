@@ -21,6 +21,15 @@ des protocoles proches (A2A, LSP) qui parlent JSON ou JSON-RPC 2.0 sans être du
 MCP, pour compter les faux positifs sur les cas les plus confusables. Trafic
 produit par nous ; vérité terrain : aucun serveur MCP.
 
+Puis (missions 7 et 7-bis) : v1.4 ajoute `clients-reels/`, des sessions
+produites par de VRAIS clients officiels (SDK TypeScript 1.23.0, SDK Python
+`mcp` 2.3.0) et non plus forgées par nous ; v1.5 y ajoute du vrai trafic de la
+révision 2026-07-28 (client Python haut niveau `mcp.Client`) ; v1.6 régénère
+tous les journaux Zeek avec le paquet corrigé, ceux des captures principales
+étant restés, depuis la v1.1, antérieurs à l'extraction de la version portée
+par le `_meta` (le verdict n'en était pas changé). Les flux d'ATTAQUE (Host
+usurpé, désynchronisation) restent forgés : un client légitime ne les émet pas.
+
 ## 1. Motivation
 
 - **Pourquoi ce jeu de données ?** Pour évaluer la détection réseau des

@@ -51,7 +51,20 @@ en continu (Zeek seul), le gros corps reste un angle mort.
 - Éphémérité, actif contre passif (M7.3) : `docs/EXP_EPHEMERITE.md`.
 - Banc d'évasion adversariale (M7.4, étendu en 7B.2) : `docs/BANC_EVASION.md`.
 - Modèle de menace et placement de la sonde (M7.5) : `docs/MODELE_DE_MENACE.md`.
-- Objections d'un relecteur hostile (M7.7) : `docs/OBJECTIONS_RESTANTES.md`.
+- Objections d'un relecteur hostile (M7.7, statuts mis à jour en 7-bis) :
+  `docs/OBJECTIONS_RESTANTES.md`.
+
+Ajouts de la mission 7-bis :
+
+- Vrai trafic 2026-07-28 (client officiel Python) et table attendu/obtenu par
+  scénario, avec et sans politique : partie 4.
+- Éphémérité : hypothèse explicite, sensibilité au trafic (l'actif bat le passif
+  quand le trafic est rare) et validation avec de vrais conteneurs :
+  `docs/EXP_EPHEMERITE.md`, `docs/ephemerite_reelle/`.
+- Évasion par sonde, sur `tools/list`, `tools/call` et la désynchronisation,
+  correctif du paquet Zeek : `docs/BANC_EVASION.md` (section 7B.2).
+- Tableau chiffré par outil et par cible, constats de snyk-agent-scan :
+  `docs/COMPARAISON.md` (résultat 4), `docs/comparaison_7b3/`.
 
 # Partie 1 : généralisation, jeu de test à l'aveugle (M5.1)
 
