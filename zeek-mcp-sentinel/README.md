@@ -14,11 +14,33 @@ MCP-SENTINEL ; `analyzer/zeek_parser.py` exploite ses colonnes.
 | `mcp_protocol_version` | string | valeur de l'en-tête `MCP-Protocol-Version` | VERSION_PROTOCOLE_OBSOLETE |
 | `mcp_protocol_version_body` | string | version lue dans `params.protocolVersion` d'un `initialize` (époque héritée) ; une date de version, pas un secret | VERSION_PROTOCOLE_OBSOLETE |
 | `mcp_tool_name_body` | string | nom de l'outil d'un `tools/call` (params.name, première clé) ; **jamais les arguments** ; option `MCPSentinel::log_tool_name` (T par défaut) | OUTIL_NON_AUTORISE (époque héritée), DESYNC_EN_TETE_CORPS sur le nom |
-| `mcp_method_body` | string | méthode JSON-RPC lue dans les 4 premiers Ko du corps (jamais le corps ni les arguments) | toutes les règles de méthode, DESYNC_EN_TETE_CORPS |
+| `mcp_method_body` | string | méthode JSON-RPC lue dans les 4 premiers Ko du corps (jamais le corps ni les arguments) ; échappements JSON décodés ; en cas de clé dupliquée, la DERNIÈRE (celle que le serveur exécute) | toutes les règles de méthode, DESYNC_EN_TETE_CORPS |
+| `mcp_meta_version_body` | string | version portée par le `_meta` du corps (clé `io.modelcontextprotocol/protocolVersion`, révision 2026-07-28) ; une date de version, pas un secret | DESYNC_EN_TETE_CORPS sur la version |
+| `mcp_methode_dupliquee` | bool | vrai si l'objet JSON-RPC portait plusieurs clés `method` au niveau racine ; un SDK légitime n'en produit jamais (ajouté en mission 7-bis) | indice d'évasion pour l'analyste |
 
 Les en-têtes `Mcp-Method`, `Mcp-Name` et `MCP-Protocol-Version` sont définis
 par la révision 2026-07-28 du protocole (transport Streamable HTTP) :
 https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+
+## Robustesse aux évasions (mission 7-bis)
+
+Mesurée par le banc `scripts/banc_evasion.sh` (voir `docs/BANC_EVASION.md`) :
+
+- les valeurs extraites sont DÉCODÉES (`\/` et `\u00XX`) : `"tools/l\u0069st"`
+  et `"tools\/list"` sont bien lus comme `tools/list` ;
+- si le corps contient plusieurs clés `method`, un parcours qui suit
+  l'imbrication retient la clé du NIVEAU RACINE que le serveur exécute (la
+  dernière pour un objet ; la première méthode notable pour un lot). Ce parcours,
+  coûteux en langage Zeek, n'est lancé que s'il y a au moins deux clés
+  `method` : le trafic ordinaire garde le chemin rapide ;
+- pour cela, le tampon du corps (au plus `corps_max_octets`, jamais journalisé)
+  est conservé jusqu'à la fin du corps de la requête, puis vidé. Avant la
+  mission 7-bis, il était vidé dès la méthode lue : léger recul de
+  minimisation, borné et assumé ;
+- LIMITE non corrigeable par conception : une méthode placée après plus de
+  `corps_max_octets` octets de corps (bourrage) échappe au paquet. Élargir la
+  fenêtre (`redef`) déplace la borne sans la supprimer, au prix de la mémoire par
+  connexion. La sonde PCAP, qui lit tout le corps, couvre ce cas.
 
 ## Utilisation
 

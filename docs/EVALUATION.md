@@ -25,16 +25,31 @@ Récapitulatif des corrections A -> B de la mission 7 :
 |--------|----------------|------------|---------|
 | Évasion `batch` (tableau JSON-RPC), sonde PCAP (M7.4) | non détecté | `extraire_json_rpc` gère les lots JSON-RPC | détecté |
 
-Aucune autre correction du code de détection en mission 7. Les évasions non
-corrigées (gzip côté PCAP, unicode/dup-key/big-body côté Zeek) sont documentées
-en limites (`docs/BANC_EVASION.md`), couvertes par l'union des deux sondes.
+Aucune autre correction du code de détection en mission 7.
+
+Mission 7-bis : même règle, avec `v0.9.2-gel-article` comme référence du score A
+et `v0.9.3-gel-article` pour le score B. Corrections, toutes dans le paquet Zeek
+(voie de déploiement continu), sur le banc étendu à `tools/call` et à la
+désynchronisation (`docs/BANC_EVASION.md`, section 7B.2) :
+
+| Mesure (sonde Zeek, 3 familles) | Score A (v0.9.2) | Correction | Score B (v0.9.3) |
+|--------|----------------|------------|---------|
+| Méthode en `\u00XX` (unicode-method) | non détecté | décodage des échappements JSON | détecté |
+| Barre oblique échappée `tools\/list` | non détecté | décodage des échappements JSON | détecté |
+| Clé `method` dupliquée | non détecté (désynchronisation lue comme un tools/list anodin) | clé du niveau racine que le serveur exécute (la dernière) ; champ `mcp_methode_dupliquee` | détecté |
+| Gros corps (big-body, big-body-params) | non détecté | aucune : fenêtre de corps bornée par conception | non détecté (limite) |
+
+Zeek seul passe de 5/10, 5/10, 7/10 (liste, appel, desync) à 8/10 dans chaque
+famille ; la sonde PCAP est à 9/10 (seul gzip lui échappe). L'union des deux
+couvre les 10 évasions, mais seulement si les deux sondes voient le même trafic :
+en continu (Zeek seul), le gros corps reste un angle mort.
 
 ## Index de la mission 7 (robustesse, comparaisons, menace)
 
 - Vrais clients officiels (M7.1) : partie 4 ci-dessous.
 - Comparaison à d'autres outils (M7.2) : `docs/COMPARAISON.md`.
 - Éphémérité, actif contre passif (M7.3) : `docs/EXP_EPHEMERITE.md`.
-- Banc d'évasion adversariale (M7.4) : `docs/BANC_EVASION.md`.
+- Banc d'évasion adversariale (M7.4, étendu en 7B.2) : `docs/BANC_EVASION.md`.
 - Modèle de menace et placement de la sonde (M7.5) : `docs/MODELE_DE_MENACE.md`.
 - Objections d'un relecteur hostile (M7.7) : `docs/OBJECTIONS_RESTANTES.md`.
 

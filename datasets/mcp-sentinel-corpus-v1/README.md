@@ -1,7 +1,7 @@
 # mcp-sentinel-corpus-v1
 
 Trafic MCP (Model Context Protocol) **réel de laboratoire**, étiqueté
-flux par flux. Version 1.5 (voir `CHANGELOG.md`, qui fait foi). Il couvre les
+flux par flux. Version 1.6 (voir `CHANGELOG.md`, qui fait foi). Il couvre les
 deux époques du protocole (héritée avec `initialize`, moderne 2026-07-28 sans
 état) et plusieurs scénarios de vulnérabilité ou de non-conformité.
 

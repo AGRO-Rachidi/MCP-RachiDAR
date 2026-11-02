@@ -9,7 +9,9 @@
 # Aucune cible hors du lab. Conteneurs jetables, garde-fou memoire.
 #
 # Usage : bash scripts/banc_evasion.sh
-# Sorties : mesures/m7.4-evasion/<technique>.pcap (+ Zeek), non versionne.
+#   FAMILLES="liste appel desync" SORTIE=mesures/m7b2-evasion bash scripts/banc_evasion.sh
+# Sorties : <SORTIE>/<famille>/<technique>.pcap (+ Zeek), non versionne.
+# Par defaut (famille liste, SORTIE=mesures/m7.4-evasion) : le banc de M7.4.
 # =============================================================================
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -22,7 +24,10 @@ RESEAU="mcp-sentinel-net"
 IMAGE_PY="python:3.12.11-slim"
 IMAGE_CAPTURE="mcp-sentinel-capture:4.99.4"
 CLIENT="sentinel-evasion-client"
-M="mesures/m7.4-evasion"
+M="${SORTIE:-mesures/m7.4-evasion}"
+# Familles de requete (mission 7-bis) : liste (tools/list), appel (tools/call
+# d'un outil interdit), desync (en-tete Mcp-Method contre corps).
+FAMILLES="${FAMILLES:-liste}"
 TMP="$(mktemp -d)"
 trap 'docker stop -t 3 capture-evasion "$CLIENT" >/dev/null 2>&1 || true; rm -rf "$TMP"' EXIT
 
@@ -44,18 +49,21 @@ except Exception: sys.exit(1)" 2>/dev/null && break
     sleep 2
 done
 
-TECHNIQUES="baseline gzip-body unicode-method dup-method-key batch chunked header-case big-body h2c-upgrade websocket-upgrade"
+TECHNIQUES="${TECHNIQUES:-baseline gzip-body unicode-method slash-echappe dup-method-key batch chunked header-case big-body big-body-params h2c-upgrade websocket-upgrade}"
+for fam in $FAMILLES; do
+mkdir -p "$M/$fam"
 for tech in $TECHNIQUES; do
-    out="$M/$tech.pcap"
+    out="$M/$fam/$tech.pcap"
     docker run --rm --init --name capture-evasion --network "container:$CIBLE" \
         "$IMAGE_CAPTURE" -i eth0 -U -s 0 -w - "tcp port $PORT" \
         > "$TMP/c.pcap" 2>"$TMP/c.err" &
     for _ in $(seq 1 40); do grep -q "listening on" "$TMP/c.err" 2>/dev/null && break; sleep 0.3; done
     sleep 0.5
-    docker exec "$CLIENT" python -I evasion_envoyer.py "$CIBLE" "$PORT" "$tech" 2>&1 | sed 's/^/   /'
+    docker exec "$CLIENT" python -I evasion_envoyer.py "$CIBLE" "$PORT" "$tech" "$fam" 2>&1 | sed 's/^/   /'
     sleep 1
     docker stop -t 3 capture-evasion >/dev/null 2>&1 || true
     cp "$TMP/c.pcap" "$out"
     echo "[OK] $tech -> $out ($(stat -c%s "$out") octets)"
+done
 done
 echo "[FIN] captures dans $M/"

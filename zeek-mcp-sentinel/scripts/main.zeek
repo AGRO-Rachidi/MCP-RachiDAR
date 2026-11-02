@@ -74,6 +74,11 @@ redef record HTTP::Info += {
 	## être rejeté). Sans cela, ce conflit échappait à Zeek. Une date de
 	## version n'est pas un secret.
 	mcp_meta_version_body: string &log &optional;
+	## Vrai si le corps portait PLUSIEURS clés "method" au niveau racine d'un
+	## objet. Un SDK légitime n'en produit jamais : c'est la marque d'une
+	## tentative d'évasion (les serveurs retiennent la DERNIÈRE clé, d'où le
+	## choix de mcp_method_body). Ajouté en mission 7-bis.
+	mcp_methode_dupliquee: bool &log &optional;
 
 	## Tampon interne (non journalisé : pas de &log) des premiers octets du
 	## corps, vidé dès que tout le nécessaire est extrait.
@@ -132,26 +137,123 @@ event http_header(c: connection, is_orig: bool, original_name: string,
 		}
 	}
 
+# Décode les échappements JSON qu'un attaquant peut glisser dans une valeur
+# sans en changer le sens pour le serveur : \/ (barre oblique) et \u00XX
+# (caractère ASCII). Les noms de méthodes MCP sont en ASCII : on ne décode que
+# cette plage. Sans cela, "tools/l\u0069st" ou "tools\/list" n'étaient pas
+# reconnus comme tools/list (évasions mesurées en M7.4 et 7B.2).
+function decoder_echappements(s: string): string
+	{
+	local r = subst_string(s, "\\/", "/");
+	local motifs = find_all_ordered(r, /\\u00[0-9a-fA-F]{2}/);
+	for ( i in motifs )
+		r = subst_string(r, motifs[i], hexstr_to_bytestring(motifs[i][4:6]));
+	return r;
+	}
+
+# Nom de l'outil d'un tools/call : seulement quand "name" est la PREMIÈRE clé
+# de params (forme des SDK officiels ; voir la prudence plus bas).
+function extraire_nom_outil(tampon: string): string
+	{
+	local nom = find_first(tampon,
+	    /\"params\"[[:space:]]*:[[:space:]]*\{[[:space:]]*\"name\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/);
+	if ( nom == "" )
+		return "";
+	local parties = split_string(nom, /\"/);
+	return decoder_echappements(parties[|parties| - 2]);
+	}
+
+# Valeurs des clés "method" du NIVEAU RACINE du message, dans l'ordre :
+# profondeur 1 pour un objet, 2 pour un lot JSON-RPC (tableau). Parcours
+# caractère par caractère qui suit les chaînes et l'imbrication : une clé
+# "method" imbriquée dans params est ignorée. Coûteux en langage Zeek : il n'est
+# appelé que si le corps contient au moins deux clés "method" (http_end_entity).
+function methodes_racine(s: string): vector of string
+	{
+	local res: vector of string = vector();
+	local prof: int = 0;
+	local dans_chaine = F;
+	local echappe = F;
+	local debut = 0;
+	local cle = "";
+	local attend_valeur = F;
+	local niveau: int = 1;
+	local tete = strip(s);
+	if ( |tete| > 0 && tete[0] == "[" )
+		niveau = 2;
+	local i = 0;
+	while ( i < |s| )
+		{
+		local ch = s[i];
+		if ( dans_chaine )
+			{
+			if ( echappe )
+				echappe = F;
+			else if ( ch == "\\" )
+				echappe = T;
+			else if ( ch == "\"" )
+				{
+				dans_chaine = F;
+				if ( prof == niveau )
+					{
+					if ( attend_valeur )
+						{
+						res[|res|] = decoder_echappements(s[debut:i]);
+						attend_valeur = F;
+						}
+					else
+						cle = s[debut:i];
+					}
+				}
+			}
+		else if ( ch == "\"" )
+			{
+			dans_chaine = T;
+			debut = i + 1;
+			}
+		else if ( ch == "{" || ch == "[" )
+			++prof;
+		else if ( ch == "}" || ch == "]" )
+			--prof;
+		else if ( ch == ":" && prof == niveau )
+			{
+			attend_valeur = ( decoder_echappements(cle) == "method" );
+			cle = "";
+			}
+		else if ( ch == "," && prof == niveau )
+			{
+			attend_valeur = F;
+			cle = "";
+			}
+		++i;
+		}
+	return res;
+	}
+
 # Morceaux du corps de la REQUÊTE, au fil de leur arrivée. Un corps peut être
 # découpé en plusieurs segments TCP : on accumule jusqu'à corps_max_octets.
 event http_entity_data(c: connection, is_orig: bool, length: count, data: string)
 	{
 	if ( ! is_orig || ! c?$http )
 		return;
-	# Tout est déjà extrait : plus besoin de lire ce corps.
+	# On accumule le corps jusqu'à la borne MÊME une fois la méthode lue : une
+	# seconde clé "method" (doublon, évasion 7B.2) peut arriver plus loin. Le
+	# tampon n'est jamais journalisé et il est vidé à la fin du corps
+	# (http_end_entity) ; avant la mission 7-bis, il l'était dès l'extraction.
+	local deja = |c$http$mcp_tampon|;
+	if ( deja < corps_max_octets )
+		{
+		# On ne garde que ce qui manque pour atteindre la borne.
+		local reste = corps_max_octets - deja;
+		if ( |data| > reste )
+			c$http$mcp_tampon += data[0:reste];
+		else
+			c$http$mcp_tampon += data;
+		}
+
+	# Tout est déjà extrait : inutile de relancer les recherches.
 	if ( mcp_extraction_terminee(c) )
 		return;
-
-	local deja = |c$http$mcp_tampon|;
-	if ( deja >= corps_max_octets )
-		return;
-
-	# On ne garde que ce qui manque pour atteindre la borne.
-	local reste = corps_max_octets - deja;
-	if ( |data| > reste )
-		c$http$mcp_tampon += data[0:reste];
-	else
-		c$http$mcp_tampon += data;
 
 	# Recherche textuelle de "method":"..." plutôt qu'un analyseur JSON
 	# complet : le corps peut être incomplet (tronqué à la borne ou encore en
@@ -167,7 +269,7 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
 			{
 			local morceaux = split_string(trouve, /\"/);
 			# "method" : "tools/list"  ->  ["", "method", " : ", "tools/list", ""]
-			c$http$mcp_method_body = morceaux[|morceaux| - 2];
+			c$http$mcp_method_body = decoder_echappements(morceaux[|morceaux| - 2]);
 			}
 		}
 
@@ -179,13 +281,9 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
 	if ( log_tool_name && c$http?$mcp_method_body &&
 	     c$http$mcp_method_body == "tools/call" && ! c$http?$mcp_tool_name_body )
 		{
-		local nom = find_first(c$http$mcp_tampon,
-		    /\"params\"[[:space:]]*:[[:space:]]*\{[[:space:]]*\"name\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/);
+		local nom = extraire_nom_outil(c$http$mcp_tampon);
 		if ( nom != "" )
-			{
-			local parties = split_string(nom, /\"/);
-			c$http$mcp_tool_name_body = parties[|parties| - 2];
-			}
+			c$http$mcp_tool_name_body = nom;
 		}
 
 	# Version du protocole, pour un initialize (époque héritée) : la valeur de
@@ -198,7 +296,7 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
 		if ( ver != "" )
 			{
 			local pv = split_string(ver, /\"/);
-			c$http$mcp_protocol_version_body = pv[|pv| - 2];
+			c$http$mcp_protocol_version_body = decoder_echappements(pv[|pv| - 2]);
 			}
 		}
 
@@ -212,12 +310,58 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
 		if ( mv != "" )
 			{
 			local mvp = split_string(mv, /\"/);
-			c$http$mcp_meta_version_body = mvp[|mvp| - 2];
+			c$http$mcp_meta_version_body = decoder_echappements(mvp[|mvp| - 2]);
 			}
 		}
 
-	# Le tampon n'a plus d'utilité une fois tout extrait : on le vide pour ne
-	# rien conserver du corps au-delà du strict nécessaire.
-	if ( mcp_extraction_terminee(c) )
-		c$http$mcp_tampon = "";
+	# Le tampon est vidé à la fin du corps (http_end_entity), pas ici : voir
+	# plus haut pourquoi on le garde jusque-là.
+	}
+
+# Fin du corps de la requête : on tranche les cas où la première clé "method"
+# trouvée n'est pas celle que le serveur exécute, puis on vide le tampon.
+# - objet avec plusieurs clés "method" au niveau racine : la DERNIÈRE (les
+#   parseurs JSON des serveurs gardent la dernière ; en 7B.2, Zeek lisait la
+#   première et croyait voir un tools/list anodin pendant que le serveur
+#   exécutait un tools/call) ;
+# - lot JSON-RPC : la première méthode notable (tools/list, tools/call),
+#   sinon la première ; même choix que la sonde PCAP (extraire_json_rpc).
+event http_end_entity(c: connection, is_orig: bool)
+	{
+	if ( ! is_orig || ! c?$http )
+		return;
+	local tampon = c$http$mcp_tampon;
+	c$http$mcp_tampon = "";
+	if ( ! c$http?$mcp_method_body )
+		return;
+	# Chemin rapide : une seule clé "method", la valeur déjà lue est la bonne.
+	if ( |find_all_ordered(tampon, /\"method\"[[:space:]]*:/)| < 2 )
+		return;
+	local v = methodes_racine(tampon);
+	if ( |v| == 0 )
+		return;
+	local tete = strip(tampon);
+	local choix = v[|v| - 1];
+	if ( |tete| > 0 && tete[0] == "[" )
+		{
+		choix = v[0];
+		for ( i in v )
+			if ( v[i] == "tools/list" || v[i] == "tools/call" )
+				{
+				choix = v[i];
+				break;
+				}
+		}
+	else if ( |v| >= 2 )
+		c$http$mcp_methode_dupliquee = T;
+	if ( choix == c$http$mcp_method_body )
+		return;
+	c$http$mcp_method_body = choix;
+	# La méthode a changé : le nom d'outil n'avait pas été cherché.
+	if ( log_tool_name && choix == "tools/call" && ! c$http?$mcp_tool_name_body )
+		{
+		local nom = extraire_nom_outil(tampon);
+		if ( nom != "" )
+			c$http$mcp_tool_name_body = nom;
+		}
 	}

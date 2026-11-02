@@ -1,5 +1,20 @@
 # Journal des versions du corpus
 
+## v1.6 (2026-11-02, mission 7-bis)
+
+- Journaux Zeek des 8 captures (`zeek/`) REGENERES avec le paquet
+  `zeek-mcp-sentinel` corrige en 7B.2 (decodage des echappements JSON, cle
+  "method" dupliquee, champ `mcp_methode_dupliquee`).
+- CORRECTION d'une incoherence anterieure, decouverte a cette occasion : les
+  journaux des 4 captures principales dataient de la v1.1 (2026-10-28), alors
+  que le paquet extrait `mcp_meta_version_body` depuis le 2026-10-29 (M5.1). Ils
+  etaient donc perimes par rapport au paquet publie. Effet : seul
+  `moderne-2026-07-28` change (16 requetes portent desormais la version de leur
+  `_meta`) ; les 7 autres sont identiques champ par champ. Le verdict n'etait
+  pas fausse (en-tete et `_meta` concordent dans cette capture) : 48/48 avant et
+  apres, avec et sans politique.
+- Nouvelles empreintes SHA-256.
+
 ## v1.5 (2026-11-02, mission 7-bis)
 
 - Ajout de `clients-reels/mcp-2026-07-28-python.pcap` : VRAI trafic de la

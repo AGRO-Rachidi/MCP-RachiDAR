@@ -178,8 +178,10 @@ Depuis la première version de ce document :
 - **Éphémérité** : contre des serveurs qui apparaissent et disparaissent vite,
   l'observation passive continue voit bien plus que le scan actif périodique
   (docs/EXP_EPHEMERITE.md).
-- **Évasion** : dix techniques réellement envoyées ; les deux sondes ont des
-  angles morts complémentaires et leur union couvre les cas testés
+- **Évasion** : des techniques d'évasion réellement envoyées (12 en mission 7-bis,
+  dont 10 évasions applicables) ; les deux sondes ont des
+  angles morts complémentaires ; leur union couvre les cas testés si les deux
+  sont déployées, et Zeek seul, corrigé en mission 7-bis, en couvre 8 sur 10
   (docs/BANC_EVASION.md).
 - **Modèle de menace** : où la sonde doit être placée pour voir quelque chose,
   et ce qui lui échappe (docs/MODELE_DE_MENACE.md).

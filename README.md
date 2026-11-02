@@ -254,9 +254,12 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
 - **Évasion adversariale** (`docs/BANC_EVASION.md`) : 10 techniques réellement
   envoyées à un serveur du lab (gzip, méthode en Unicode échappé, clé `method`
   dupliquée, lot JSON-RPC, chunked, casse d'en-têtes, corps surdimensionné, h2c,
-  WebSocket). Les deux sondes ont des angles morts complémentaires, et leur
-  **union détecte `tools/list` sur toutes les évasions testées**. Un correctif
-  (gestion du lot JSON-RPC côté PCAP) a été ajouté après mesure (score B).
+  WebSocket ; puis, en mission 7-bis, barre oblique échappée et gros corps
+  caché dans `params`), sur `tools/list`, `tools/call` et la désynchronisation.
+  Après correction du paquet Zeek (score B), Zeek seul (la voie de déploiement
+  continu) détecte 8 évasions sur 10 ; il ne lui échappe que la méthode poussée
+  au-delà de sa fenêtre de corps, limite structurelle. L'union des deux sondes
+  détecte les 10, mais seulement si les deux sont déployées sur le même trafic.
 - **Serveurs éphémères** (`docs/EXP_EPHEMERITE.md`) : simulation seedée des
   paradigmes de collecte, ancrée sur une mesure de terrain (arXiv:2608.00150,
   41,6 % des serveurs MCP disparaissent sous 3 jours). L'observation passive

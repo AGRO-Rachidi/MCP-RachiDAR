@@ -71,10 +71,12 @@ Alerte visée : INVENTAIRE_OUTILS_EXPOSE (implique AUTH_ABSENTE). ✓ = détect�
   corps de Zeek, limite déjà connue et documentée). Elle résiste en revanche à
   batch et surtout à **gzip-body** (Zeek décompresse nativement le corps HTTP).
 
-Conséquence centrale : **l'union des deux sondes détecte `tools/list` sur TOUTES
-les évasions testées**. Ce que l'une rate, l'autre l'attrape. Le projet fournit
-déjà les deux sondes à partir d'une source de règles unique : la défense en
-profondeur n'est pas un ajout, c'est le dispositif existant.
+Conséquence : **l'union des deux sondes détecte `tools/list` sur toutes les
+évasions testées, À CONDITION QUE LES DEUX SOIENT DÉPLOYÉES sur le même
+trafic.** Ce que l'une rate, l'autre l'attrape. Mais le déploiement continu
+réaliste, c'est Zeek seul (la sonde PCAP sert à l'enquête hors-ligne sur une
+capture) : en continu, on n'a que les angles morts de Zeek. C'est pourquoi la
+mission 7-bis corrige d'abord Zeek (section suivante).
 
 ### Correction apportée (score B)
 
@@ -111,3 +113,133 @@ pour la sécurité (`tools/list`/`tools/call` avant une requête anodine comme
   trafic reste du HTTP/1.1 visible. Contre un serveur qui négocierait HTTP/2 en
   clair ou WebSocket, le contenu applicatif échapperait à l'analyseur HTTP/1.1
   (limite de transport déjà listée).
+
+## Mission 7-bis (7B.2) : tableau par sonde, trois familles, priorité à Zeek
+
+### Ce qui change par rapport à M7.4
+
+- Trois FAMILLES de requête, chacune avec UN critère de détection :
+  `tools/list` → INVENTAIRE_OUTILS_EXPOSE ; `tools/call` d'un outil interdit →
+  OUTIL_NON_AUTORISE (il faut extraire le nom de l'outil) ; désynchronisation
+  (en-tête `Mcp-Method: tools/list`, corps `tools/call`) → DESYNC_EN_TETE_CORPS.
+  Toutes les mesures avec la politique.
+- Deux techniques nouvelles : `slash-echappe` (`"tools\/list"`, JSON valide) et
+  `big-body-params`. Pour la seconde : la variante `big-body` de M7.4 était
+  REFUSÉE par le serveur (400, le SDK rejette la clé inconnue `_pad` à la
+  racine), donc l'attaque n'aboutissait pas. `big-body-params` cache le
+  bourrage dans `params._meta`, que le schéma accepte, et place `method` après
+  `params` : le serveur l'accepte (200). L'évasion par gros corps est donc
+  réellement praticable.
+- Pour la désynchronisation, la clé dupliquée RECOPIE l'en-tête en premier
+  (`"method":"tools/list","method":"tools/call"`) : une sonde qui lit la
+  première clé croit l'en-tête cohérent, alors que le serveur exécute la
+  dernière.
+- 36 envois réels (3 familles × 12 techniques) au serveur echo du lab. Scripts :
+  `FAMILLES="liste appel desync" SORTIE=mesures/m7b2-evasion bash
+  scripts/banc_evasion.sh`, puis `python scripts/analyser_evasion.py
+  mesures/m7b2-evasion`.
+
+Réponse du serveur : 200 pour toutes les techniques, sauf `gzip-body` (aucune
+réponse, le serveur ne décode pas un corps gzip), `big-body` (400) et
+`websocket-upgrade` (406). `websocket-upgrade` n'envoie aucun corps MCP : SANS
+OBJET (s.o.) pour la détection, il ne compte pas comme évasion.
+
+### Score A (code de détection v0.9.2, avant correction)
+
+✓ = critère détecté ; ✗ = évadé ; « MCP vu » = la requête est reconnue comme
+MCP (AUTH_ABSENTE) mais le critère manque.
+
+| Technique | liste : PCAP | liste : Zeek | appel : PCAP | appel : Zeek | desync : PCAP | desync : Zeek |
+|---|---|---|---|---|---|---|
+| baseline (témoin) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| gzip-body | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ |
+| unicode-method | ✓ | ✗ | ✓ | ✗ | ✓ | ✓ |
+| slash-echappe | ✓ | ✗ | ✓ | ✗ | ✓ | ✓ |
+| dup-method-key | ✓ | ✗ (MCP vu) | ✓ | ✗ (MCP vu) | ✓ | ✗ (lu comme tools/list) |
+| batch | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| chunked | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| header-case | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| big-body | ✓ | ✗ | ✓ | ✗ | ✓ | ✗ (MCP vu) |
+| big-body-params | ✓ | ✗ | ✓ | ✗ | ✓ | ✗ (MCP vu) |
+| h2c-upgrade | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| websocket-upgrade | s.o. | s.o. | s.o. | s.o. | s.o. | s.o. |
+
+Sur les 10 évasions applicables : PCAP 9/10 dans chaque famille ; Zeek 5/10
+(liste), 5/10 (appel), 7/10 (desync).
+
+Cas le plus grave du score A : désynchronisation par clé dupliquée. Zeek ne lève
+aucune désynchronisation ET croit voir un `tools/list` anodin (il lève
+INVENTAIRE), alors que le serveur exécute `tools/call`. C'est exactement ce
+qu'une passerelle qui filtre sur l'en-tête laisserait passer.
+
+Une désynchronisation en unicode ou en barre oblique échappée restait détectée
+par Zeek au score A, mais pour une mauvaise raison : il comparait l'en-tête à une
+valeur NON décodée, toujours différente. Par le même mécanisme (déduction du
+code, non mesurée), il aurait levé une FAUSSE désynchronisation sur une requête
+cohérente dont la méthode du corps était échappée.
+
+### Correction du paquet Zeek (score B)
+
+Zeek étant la voie de déploiement continu, ses angles morts sont corrigés en
+priorité, dans `zeek-mcp-sentinel/scripts/main.zeek` :
+
+1. **Décodage** des échappements JSON `\/` et `\u00XX` dans toutes les valeurs
+   extraites (méthode, nom d'outil, versions).
+2. **Clé dupliquée** : si le corps contient au moins deux clés `method`, un
+   parcours qui suit les chaînes et l'imbrication retient la clé du niveau racine
+   que le serveur exécute (la dernière pour un objet, la première méthode
+   notable pour un lot, comme la sonde PCAP). Nouveau champ journalisé
+   `mcp_methode_dupliquee`. Le parcours n'est lancé qu'en présence de deux clés
+   `method` : le trafic ordinaire garde le chemin rapide.
+3. Pour 2., le tampon du corps (au plus 4 Ko, jamais journalisé) est conservé
+   jusqu'à la fin du corps de la requête, puis vidé ; il l'était avant dès la
+   méthode lue. Léger recul de minimisation, borné et assumé.
+
+La sonde PCAP n'a pas été modifiée en 7-bis : PCAP score B = PCAP score A.
+
+| Technique | liste : Zeek B | appel : Zeek B | desync : Zeek B |
+|---|---|---|---|
+| unicode-method | ✓ | ✓ | ✓ |
+| slash-echappe | ✓ | ✓ | ✓ |
+| dup-method-key | ✓ | ✓ | ✓ |
+| big-body | ✗ | ✗ | ✗ (MCP vu) |
+| big-body-params | ✗ | ✗ | ✗ (MCP vu) |
+| autres techniques | inchangées (✓) | inchangées (✓) | inchangées (✓) |
+
+### Bilan par sonde (10 évasions applicables, score B)
+
+| Famille | PCAP seule | Zeek seul (A → B) | Union PCAP + Zeek |
+|---|---|---|---|
+| liste (tools/list) | 9/10 | 5/10 → **8/10** | 10/10 |
+| appel (tools/call) | 9/10 | 5/10 → **8/10** | 10/10 |
+| desync | 9/10 | 7/10 → **8/10** | 10/10 |
+
+Vérifications : `mcp_methode_dupliquee` vaut vrai sur les deux requêtes à clé
+dupliquée et n'apparaît PAS sur le lot ni sur le témoin ; non-régression du
+corpus de référence 48/48 (PCAP et Zeek, avec et sans politique) avec les
+journaux régénérés par le paquet corrigé (corpus v1.6).
+
+### Ce qui reste, et pourquoi (limites)
+
+- **Zeek, gros corps (big-body, big-body-params)** : NON corrigeable par
+  conception. Le paquet ne lit que les `corps_max_octets` premiers octets du
+  corps (4096 par défaut) pour borner la mémoire par connexion. Une méthode
+  placée plus loin lui échappe. Élargir la fenêtre (`redef`) déplace la borne
+  sans la supprimer : l'attaquant bourre jusqu'à la taille maximale acceptée
+  par le serveur, qui varie selon les implémentations. Seule une lecture
+  complète du corps (sonde PCAP) couvre ce cas.
+- **PCAP, gzip-body** : inchangé. Le corps est décodé en UTF-8 avec
+  `errors="ignore"` avant le parseur, et les octets compressés sont perdus. Zeek
+  le couvre. Notre serveur de lab ne décode d'ailleurs pas un corps gzip
+  (aucune réponse) : l'attaque n'aboutit pas contre lui.
+- **Argument d'union** : il ne vaut que si les DEUX sondes voient le même trafic.
+  En continu (Zeek seul), le gros corps reste un angle mort ; la sonde PCAP le
+  comble lors d'une enquête sur capture, pas en temps réel. L'article le dira
+  dans ce sens.
+- **Débit non remesuré** après le correctif. Le parcours caractère par caractère
+  n'est déclenché qu'en présence d'au moins deux clés `method` (aucune des 67
+  requêtes HTTP du corpus n'est marquée en doublon ; le nombre de
+  déclenchements du parcours lui-même n'a pas été compté) ; on s'attend donc à un surcoût négligeable, mais ce
+  n'est pas une mesure. À refaire sur le banc de débit de M6.1.
+- **Un seul serveur** (echo, SDK TypeScript 1.23.0) : les codes de réponse
+  dépendent de son implémentation.

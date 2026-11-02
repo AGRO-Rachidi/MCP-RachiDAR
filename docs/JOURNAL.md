@@ -843,3 +843,24 @@ v0.9.2-gel-article) / B (après correction).
   pas notre chromium), noyau marqué par les modules VirtualBox, pilote Wi-Fi
   iwlwifi en alerte juste avant. Cause probable : pilote. Dépôt vérifié intact
   (git fsck). Règle adoptée : aucun navigateur sur la machine.
+
+### 7B.2 Évasion : tableau par sonde, priorité à Zeek
+- Banc étendu à 3 familles (tools/list, tools/call d'un outil interdit,
+  désynchronisation) et 12 techniques (ajout de slash-echappe et
+  big-body-params) : 36 envois réels.
+- Constat : la variante big-body de M7.4 était REFUSÉE par le serveur (400, clé
+  inconnue `_pad`) ; la variante big-body-params (bourrage dans params._meta,
+  method après params) est acceptée : l'évasion par gros corps est praticable.
+- Score A (v0.9.2) : Zeek 5/10, 5/10, 7/10 ; cas grave : la désynchronisation
+  par clé dupliquée était lue par Zeek comme un tools/list anodin.
+- Correctif du paquet Zeek (décodage `\/` et `\u00XX`, clé du niveau racine,
+  champ `mcp_methode_dupliquee`, tampon gardé jusqu'à la fin du corps) : Zeek
+  8/10 dans chaque famille. Reste le gros corps (fenêtre bornée, par conception).
+- Découverte en vérifiant la non-régression : les journaux Zeek versionnés du
+  corpus dataient de la v1.1 (2026-10-28), antérieurs à l'extraction de
+  `mcp_meta_version_body` (M5.1, 2026-10-29). Périmés depuis la mission 5 ;
+  verdict non faussé (48/48 avant et après). Régénérés (corpus v1.6). Le README
+  du paquet omettait aussi ce champ : corrigé.
+- Erreur de rédaction évitée de justesse : un chiffre (120 requêtes) écrit avant
+  la mesure ; mesuré 67, corrigé avant commit.
+- Débit Zeek non remesuré après le correctif (limite écrite).
