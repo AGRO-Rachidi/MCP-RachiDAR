@@ -78,6 +78,21 @@ def test_extraire_json_rpc_invalide():
     assert m.extraire_json_rpc("pas du json") is None
 
 
+def test_extraire_json_rpc_lot_batch():
+    # Evasion batch (M7.4) : la requete MCP est dans un tableau JSON-RPC.
+    corps = ('[{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}]')
+    rpc = m.extraire_json_rpc(corps)
+    assert rpc is not None and rpc["method"] == "tools/list"
+
+
+def test_extraire_json_rpc_lot_benin_en_premier():
+    # Astuce "benin en premier" : on doit quand meme retenir la requete MCP.
+    corps = ('[{"jsonrpc":"2.0","id":1,"method":"ping"},'
+             '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}]')
+    rpc = m.extraire_json_rpc(corps)
+    assert rpc is not None and rpc["method"] == "tools/list"
+
+
 # ------------------------------------------------------------------ #
 # 3. Source unique de vérité : evaluer_requete                        #
 # ------------------------------------------------------------------ #

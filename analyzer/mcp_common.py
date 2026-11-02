@@ -163,15 +163,39 @@ def parser_reponse_http(payload):
 
 
 def extraire_json_rpc(corps):
-    """Renvoie le dict JSON-RPC 2.0 complet, en JSON pur ou en flux SSE."""
+    """Renvoie le dict JSON-RPC 2.0 complet, en JSON pur ou en flux SSE.
+
+    Gère aussi un LOT JSON-RPC (tableau), technique d'évasion mesurée en M7.4 :
+    un attaquant peut noyer la requête MCP dans un tableau, éventuellement
+    derrière une requête bénigne. On retient alors la PREMIÈRE requête MCP du
+    lot (choix insensible à l'ordre, qui défait l'astuce « bénin en premier ») ;
+    à défaut, le premier membre JSON-RPC 2.0.
+    """
     if not corps:
         return None
     try:
         data = json.loads(corps)
-        if data.get("jsonrpc") == "2.0":
-            return data
-    except (json.JSONDecodeError, AttributeError):
-        pass
+    except json.JSONDecodeError:
+        data = None
+    if isinstance(data, list):
+        membres = [d for d in data
+                   if isinstance(d, dict) and d.get("jsonrpc") == "2.0"]
+        mcp = [d for d in membres if est_requete_mcp(d)]
+        # Dans un lot, on retient la requête MCP la PLUS pertinente pour la
+        # sécurité (celle qui déclenche l'inventaire ou l'appel d'outil), pour
+        # que l'astuce « méthode anodine comme ping en premier » ne masque pas
+        # tools/list. À défaut, la première requête MCP ; sinon le premier
+        # membre JSON-RPC.
+        notables = [d for d in mcp
+                    if d.get("method") in ("tools/list", "tools/call")]
+        if notables:
+            return notables[0]
+        if mcp:
+            return mcp[0]
+        if membres:
+            return membres[0]
+    elif isinstance(data, dict) and data.get("jsonrpc") == "2.0":
+        return data
     for ligne in corps.split("\n"):
         ligne = ligne.strip()
         if ligne.startswith("data:"):

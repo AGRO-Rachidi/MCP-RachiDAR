@@ -251,6 +251,12 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
   un Zeek sans notre paquet perd toutes les alertes de sémantique MCP ; un
   scanner MCP actif doit se connecter au serveur et le connaître à l'avance.
   Approches complémentaires.
+- **Évasion adversariale** (`docs/BANC_EVASION.md`) : 10 techniques réellement
+  envoyées à un serveur du lab (gzip, méthode en Unicode échappé, clé `method`
+  dupliquée, lot JSON-RPC, chunked, casse d'en-têtes, corps surdimensionné, h2c,
+  WebSocket). Les deux sondes ont des angles morts complémentaires, et leur
+  **union détecte `tools/list` sur toutes les évasions testées**. Un correctif
+  (gestion du lot JSON-RPC côté PCAP) a été ajouté après mesure (score B).
 - **Serveurs éphémères** (`docs/EXP_EPHEMERITE.md`) : simulation seedée des
   paradigmes de collecte, ancrée sur une mesure de terrain (arXiv:2608.00150,
   41,6 % des serveurs MCP disparaissent sous 3 jours). L'observation passive
