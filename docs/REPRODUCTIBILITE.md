@@ -8,7 +8,12 @@ but : qu'un relecteur sache en un coup d'oeil ce qui est fourni, ce qui tourne,
 et ce qui reste à faire pour une publication. Nous décrivons l'état réel, sans
 survendre.
 
-## Available (artefact disponible et archivé)
+IMPORTANT : ces badges sont DÉCERNÉS par un comité d'évaluation d'artefacts
+APRÈS un rejeu indépendant. Ce document ne REVENDIQUE aucun badge : il décrit ce
+que le projet PRÉPARE en vue de les VISER. Les intitulés ci-dessous sont donc à
+lire comme « préparé pour / visé », jamais comme « obtenu ».
+
+## Available, visé (artefact disponible et archivé)
 
 - Le code, les règles Sigma, la politique, les scripts, le corpus de
   développement (captures, étiquettes, empreintes SHA-256) et la documentation
@@ -19,7 +24,7 @@ survendre.
 - RESTE À FAIRE pour le badge formel : déposer une version figée du dépôt et du
   corpus dans une archive à DOI (Zenodo ou figshare). Action réservée à AGRO.
 
-## Functional (l'artefact tourne et ses résultats se vérifient)
+## Functional, visé (l'artefact tourne et ses résultats se vérifient)
 
 - Prise en main courte (README, section « Reproduire en 5 commandes ») : clone,
   `pip install -r requirements.txt`, `pytest -q` (153 tests), `evaluer_corpus.py`
@@ -30,7 +35,7 @@ survendre.
   forgées, empreintes SHA-256 vérifiées par `tests/test_corpus.py`.
 - Rejeu vérifié depuis un clone propre (M6.6).
 
-## Reusable (documenté pour être adapté)
+## Reusable, visé (documenté pour être adapté)
 
 - Documentation : README, `docs/ANATOMIE.md` (de bout en bout), `docs/ARCHITECTURE.md`
   (deux sondes, voie de déploiement), `docs/EVALUATION.md` (trois évaluations),
@@ -42,7 +47,7 @@ survendre.
   `scripts/tester_conformite.sh` pour d'autres SDK, `scripts/capturer_negatif_*`
   pour d'autres négatifs.
 
-## Results Reproduced (résultats reproductibles)
+## Results Reproduced, visé (résultats reproductibles)
 
 - Validation fonctionnelle : 48/48 flux recalculables (`evaluer_corpus.py`).
 - Évaluations : trafic tiers (CTU, `evaluer_trafic_negatif.py` et
