@@ -8,6 +8,35 @@ sur du trafic qu'il n'a pas servi à régler.
 
 - Partie 1 : généralisation sur un jeu de test rédigé à l'aveugle (M5.1).
 - Partie 2 : faux positifs sur trafic tiers réel, antérieur à MCP (M4.4).
+- Partie 3 : négatifs difficiles, protocoles confusables (M5.2, M6.3).
+- Partie 4 : rejeu avec de vrais clients MCP officiels (M7.1).
+- Partie 5 : robustesse et comparaisons (Mission 7), indexée ci-dessous.
+
+## Convention de score A / B (Mission 7)
+
+Chaque mesure de la mission 7 est faite D'ABORD avec le code de détection GELÉ
+(tag `v0.9.1-gel-article`) : c'est le **score A**, publié tel quel. Une
+correction éventuelle est faite APRÈS, et l'on re-mesure : c'est le **score B**
+(version `v0.9.2-gel-article`). On ne réécrit jamais A en B.
+
+Récapitulatif des corrections A -> B de la mission 7 :
+
+| Mesure | Score A (gelé) | Correction | Score B |
+|--------|----------------|------------|---------|
+| Évasion `batch` (tableau JSON-RPC), sonde PCAP (M7.4) | non détecté | `extraire_json_rpc` gère les lots JSON-RPC | détecté |
+
+Aucune autre correction du code de détection en mission 7. Les évasions non
+corrigées (gzip côté PCAP, unicode/dup-key/big-body côté Zeek) sont documentées
+en limites (`docs/BANC_EVASION.md`), couvertes par l'union des deux sondes.
+
+## Index de la mission 7 (robustesse, comparaisons, menace)
+
+- Vrais clients officiels (M7.1) : partie 4 ci-dessous.
+- Comparaison à d'autres outils (M7.2) : `docs/COMPARAISON.md`.
+- Éphémérité, actif contre passif (M7.3) : `docs/EXP_EPHEMERITE.md`.
+- Banc d'évasion adversariale (M7.4) : `docs/BANC_EVASION.md`.
+- Modèle de menace et placement de la sonde (M7.5) : `docs/MODELE_DE_MENACE.md`.
+- Objections d'un relecteur hostile (M7.7) : `docs/OBJECTIONS_RESTANTES.md`.
 
 # Partie 1 : généralisation, jeu de test à l'aveugle (M5.1)
 
