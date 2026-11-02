@@ -42,6 +42,16 @@ sinon le « moins bon » résultat observé (`ERREUR` avant `REFUS_AUTH`),
 | SERVEUR_NON_DECLARE | HAUTE | MOYENNE | MOYENNE | HAUTE |
 | FREQUENCE_ANORMALE | MOYENNE | BASSE | BASSE | MOYENNE |
 
+### Alertes à sévérité FIXE (non modulée par le résultat)
+
+Deux des dix types ne dépendent pas d'une réponse serveur à une requête
+précise : leur sévérité est donc fixe et ne figure pas dans la table ci-dessus.
+
+| Type | Sévérité | Pourquoi fixe |
+|------|----------|---------------|
+| CONNECTIVITE_SORTANTE_NON_DECLAREE | HAUTE | fait réseau (un serveur MCP ouvre une connexion SORTANTE vers une destination hors `sorties_autorisees`) ; il n'y a pas de « résultat » d'une requête entrante à interpréter |
+| HOTES_MULTIPLES | MOYENNE | observation d'inventaire (une même IP:port vue sous plusieurs identités d'hôte) ; indice d'incohérence, pas une requête acceptée ou refusée |
+
 Choix délibérés, à discuter :
 
 - **INCONNU vaut la gravité pleine** (sauf pour les deux règles

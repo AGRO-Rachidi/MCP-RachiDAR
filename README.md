@@ -76,7 +76,7 @@ mcp-sentinel-lab/
 ├── rules/sigma/                # Règles Sigma (5) ; rules/wazuh/ : requêtes Lucene
 ├── scripts/                    # Capture sans sudo, génération de trafic réel,
 │                               # journaux Zeek, comparaison attendu/obtenu, corpus
-├── tests/                      # pytest (83 tests) + fixtures réelles étiquetées
+├── tests/                      # pytest (153 tests) + fixtures réelles étiquetées
 ├── docs/                       # Références, Zeek, désynchronisation, MITRE,
 │                               # état de l'art, proposition d'évaluation, journal
 └── docker-compose.yml          # Orchestration du labo (ports liés à 127.0.0.1)
@@ -108,7 +108,7 @@ Sans Docker, à partir des captures réelles versionnées :
 ```bash
 git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
 pip install -r requirements.txt --break-system-packages
-pytest -q                                          # 124 tests
+pytest -q                                          # 153 tests
 python3 scripts/evaluer_corpus.py                  # validation sur le corpus public
 sigma check rules/sigma/*.yml                      # 0 erreur attendu
 ```
@@ -182,7 +182,8 @@ règles**, pas une mesure de performance sur trafic d'entreprise.
 | Zeek + paquet zeek-mcp-sentinel | 48/48 | 48/48 |
 | Zeek standard (sans paquet), capture de démonstration | 8/16 | n/a |
 
-Corpus v1.1 (4 captures, 48 flux, deux époques du protocole). Depuis que le
+Corpus v1.3 (jeu de développement : 4 captures, 48 flux, deux époques du
+protocole ; v1.2 et v1.3 ajoutent test-aveugle/ et negatifs-difficiles/). Depuis que le
 paquet Zeek lit le nom d'outil et la version du corps, les deux sondes
 atteignent la même conformité (`docs/ZEEK.md`). Contraste vulnérable / témoin
 observé sur le fil :
@@ -208,7 +209,7 @@ fond, les flux MCP du corpus restent détectés à l'identique
 
 Deux niveaux, tous deux de la validation fonctionnelle (pas de la performance) :
 
-- **Corpus réel de laboratoire** (`datasets/mcp-sentinel-corpus-v1`, v1.1,
+- **Corpus réel de laboratoire** (`datasets/mcp-sentinel-corpus-v1`, v1.3,
   48 flux MCP étiquetés, quatre captures dont le rejeu réel de CVE-2025-49596,
   deux époques du protocole) : voir le tableau ci-dessus, recalculable par
   `python3 scripts/evaluer_corpus.py`.
@@ -218,7 +219,9 @@ Deux niveaux, tous deux de la validation fonctionnelle (pas de la performance) :
 
 Une première évaluation sur trafic tiers (faux positifs) est décrite dans
 `docs/EVALUATION.md` ; une évaluation de performance plus large reste à faire,
-selon le protocole de `docs/PROPOSITION_EVALUATION.md`.
+selon le protocole de `docs/PROPOSITION_EVALUATION.md`. L'état de la
+reproductibilité (aligné sur les badges d'artefact ACM) est dans
+`docs/REPRODUCTIBILITE.md`.
 
 ---
 
@@ -245,7 +248,7 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
   débit des deux sondes en paquets/s et Mb/s ; Python pour la recherche
   hors-ligne, Zeek pour le déploiement continu, même source de règles.
 
-Corpus porté en **v1.2** (ajout des dossiers `test-aveugle/` et
+Corpus porté en **v1.3** (ajout des dossiers `test-aveugle/` et
 `negatifs-difficiles/` ; `CHANGELOG.md`).
 
 ---

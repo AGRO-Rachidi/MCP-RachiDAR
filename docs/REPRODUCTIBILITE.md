@@ -1,0 +1,62 @@
+# Reproductibilité et artefacts
+
+Ce document situe MCP-SENTINEL par rapport au standard d'évaluation d'artefacts
+le plus courant en informatique, l'ACM Artifact Review and Badging
+(https://www.acm.org/publications/policies/artifact-review-badging/), qui définit
+les badges Artifacts Available, Functional, Reusable et Results Reproduced. Le
+but : qu'un relecteur sache en un coup d'oeil ce qui est fourni, ce qui tourne,
+et ce qui reste à faire pour une publication. Nous décrivons l'état réel, sans
+survendre.
+
+## Available (artefact disponible et archivé)
+
+- Le code, les règles Sigma, la politique, les scripts, le corpus de
+  développement (captures, étiquettes, empreintes SHA-256) et la documentation
+  sont dans ce dépôt, sous licence (voir LICENSE).
+- Les captures TIERCES (CTU-Normal-32 et -23) ne sont PAS redistribuées : seuls
+  le script de téléchargement (empreinte SHA-256, reprenable) et les résultats
+  le sont, pour respecter la licence Stratosphere.
+- RESTE À FAIRE pour le badge formel : déposer une version figée du dépôt et du
+  corpus dans une archive à DOI (Zenodo ou figshare). Action réservée à AGRO.
+
+## Functional (l'artefact tourne et ses résultats se vérifient)
+
+- Prise en main courte (README, section « Reproduire en 5 commandes ») : clone,
+  `pip install -r requirements.txt`, `pytest -q` (153 tests), `evaluer_corpus.py`
+  (48/48 flux, PCAP et Zeek, avec et sans politique), `sigma check` (0 erreur).
+- Images Docker FIGÉES par version et par digest (neo4j, zeek, node, python,
+  alpine, curl) : voir README et DATASHEET.
+- Déterminisme : captures versionnées, horodatages fixes dans les fixtures
+  forgées, empreintes SHA-256 vérifiées par `tests/test_corpus.py`.
+- Rejeu vérifié depuis un clone propre (M6.6).
+
+## Reusable (documenté pour être adapté)
+
+- Documentation : README, `docs/ANATOMIE.md` (de bout en bout), `docs/ARCHITECTURE.md`
+  (deux sondes, voie de déploiement), `docs/EVALUATION.md` (trois évaluations),
+  `docs/CONFORMITE.md`, `docs/PERFORMANCES.md`, `docs/SEVERITE.md`, fiche
+  `DATASHEET.md` au format « Datasheets for Datasets » (Gebru et al., 2021).
+- Source de règles unique (`analyzer/mcp_common.py`) partagée par les deux
+  sondes : adapter une règle se fait à un seul endroit.
+- Extensible : politique déclarative (`policy/mcp_autorises.yml`),
+  `scripts/tester_conformite.sh` pour d'autres SDK, `scripts/capturer_negatif_*`
+  pour d'autres négatifs.
+
+## Results Reproduced (résultats reproductibles)
+
+- Validation fonctionnelle : 48/48 flux recalculables (`evaluer_corpus.py`).
+- Évaluations : trafic tiers (CTU, `evaluer_trafic_negatif.py` et
+  `mesurer_http_clair.py`), négatifs difficiles, test à l'aveugle gelé,
+  démonstration en continu (`demo_continue.sh`) : chaque chiffre est rejouable
+  avec les scripts cités dans `docs/EVALUATION.md` et `docs/demo/`.
+
+## Limites assumées (honnêteté)
+
+- Trafic de LABORATOIRE : il ne reproduit ni le volume ni le bruit d'un réseau
+  d'entreprise. Les mesures de débit sont des bornes basses sur un matériel
+  ancien.
+- TLS : sans point de déchiffrement, ni en-têtes ni corps ne sont visibles.
+- Le jeu de test à l'aveugle a été rédigé par un agent d'IA du même type que le
+  développeur : l'indépendance est procédurale, pas humaine (menace à la
+  validité, voir `docs/EVALUATION.md`). Un jeu écrit par un humain reste à faire.
+- Le DOI d'archive (Available formel) reste à créer.
