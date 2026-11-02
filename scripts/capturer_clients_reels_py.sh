@@ -59,7 +59,10 @@ for _ in $(seq 1 60); do grep -q "listening on" "$TMP/c.err" 2>/dev/null && brea
 sleep 1
 
 echo "[4/4] Session MCP reelle (client Python)"
-docker exec "$CLIENT" python client.py "http://$CIBLE:$PORT/mcp" "$OUTIL" "$ARG" || true
+# CLIENT_PY permet de choisir le pilote : client.py (handshake, defaut) ou
+# client_moderne.py (API haut niveau mcp.Client mode=auto, revision 2026-07-28).
+PILOTE="${CLIENT_PY:-client.py}"
+docker exec "$CLIENT" python "$PILOTE" "http://$CIBLE:$PORT/mcp" "$OUTIL" "$ARG" || true
 
 sleep 2
 docker stop -t 3 capture-reel-py >/dev/null 2>&1 || true

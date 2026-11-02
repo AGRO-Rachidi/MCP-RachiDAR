@@ -1,5 +1,20 @@
 # Journal des versions du corpus
 
+## v1.5 (2026-11-02, mission 7-bis)
+
+- Ajout de `clients-reels/mcp-2026-07-28-python.pcap` : VRAI trafic de la
+  revision 2026-07-28, produit par le client officiel Python `mcp` 2.3.0 via
+  l'API haut niveau `mcp.Client(url, mode="auto")` (sonde `server/discover`)
+  vers target-mcp-2026. Version negociee verifiee : 2026-07-28.
+- CORRECTION de la v1.4 : elle affirmait qu'aucun vrai client ne produisait de
+  trafic 2026-07-28. C'etait faux pour le SDK Python (vrai seulement pour le SDK
+  TypeScript 2.4.0). Son `ClientSession.initialize()` est plafonne a 2025-11-25,
+  d'ou l'erreur initiale.
+- Resultat : AUTH_ABSENTE 3 et INVENTAIRE_OUTILS_EXPOSE 1 (PCAP = Zeek), aucune
+  VERSION_PROTOCOLE_OBSOLETE avec politique (2026-07-28 est courante).
+  `resultats.csv` complete, tableau attendu/obtenu dans docs/EVALUATION.md.
+- Nouvelles empreintes SHA-256.
+
 ## v1.4 (2026-11-02)
 
 - Ajout du dossier `clients-reels/` (M7.1) : sessions MCP produites par de VRAIS

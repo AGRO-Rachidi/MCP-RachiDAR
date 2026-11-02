@@ -11,3 +11,7 @@ dnsrebind-vuln-python.pcap,Python mcp 2.3.0,SDK TS 1.23.0 (express),PCAP,sans,AU
 dnsrebind-vuln-python.pcap,Python mcp 2.3.0,SDK TS 1.23.0 (express),PCAP,avec,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;VERSION_PROTOCOLE_OBSOLETE=3
 dnsrebind-vuln-python.pcap,Python mcp 2.3.0,SDK TS 1.23.0 (express),Zeek,sans,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;REBINDING_DNS=4
 dnsrebind-vuln-python.pcap,Python mcp 2.3.0,SDK TS 1.23.0 (express),Zeek,avec,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;VERSION_PROTOCOLE_OBSOLETE=4
+mcp-2026-07-28-python.pcap,Python mcp 2.3.0 (mcp.Client mode=auto),target-mcp-2026 (Python mcp 2.3.0),PCAP,sans,AUTH_ABSENTE=3;INVENTAIRE_OUTILS_EXPOSE=1;REBINDING_DNS=3
+mcp-2026-07-28-python.pcap,Python mcp 2.3.0 (mcp.Client mode=auto),target-mcp-2026 (Python mcp 2.3.0),PCAP,avec,AUTH_ABSENTE=3;INVENTAIRE_OUTILS_EXPOSE=1
+mcp-2026-07-28-python.pcap,Python mcp 2.3.0 (mcp.Client mode=auto),target-mcp-2026 (Python mcp 2.3.0),Zeek,sans,AUTH_ABSENTE=3;INVENTAIRE_OUTILS_EXPOSE=1;REBINDING_DNS=3
+mcp-2026-07-28-python.pcap,Python mcp 2.3.0 (mcp.Client mode=auto),target-mcp-2026 (Python mcp 2.3.0),Zeek,avec,AUTH_ABSENTE=3;INVENTAIRE_OUTILS_EXPOSE=1

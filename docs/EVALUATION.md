@@ -620,8 +620,38 @@ nécessaire ici (voir « Lecture »).
 | dnsrebind-vuln-python | Python 2.3.0 | SDK TS 1.23.0 | PCAP | AUTH 4, INVENTAIRE 1, REBINDING 4 | AUTH 4, INVENTAIRE 1, VERSION 3 |
 | dnsrebind-vuln-python | Python 2.3.0 | SDK TS 1.23.0 | Zeek | AUTH 4, INVENTAIRE 1, REBINDING 4 | AUTH 4, INVENTAIRE 1, VERSION 3 |
 
+| mcp-2026-07-28-python | Python 2.3.0, `mcp.Client` (2026-07-28) | target-mcp-2026 (Python 2.3.0) | PCAP | AUTH 3, INVENTAIRE 1, REBINDING 3 | AUTH 3, INVENTAIRE 1 |
+| mcp-2026-07-28-python | Python 2.3.0, `mcp.Client` (2026-07-28) | target-mcp-2026 (Python 2.3.0) | Zeek | AUTH 3, INVENTAIRE 1, REBINDING 3 | AUTH 3, INVENTAIRE 1 |
+
 (AUTH = AUTH_ABSENTE, INVENTAIRE = INVENTAIRE_OUTILS_EXPOSE, REBINDING =
-REBINDING_DNS, VERSION = VERSION_PROTOCOLE_OBSOLETE.)
+REBINDING_DNS, VERSION = VERSION_PROTOCOLE_OBSOLETE.) La dernière capture a été
+ajoutée en mission 7-bis (2026-11-02), mesurée sur le code `v0.9.2-gel-article`.
+
+### Attendu contre obtenu, par scénario (mission 7-bis, 7B.3)
+
+Les sessions de vrais clients ne sont pas étiquetées flux par flux comme le
+corpus principal : le nombre de requêtes dépend du SDK. L'« attendu » est donc
+la FAMILLE d'alertes prévue à partir des règles, et l'« obtenu » le compte
+mesuré (sonde PCAP ; Zeek identique sauf l'écart SSE du client TS, voir
+Lecture). Le faux positif REBINDING_DNS sans politique est ATTENDU et publié
+comme faux positif.
+
+| Scénario | Sans politique : attendu | Sans politique : obtenu | Avec politique : attendu | Avec politique : obtenu | Accord |
+|----------|--------------------------|-------------------------|--------------------------|-------------------------|--------|
+| dnsrebind-vuln, client TS (héritée) | AUTH, INVENTAIRE, REBINDING (faux positif) | AUTH 4, INVENTAIRE 1, REBINDING 4 | AUTH, INVENTAIRE, VERSION | AUTH 4, INVENTAIRE 1, VERSION 4 | oui / oui |
+| pinot-vuln, client TS (héritée) | AUTH, INVENTAIRE, REBINDING (faux positif) | AUTH 4, INVENTAIRE 1, REBINDING 4 | AUTH, INVENTAIRE, VERSION | AUTH 4, INVENTAIRE 1, VERSION 4 | oui / oui |
+| dnsrebind-vuln, client Python handshake (2025-11-25) | AUTH, INVENTAIRE, REBINDING (faux positif) | AUTH 4, INVENTAIRE 1, REBINDING 4 | AUTH, INVENTAIRE, VERSION | AUTH 4, INVENTAIRE 1, VERSION 3 | oui / oui |
+| target-mcp-2026, client Python moderne (2026-07-28) | AUTH, INVENTAIRE, REBINDING (faux positif) | AUTH 3, INVENTAIRE 1, REBINDING 3 | AUTH, INVENTAIRE, PAS de VERSION | AUTH 3, INVENTAIRE 1 | oui / oui |
+
+Bilan : 4 scénarios sur 4 conformes à l'attendu, sans et avec politique. Sans
+politique, 14 alertes REBINDING_DNS sur 4 scénarios sont des FAUX POSITIFS (le
+vrai client adresse le serveur par son nom DNS interne) ; elles disparaissent
+toutes avec la politique. Remarque sur VERSION 3 au lieu de 4 pour le client
+Python handshake (vérifiée dans la capture) : ce client PROPOSE `2025-11-25`
+dans son `initialize`, version que la politique accepte, donc pas d'alerte sur
+cette requête ; le serveur TS 1.23.0, plus ancien, répond `2025-06-18`, et les 3
+requêtes suivantes portent cet en-tête obsolète, d'où 3 alertes. Le client TS,
+lui, propose d'emblée `2025-06-18` (4 alertes). La règle se comporte comme prévu.
 
 ## Lecture
 
@@ -652,8 +682,17 @@ REBINDING_DNS, VERSION = VERSION_PROTOCOLE_OBSOLETE.)
   l'en-tête `Host`. Les flux d'attaque restent donc forgés (captures
   principales du corpus) ; cette partie couvre les flux légitimes-mais-
   vulnérables qu'un vrai client produit réellement.
-- **Révision 2026-07-28 non couverte.** Aucun SDK publié ne la négocie encore
-  (constat M5.5). Les scénarios 2026 gardent leur trafic forgé.
+- **Révision 2026-07-28 : erreur corrigée en mission 7-bis.** La version M7.1 de
+  cette partie affirmait qu'aucun SDK publié ne négociait 2026-07-28. C'était
+  FAUX : le constat M5.5 ne vaut que pour le SDK TypeScript 2.4.0. Le SDK Python
+  2.3.0 déclare 2026-07-28 comme `LATEST_PROTOCOL_VERSION`, mais son
+  `ClientSession.initialize()` est plafonné à `LATEST_HANDSHAKE_VERSION`
+  (2025-11-25) ; seule l'API haut niveau `mcp.Client(url, mode="auto")` sonde
+  `server/discover` et adopte 2026-07-28. C'est ce qui nous avait trompés.
+  La capture `mcp-2026-07-28-python` est du vrai trafic 2026-07-28 (marqueurs
+  `server/discover` et `_meta io.modelcontextprotocol/protocolVersion`), bien
+  détecté par les deux sondes. Restent forgés : les flux d'ATTAQUE 2026
+  (désynchronisation), comme tous les flux d'attaque.
 - **MCP Inspector CLI : tenté, non applicable à cette version figée.** Le CLI de
   `@modelcontextprotocol/inspector` 0.14.1 ne gère, côté transport, que `stdio`
   et l'ancien HTTP+SSE (il force la route `/sse`) ; il n'implémente pas le
