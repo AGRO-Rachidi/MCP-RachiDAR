@@ -726,3 +726,24 @@ présentés comme tels dans l'article.
   Un jeu de test écrit par un humain reste le travail futur propre.
 - GEL du code de détection : tag v0.9-gel-article. Phase suivante = explication
   de l'anatomie puis rédaction de l'article.
+
+### M6.7, Correctifs de pipeline (détection gelée) (2026-11-02)
+- Vérif branche : main (origin/main=7da5a42) est ancêtre de mission-6, aucun
+  rebase nécessaire. Historique non retouché. sauvegarde-ancien-main laissée.
+- Reformulations docs (superviseur) : débit "non mesurable à la précision du
+  banc (variabilité ~30 %)" ; LSP transport HTTP artificiel écrit en limite ;
+  la limite "test aveugle rédigé par une IA" conservée.
+- M6.7.1 lecture INCRÉMENTALE des journaux Zeek dans la boucle de démo (position
+  mémorisée, rotation gérée). Run 30 min : latence requête->alerte médiane
+  50->28,8 s, max 92->43,7 s, et surtout BORNÉE (plus de croissance). Résiduel
+  dominé par le tampon de Zeek en direct, pas par le volume.
+- M6.7.2 AGRÉGATION par (serveur, type, fenêtre 60 s) avec compteur, première et
+  dernière occurrence (analyzer/agregation.py ; noeud Alerte agrégé dans Neo4j ;
+  endpoint dashboard /api/alertes_agregees ; détail brut conservé). Sur la démo :
+  2949 alertes brutes -> 83 groupes (environ -97 %).
+- M6.7.3 test CI important TOUS les modules Python (aurait attrapé le NameError
+  de neo4j_peupler).
+- Correctif : le script de démo passait un mauvais nom de variable au dashboard
+  (LOG_ALERTES_FILE au lieu de LOG_ALERTES_PATH) ; la liste d'alertes du
+  dashboard lisait le mauvais journal (vues Neo4j correctes). Corrigé.
+- Gel confirmé : tag v0.9.1-gel-article. Détection toujours gelée.

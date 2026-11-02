@@ -1,43 +1,49 @@
-# Démonstration en continu (M6.5)
+# Démonstration en continu (M6.5, améliorée en M6.7)
 
 Preuve que MCP-SENTINEL fonctionne EN DIRECT (pas sur un PCAP figé) et sans
-intervention, sur 30 minutes. Reproductible :
-`bash scripts/demo_continue.sh [duree_secondes]` (défaut 1800 = 30 min).
+intervention. Reproductible : `bash scripts/demo_continue.sh [duree_secondes]`
+(défaut 1800 = 30 min). Zeek écoute l'interface du réseau mcp-sentinel-net ;
+un générateur alterne trafic normal, attaques et un serveur ÉPHÉMÈRE ; une
+boucle lit les journaux Zeek, en tire les alertes, peuple Neo4j ; le dashboard
+reflète l'inventaire et les alertes.
 
-Chaîne, pendant la fenêtre :
-- Zeek écoute EN DIRECT l'interface du réseau mcp-sentinel-net (paquet
-  zeek-mcp-sentinel) ;
-- un générateur alterne trafic NORMAL, ATTAQUES (rebinding, désynchronisation,
-  inventaire sans auth) et un serveur ÉPHÉMÈRE (mcp-2026-nonconforme) qui
-  apparaît puis disparaît ;
-- une boucle lit les journaux Zeek toutes les 5 s, en tire les alertes
-  (zeek_parser) et peuple Neo4j (neo4j_peupler) ;
-- le dashboard Flask reflète l'inventaire et les alertes en direct.
+## M6.7 : deux correctifs de pipeline (détection inchangée, gelée)
+
+1. Lecture INCRÉMENTALE des journaux Zeek : la boucle ne traite que les
+   nouvelles lignes (position mémorisée, rotation gérée), au lieu de ré-analyser
+   tout le journal cumulatif à chaque cycle.
+2. AGRÉGATION des alertes par (serveur, type, fenêtre de 60 s) avec compteur,
+   première et dernière occurrence (endpoint /api/alertes_agregees ; noeud
+   Alerte agrégé dans Neo4j). Le détail par requête reste consultable.
 
 ## Résultats mesurés (run de 30 minutes)
 
-- Alertes levées en direct : VERSION_PROTOCOLE_OBSOLETE 982, AUTH_ABSENTE 284,
-  DESYNC_EN_TETE_CORPS 284, REBINDING_DNS 187, SERVEUR_NON_DECLARE 51,
-  HOTES_MULTIPLES 42.
-- État final du dashboard (depuis Neo4j) : 8 serveurs MCP, 10 alertes critiques,
-  4 hautes, 7 serveurs non authentifiés, 8 non inventoriés. Le serveur éphémère
-  apparaît puis disparaît de l'inventaire.
-- Latence requête -> alerte (12 échantillons, `latences.csv`) : médiane ~50 s,
-  min 10,6 s, max 92,3 s. Elle CROÎT au fil de la fenêtre : la boucle de démo
-  ré-analyse à chaque cycle TOUT le journal Zeek cumulatif, qui grossit (plus la
-  période de 5 s et le tampon de journalisation de Zeek en direct). Un
-  déploiement lirait le journal en incrémental (tail) et garderait une latence
-  basse constante ; c'est une limite de la BOUCLE DE DÉMO, pas de la détection.
+Latence requête -> alerte (12 échantillons avant, 9 après ; `latences.csv`) :
 
-## Artefacts (preuve)
+| | médiane | min | max | tendance |
+|---|---|---|---|---|
+| AVANT (ré-analyse complète à chaque cycle) | ~50 s | 10,6 s | 92,3 s | CROISSANTE |
+| APRÈS (lecture incrémentale, M6.7.1) | 28,8 s | 15,7 s | 43,7 s | BORNÉE |
 
-- `etat-live-stats.json`, `etat-live-inventaire.json`, `etat-live-alertes.json`,
-  `etat-live-graphe.json`, `etat-live-alertes.csv` : l'état LIVE réellement
-  servi par les API du dashboard après les 30 min (données issues de Neo4j).
-  C'est la preuve de contenu la plus parlante.
-- `health-NN.json` : /api/health à deux instants de la fenêtre.
-- `dashboard-gabarit.html` : la page du dashboard (gabarit ; il charge les
-  données via ses API JS, d'où un HTML identique dans le temps). Faute de
-  navigateur sans tête sur la machine du labo, la preuve d'ÉTAT est dans les
-  JSON/CSV ci-dessus, pas dans une image ; le contenu y est pleinement visible.
-- `latences.csv` : horodatage d'envoi, de détection, latence (s).
+La lecture incrémentale supprime la croissance de la latence (plafond 92 -> 44 s).
+La latence résiduelle (environ 29 s) est dominée par le tampon de journalisation
+de Zeek en direct et la période de 5 s de la boucle, pas par le volume accumulé.
+
+Agrégation des alertes sur la démo (M6.7.2) :
+
+| | nombre |
+|---|---|
+| Alertes BRUTES (une par requête) | 2949 |
+| Groupes AGRÉGÉS (serveur, type, fenêtre 60 s) | 83 |
+
+Réduction d'environ 97 %. Chaque groupe porte le compteur et les première et
+dernière occurrences (voir `etat-live-alertes-agregees.json`).
+
+## Artefacts
+
+- `latences.csv` : latence requête -> alerte du run (après).
+- `etat-live-alertes-agregees.json` : sortie réelle de l'API agrégée sur le
+  journal de la démo (2949 brutes -> 83 groupes).
+- `dashboard-gabarit.html` : page du dashboard (gabarit ; données chargées par
+  API JS). Faute de navigateur sans tête sur la machine, la preuve d'état est en
+  JSON, pas en image.

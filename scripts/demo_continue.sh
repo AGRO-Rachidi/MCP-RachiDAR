@@ -58,7 +58,7 @@ docker run -d --rm --name demo-zeek --net=host --cap-add=NET_RAW --cap-add=NET_A
 
 echo "[demo] 3. Dashboard (Flask) en fond"
 NEO4J_PASSWORD="${NEO4J_PASSWORD:-change-me-in-env-file}" \
-    LOG_ALERTES_FILE="$ALERTES" "$PY" dashboard/app.py >logs/demo-dashboard.log 2>&1 &
+    LOG_ALERTES_PATH="$ALERTES" "$PY" dashboard/app.py >logs/demo-dashboard.log 2>&1 &
 DASH=$!
 for _ in $(seq 1 30); do curl -s -o /dev/null -m 2 http://localhost:5000/ 2>/dev/null && break; sleep 1; done
 
