@@ -269,6 +269,11 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
 - **Débit et architecture** (`docs/PERFORMANCES.md`, `docs/ARCHITECTURE.md`) :
   débit des deux sondes en paquets/s et Mb/s ; Python pour la recherche
   hors-ligne, Zeek pour le déploiement continu, même source de règles.
+- **Modèle de menace** (`docs/MODELE_DE_MENACE.md`) : biens, attaquants,
+  hors-périmètre (TLS, NAT, logique applicative), et surtout l'hypothèse de
+  placement de la sonde (TAP/miroir, commuté, est-ouest, pods Kubernetes,
+  conteneurs du même hôte, trafic local) avec, pour chacun, ce qui est vu,
+  partiel ou invisible.
 
 Corpus porté en **v1.4** (ajout de `clients-reels/` ; auparavant `test-aveugle/`
 et `negatifs-difficiles/` ; `CHANGELOG.md`).
