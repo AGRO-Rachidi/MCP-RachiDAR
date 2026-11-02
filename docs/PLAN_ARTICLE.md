@@ -59,7 +59,16 @@ and Shadow MCP Servers for Resource-Constrained SOCs ».
 ## VII. Évaluation
 - Établir : faux positifs sur trafic tiers antérieur à MCP ; stabilité de
   la détection noyée dans du bruit tiers ; ressources (débit, mémoire).
-- Sources : docs/EVALUATION.md (M4.4), docs/PERFORMANCES.md (M4.3).
+- Trafic de VRAIS clients officiels (TS, Python) et non plus forgé : détection
+  à partir du trafic réel sur le fil (M7.1).
+- Comparaison honnête à d'autres approches (Suricata + ET Open, Zeek sans notre
+  paquet, scanner MCP actif) : complémentarité, pas redondance (M7.2).
+- Éphémérité : le passif continu domine le scan actif périodique, ancré sur une
+  mesure de terrain (M7.3).
+- Robustesse adversariale : banc d'évasion, angles morts complémentaires des
+  deux sondes, union couvrante, une correction A->B (M7.4).
+- Sources : docs/EVALUATION.md (M4.4, parties 4 et 5), docs/PERFORMANCES.md
+  (M4.3), docs/COMPARAISON.md, docs/EXP_EPHEMERITE.md, docs/BANC_EVASION.md.
 
 ## VIII. Conformité d'implémentations tierces
 - Établir : quelles implémentations rejettent la désynchronisation, exigent
@@ -75,8 +84,14 @@ and Shadow MCP Servers for Resource-Constrained SOCs ».
   seulement (pas de MCP tiers réel avant la collecte consentie).
 - Construction : contenu invisible sans TLS déchiffré ; version du LOGICIEL
   serveur non détectée ; identité de serveur par (IP, port).
+- Placement de la sonde (TAP/miroir, commuté, est-ouest, Kubernetes, local) :
+  ce qui est vu / partiel / invisible (docs/MODELE_DE_MENACE.md).
+- Liste assumée des objections d'un relecteur hostile, classées par traitabilité
+  (docs/OBJECTIONS_RESTANTES.md) : TLS en clair requis et hypothèse de placement
+  sont les deux limites définitives à énoncer en tête.
 - Sources : DATASHEET.md (limites), docs/PROPOSITION_EVALUATION.md,
-  docs/SEVERITE.md, docs/FAUX_POSITIFS.md.
+  docs/SEVERITE.md, docs/FAUX_POSITIFS.md, docs/MODELE_DE_MENACE.md,
+  docs/OBJECTIONS_RESTANTES.md.
 
 ## X. Éthique
 - Établir : labo isolé ; aucune cible externe ; minimisation dans le

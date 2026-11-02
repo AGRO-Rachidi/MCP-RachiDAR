@@ -166,11 +166,31 @@ Depuis la première version de ce document :
   et -23) et des négatifs de protocole (geth, rqlite, CouchDB, A2A, LSP) servent
   à compter les faux positifs (docs/EVALUATION.md).
 
+## Mise à jour (mission 7 : évaluation réaliste, comparative, adversariale)
+
+- **Vrais clients MCP** : les mêmes cibles pilotées par les SDK officiels
+  (TypeScript 1.23.0, Python 2.3.0), pour montrer que la détection vaut sur le
+  trafic réel d'un vrai client, pas seulement sur nos requêtes forgées
+  (docs/EVALUATION.md partie 4, datasets/.../clients-reels/).
+- **Comparaison** : face à Suricata + ET Open, à Zeek sans notre paquet et à un
+  scanner MCP actif, l'apport propre de l'outil (sémantique MCP générique, en
+  passif) ressort, et les approches sont complémentaires (docs/COMPARAISON.md).
+- **Éphémérité** : contre des serveurs qui apparaissent et disparaissent vite,
+  l'observation passive continue voit bien plus que le scan actif périodique
+  (docs/EXP_EPHEMERITE.md).
+- **Évasion** : dix techniques réellement envoyées ; les deux sondes ont des
+  angles morts complémentaires et leur union couvre les cas testés
+  (docs/BANC_EVASION.md).
+- **Modèle de menace** : où la sonde doit être placée pour voir quelque chose,
+  et ce qui lui échappe (docs/MODELE_DE_MENACE.md).
+
 ## Pour aller plus loin
 
 - `docs/ARCHITECTURE.md` : pourquoi deux sondes (Python pour la recherche
   hors-ligne, Zeek pour le déploiement continu) et une seule source de règles,
   avec l'argument de débit et de ressources.
-- `docs/EVALUATION.md` : les trois évaluations (test à l'aveugle, trafic tiers,
-  négatifs difficiles).
+- `docs/EVALUATION.md` : les évaluations (test à l'aveugle, trafic tiers,
+  négatifs difficiles, vrais clients, robustesse de la mission 7).
+- `docs/COMPARAISON.md`, `docs/EXP_EPHEMERITE.md`, `docs/BANC_EVASION.md`,
+  `docs/MODELE_DE_MENACE.md`, `docs/OBJECTIONS_RESTANTES.md` : la mission 7.
 - `docs/CONFORMITE.md` : conformité des SDK officiels à la révision 2026-07-28.

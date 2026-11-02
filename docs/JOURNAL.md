@@ -747,3 +747,65 @@ présentés comme tels dans l'article.
   (LOG_ALERTES_FILE au lieu de LOG_ALERTES_PATH) ; la liste d'alertes du
   dashboard lisait le mauvais journal (vues Neo4j correctes). Corrigé.
 - Gel confirmé : tag v0.9.1-gel-article. Détection toujours gelée.
+
+## Mission 7 : évaluation réaliste, comparative et adversariale (2026-11-02)
+
+Branche mission-7. Règle de gel A/B : chaque mesure d'abord sur le code gelé
+(v0.9.1, score A), corrections ensuite en v0.9.2 (score B).
+
+### M7.0 Hygiène (commit d70f13d)
+- Épinglage exact de sigma-cli==3.1.0 et pysigma-backend-opensearch==2.0.3,
+  vérifié par une installation propre dans un venv jetable (sigma check 0 erreur).
+
+### M7.1 Vrais clients MCP (commit 94b12c9)
+- Mêmes cibles pilotées par les SDK officiels (TypeScript 1.23.0, Python 2.3.0)
+  au lieu de curl. Un vrai client face à un serveur vulnérable déclenche
+  AUTH_ABSENTE + INVENTAIRE_OUTILS_EXPOSE + (politique) VERSION_PROTOCOLE_OBSOLETE,
+  sur deux implémentations clientes et deux stacks serveur.
+- Faux positif REBINDING_DNS sans politique (nom DNS interne, L08), neutralisé
+  par la politique. Écart de comptage Zeek pour le client TS (GET SSE séparé).
+- Corpus v1.4 (clients-reels/). MCP Inspector CLI 0.14.1 non applicable (pas de
+  transport Streamable HTTP, seulement stdio et SSE). Flux d'attaque et révision
+  2026-07-28 restent forgés (hors de portée d'un vrai client).
+
+### M7.2 Comparaison (commit 9bd4396)
+- Suricata 7.0.7 + ET Open (instantané 2026-11-02, SHA vérifié, 52803 règles) :
+  0 alerte sur les 4 captures. ET Open a des règles MCP (CVE-2025-49596, etc.)
+  mais elles visent le payload armé d'un produit ; notre corpus rejoue
+  l'exposition, pas la chaîne armée.
+- Zeek sans notre paquet : perd toutes les alertes de sémantique MCP, ne garde
+  que l'enveloppe (REBINDING, SERVEUR_NON_DECLARE, HOTES_MULTIPLES).
+- Scanner actif (snyk-agent-scan 0.6.10, ex mcp-scan) : se connecte, énumère
+  l'outil ; doit connaître l'URL d'avance, rate l'éphémère. Complémentaire.
+- Ramparts (Rust) non compilé : trop lourd en RAM pour la machine (garde-fou).
+
+### M7.3 Éphémérité (commit e6db579)
+- Plan pré-enregistré. Ancrage vérifié arXiv:2608.00150 (41,6 % sous 3 jours).
+- Simulation seedée des paradigmes : passif continu 95-100 % détectés ; actif
+  périodique 50 % (pas court) à 30 % (pas lent), même en connaissant les adresses.
+
+### M7.4 Évasion adversariale (commit 2bddc02)
+- 10 techniques réellement envoyées à un serveur du lab. Les deux sondes ont des
+  angles morts COMPLÉMENTAIRES ; l'union détecte tools/list sur toutes les
+  évasions testées.
+- Correction score B (unique modif du code depuis le gel) : extraire_json_rpc
+  gère un lot JSON-RPC (évasion batch), en privilégiant tools/list/tools/call.
+  Corpus 48/48 inchangé, 2 tests ajoutés.
+- Non corrigé, documenté : gzip côté PCAP (Zeek couvre), unicode/dup-key côté
+  Zeek (PCAP couvre), big-body côté Zeek (fenêtre, PCAP couvre).
+
+### M7.5 Modèle de menace (commit 3ae7130)
+- docs/MODELE_DE_MENACE.md : biens, attaquants, hors-périmètre, et le tableau
+  vu/partiel/invisible selon le placement de la sonde (TAP, commuté, est-ouest,
+  Kubernetes, conteneurs, trafic local).
+
+### M7.7 Objections restantes (commit 21206bf)
+- docs/OBJECTIONS_RESTANTES.md : 13 objections d'un relecteur hostile, classées
+  traitable maintenant / plus tard / limite définitive. Limites définitives en
+  tête : TLS en clair requis ; hypothèse de placement (trafic local invisible).
+
+### M7.6 Consolidation et release (commit 1ed4ff6)
+- EVALUATION.md : convention A/B explicitée, récap de l'unique correction A->B
+  (batch), index de la mission 7.
+- Tag annoté v0.9.2-gel-article (AGRO pousse). pytest 158, sigma propre,
+  corpus 48/48.
