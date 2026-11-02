@@ -14,8 +14,8 @@ flask==3.1.0                  # Serveur web léger pour le dashboard
 docker==7.2.0                 # API Python Docker pour les actions de remédiation
 
 # ---- Règles de détection Sigma (couche 3) ----
-sigma-cli>=1.0.0              # Validation et conversion des règles Sigma
-pysigma-backend-opensearch>=2.0.3  # Backend OpenSearch/Wazuh pour sigma-cli
+sigma-cli==3.1.0             # Validation et conversion des règles Sigma (épinglé M7.0)
+pysigma-backend-opensearch==2.0.3  # Backend OpenSearch/Wazuh pour sigma-cli (épinglé M7.0)
 
 # ---- Tests et validation (tests/) ----
 pytest>=8.0.0                 # Suite de tests automatisés (sans scapy ni Docker)
