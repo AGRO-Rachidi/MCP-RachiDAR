@@ -21,6 +21,18 @@ fraction importante des serveurs est de courte durée est réaliste. La
 distribution exacte des durées de vie ci-dessous est un CHOIX de modélisation,
 pas une donnée tirée de l'article ; c'est une limite assumée.
 
+## Hypothèse centrale du modèle (écrite explicitement, mission 7-bis)
+
+**La sonde passive ne voit un serveur QUE s'il reçoit du trafic pendant sa vie,
+sur le segment observé.** Un serveur qui ne reçoit aucune requête pendant sa vie
+(serveur fantôme inactif) est INVISIBLE au passif, quelle que soit la qualité
+des règles. L'actif, lui, ne dépend pas du trafic : il voit tout serveur vivant
+au moment d'un de ses passages, à condition de connaître son adresse.
+
+Le résultat publié plus bas (score A, M7.3) supposait que CHAQUE serveur reçoit
+une requête peu après sa naissance. C'est le cas le plus favorable au passif. La
+section « Sensibilité au trafic » lève cette hypothèse.
+
 ## Dispositif (lab, tout en 127.0.0.1 / mcp-sentinel-net)
 
 - N serveurs MCP éphémères (image légère déjà au lab) démarrés puis arrêtés
@@ -119,3 +131,71 @@ Portée : ces chiffres mesurent le PARADIGME de collecte (visibilité dans le
 temps), pas la justesse de nos règles, déjà établie ailleurs (M7.1, corpus). Ils
 confirment l'argument de conception : contre des serveurs éphémères, l'observation
 passive continue domine le scan actif périodique.
+
+## Sensibilité au trafic par serveur (mission 7-bis, 7B.1)
+
+### Modèle affiné
+
+Trois changements par rapport au modèle M7.3, chacun justifié :
+
+- **Trafic de Poisson** de taux r par serveur, au lieu d'une émission certaine :
+  le passif détecte un serveur si au moins une requête tombe pendant sa vie.
+  r = 0 représente le serveur fantôme inactif.
+- **Vies tronquées à la fenêtre W**, et scans comptés seulement dans la fenêtre :
+  on ne crédite aucun détecteur de ce qu'il verrait après la fin de l'observation.
+- **Phase du scanner tirée au hasard** dans [0, Δ) pour chaque graine. Un scanner
+  réel n'est pas synchronisé sur le début de l'observation. Un premier essai avec
+  une phase nulle donnait 0 % à l'actif de pas 2T (avec Δ > W, il ne passait qu'à
+  t = 0, avant toute naissance) : c'était un ARTEFACT de modélisation, constaté et
+  corrigé avant publication.
+
+Le modèle M7.3 reste le comportement par défaut du script, pour que le score A
+publié reste reproductible à l'identique.
+
+Paramètres : N = 20 serveurs par graine, 50 graines (1 à 50), W = 100,
+T = 55,76 (même calibrage que plus haut), Δ ∈ {T, 2T}. Commande :
+`python scripts/banc_ephemerite.py --sensibilite --svg docs/figures/ephemerite_sensibilite.svg`.
+L'abscisse est r·T, le nombre moyen de requêtes reçues pendant une durée de vie
+moyenne.
+
+### Résultats
+
+Proportion groupée sur les 1000 serveurs simulés ; entre crochets, le minimum et
+le maximum sur les 50 graines (dispersion).
+
+| r·T | Passif continu | Actif, pas T | Actif, pas 2T |
+|-----|----------------|--------------|---------------|
+| 0 (fantôme) | 0,0 % [0-0] | 61,3 % [30-80] | 30,0 % [0-65] |
+| 0,1 | 6,1 % [0-15] | 60,1 % [35-85] | 27,3 % [0-75] |
+| 0,25 | 14,8 % [0-50] | 59,6 % [35-85] | 27,6 % [0-80] |
+| 0,5 | 25,9 % [5-50] | 60,5 % [35-85] | 29,2 % [0-60] |
+| 1 | 43,4 % [15-65] | 60,2 % [40-90] | 29,3 % [0-85] |
+| 2 | 65,3 % [45-90] | 62,5 % [30-85] | 30,5 % [0-65] |
+| 4 | 79,2 % [65-100] | 61,7 % [25-75] | 30,2 % [0-70] |
+| 8 | 87,6 % [65-100] | 60,2 % [30-90] | 30,4 % [0-65] |
+
+![Taux de détection selon le trafic par serveur](figures/ephemerite_sensibilite.svg)
+
+Contrôle analytique (sans troncature) : pour une vie exponentielle de moyenne T,
+P(passif) = r·T / (1 + r·T) et P(actif, pas Δ) = (T/Δ)(1 − e^(−Δ/T)), soit 63 %
+pour Δ = T et 43 % pour Δ = 2T. La simulation est un peu en dessous (61 % et
+30 %) parce que les vies et les scans sont tronqués à la fenêtre ; l'ordre de
+grandeur concorde.
+
+### Lecture honnête : l'actif BAT le passif quand le trafic est rare
+
+- **À trafic nul, le passif ne voit RIEN** (0 %) et l'actif voit 61 % (pas T) ou
+  30 % (pas 2T) des serveurs. Un serveur MCP déployé puis oublié, que personne
+  n'appelle, est exactement le cas où le scan actif est supérieur. C'est un vrai
+  angle mort de notre approche, pas un détail.
+- **Croisement** : le passif dépasse l'actif de pas T à partir de r·T ≈ 2 (entre 1
+  et 2 requêtes par vie moyenne), et l'actif de pas 2T à partir de r·T ≈ 1. En
+  dessous, l'actif gagne.
+- **Au-dessus**, le passif domine et l'écart grandit avec le trafic (88 % contre
+  60 % à r·T = 8). Le résultat M7.3 (95 à 100 %) correspond à la limite r·T très
+  grand ; il était donc OPTIMISTE pour des serveurs peu sollicités.
+- **Conséquence de conception** : le passif voit les serveurs qui SERVENT
+  (justement ceux qui exposent des données ou des outils), l'actif voit aussi
+  ceux qui dorment, mais seulement s'il connaît leur adresse. Les deux sont
+  complémentaires ; aucun ne domine dans tous les régimes. On le dit tel quel
+  dans l'article.

@@ -13,6 +13,9 @@
 - Resultat : AUTH_ABSENTE 3 et INVENTAIRE_OUTILS_EXPOSE 1 (PCAP = Zeek), aucune
   VERSION_PROTOCOLE_OBSOLETE avec politique (2026-07-28 est courante).
   `resultats.csv` complete, tableau attendu/obtenu dans docs/EVALUATION.md.
+- CORRECTION dans `clients-reels/resultats.csv` : la ligne Zeek / client Python
+  handshake / avec politique indiquait VERSION_PROTOCOLE_OBSOLETE=4 ; la mesure
+  donne 3 (erreur de recopie en v1.4, remesuree).
 - Nouvelles empreintes SHA-256.
 
 ## v1.4 (2026-11-02)

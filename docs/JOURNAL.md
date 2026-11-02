@@ -809,3 +809,37 @@ Branche mission-7. Règle de gel A/B : chaque mesure d'abord sur le code gelé
   (batch), index de la mission 7.
 - Tag annoté v0.9.2-gel-article (AGRO pousse). pytest 158, sigma propre,
   corpus 48/48.
+
+## Mission 7-bis : corrections demandées par le superviseur (2026-11-02)
+
+Branche mission-7bis, créée localement depuis la pointe validée de mission-7
+(identique à main après la fusion réservée à AGRO). Règle A (code
+v0.9.2-gel-article) / B (après correction).
+
+### Erreurs de la mission 7 découvertes et corrigées
+- M7.1 affirmait qu'aucun SDK publié ne négociait 2026-07-28. FAUX pour le SDK
+  Python 2.3.0 : il la négocie par l'API haut niveau `mcp.Client` (mode auto,
+  sonde `server/discover`), alors que `ClientSession.initialize()` est plafonné à
+  2025-11-25. Vrai trafic 2026-07-28 capturé et mesuré (commit 855be0e).
+- `clients-reels/resultats.csv`, ligne Zeek / client Python handshake / avec
+  politique : publiée avec VERSION_PROTOCOLE_OBSOLETE=4 alors que la mesure
+  donnait 3. Erreur de recopie, remesurée et corrigée (la table d'EVALUATION
+  disait déjà 3).
+
+### 7B.1 Éphémérité : hypothèse et sensibilité
+- Hypothèse écrite explicitement : le passif ne voit un serveur que s'il reçoit
+  du trafic pendant sa vie.
+- Modèle affiné (trafic de Poisson, vies tronquées, phase de scan aléatoire). Un
+  premier essai avec phase nulle donnait 0 % à l'actif de pas 2T : artefact,
+  corrigé avant publication.
+- Résultat : à trafic nul le passif voit 0 %, l'actif 61 % (pas T). Croisement à
+  r·T ≈ 2 (pas T) et ≈ 1 (pas 2T). Le résultat M7.3 (95 à 100 %) était le cas
+  le plus favorable au passif.
+
+### Incident machine
+- 16:12 : kernel panic peu après un `chromium --headless` lancé pour regarder la
+  figure (kdump, plusieurs redémarrages). Dmesg lu par AGRO : crash dans
+  `__run_timers`, tâche interrompue `VizCompositorTh` (très probablement VS Code,
+  pas notre chromium), noyau marqué par les modules VirtualBox, pilote Wi-Fi
+  iwlwifi en alerte juste avant. Cause probable : pilote. Dépôt vérifié intact
+  (git fsck). Règle adoptée : aucun navigateur sur la machine.

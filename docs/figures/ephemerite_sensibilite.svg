@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 400" width="680" height="400" role="img" aria-labelledby="titre desc">
+<title id="titre">Taux de détection selon le trafic par serveur</title>
+<desc id="desc">Proportion de serveurs éphémères détectés par une sonde passive continue et par un scanner actif periodique, en fonction du nombre moyen de requêtes reçues par durée de vie moyenne. À trafic nul le passif ne voit rien et l'actif gagne.</desc>
+<style>:root{--fond:#fcfcfb;--t1:#0b0b0b;--t2:#52514e;--grille:#e4e3df;--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a}@media (prefers-color-scheme:dark){:root{--fond:#1a1a19;--t1:#f0efec;--t2:#c3c2b7;--grille:#383835;--s1:#3987e5;--s2:#d95926;--s3:#199e70}}text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}</style>
+<rect width="680" height="400" style="fill:var(--fond)"/>
+<text x="64" y="26" font-size="15" font-weight="600" style="fill:var(--t1)">Serveurs vus, selon le trafic qu'ils reçoivent</text>
+<text x="64" y="44" font-size="12" style="fill:var(--t2)">Simulation, T = 55.8 (durée de vie moyenne), proportion groupée sur toutes les graines</text>
+<line x1="64" x2="86" y1="62" y2="62" stroke-width="2" style="stroke:var(--s1)"/>
+<text x="92" y="66" font-size="12" style="fill:var(--t1)">Passif continu</text>
+<line x1="228" x2="250" y1="62" y2="62" stroke-width="2" stroke-dasharray="6 4" style="stroke:var(--s2)"/>
+<text x="256" y="66" font-size="12" style="fill:var(--t1)">Actif, pas T</text>
+<line x1="376" x2="398" y1="62" y2="62" stroke-width="2" stroke-dasharray="2 4" style="stroke:var(--s3)"/>
+<text x="404" y="66" font-size="12" style="fill:var(--t1)">Actif, pas 2T</text>
+<line x1="64" x2="530" y1="336.0" y2="336.0" stroke-width="1" style="stroke:var(--grille)"/>
+<text x="56" y="340.0" font-size="11" text-anchor="end" style="fill:var(--t2)">0 %</text>
+<line x1="64" x2="530" y1="273.0" y2="273.0" stroke-width="1" style="stroke:var(--grille)"/>
+<text x="56" y="277.0" font-size="11" text-anchor="end" style="fill:var(--t2)">25 %</text>
+<line x1="64" x2="530" y1="210.0" y2="210.0" stroke-width="1" style="stroke:var(--grille)"/>
+<text x="56" y="214.0" font-size="11" text-anchor="end" style="fill:var(--t2)">50 %</text>
+<line x1="64" x2="530" y1="147.0" y2="147.0" stroke-width="1" style="stroke:var(--grille)"/>
+<text x="56" y="151.0" font-size="11" text-anchor="end" style="fill:var(--t2)">75 %</text>
+<line x1="64" x2="530" y1="84.0" y2="84.0" stroke-width="1" style="stroke:var(--grille)"/>
+<text x="56" y="88.0" font-size="11" text-anchor="end" style="fill:var(--t2)">100 %</text>
+<text x="64.0" y="354" font-size="11" text-anchor="middle" style="fill:var(--t2)">0</text>
+<text x="130.6" y="354" font-size="11" text-anchor="middle" style="fill:var(--t2)">0.1</text>
+<text x="197.1" y="354" font-size="11" text-anchor="middle" style="fill:var(--t2)">0.25</text>
+<text x="263.7" y="354" font-size="11" text-anchor="middle" style="fill:var(--t2)">0.5</text>
+<text x="330.3" y="354" font-size="11" text-anchor="middle" style="fill:var(--t2)">1</text>
+<text x="396.9" y="354" font-size="11" text-anchor="middle" style="fill:var(--t2)">2</text>
+<text x="463.4" y="354" font-size="11" text-anchor="middle" style="fill:var(--t2)">4</text>
+<text x="530.0" y="354" font-size="11" text-anchor="middle" style="fill:var(--t2)">8</text>
+<text x="297.0" y="382" font-size="12" text-anchor="middle" style="fill:var(--t2)">Requêtes reçues par durée de vie moyenne (r × T), échelle non linéaire</text>
+<polyline points="64.0,336.0 130.6,320.6 197.1,298.7 263.7,270.7 330.3,226.6 396.9,171.4 463.4,136.4 530.0,115.2" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke:var(--s1)"/>
+<circle cx="64.0" cy="336.0" r="4" stroke-width="2" style="fill:var(--s1);stroke:var(--fond)"><title>Passif continu, r × T = 0 : 0 %</title></circle>
+<circle cx="130.6" cy="320.6" r="4" stroke-width="2" style="fill:var(--s1);stroke:var(--fond)"><title>Passif continu, r × T = 0.1 : 6 %</title></circle>
+<circle cx="197.1" cy="298.7" r="4" stroke-width="2" style="fill:var(--s1);stroke:var(--fond)"><title>Passif continu, r × T = 0.25 : 15 %</title></circle>
+<circle cx="263.7" cy="270.7" r="4" stroke-width="2" style="fill:var(--s1);stroke:var(--fond)"><title>Passif continu, r × T = 0.5 : 26 %</title></circle>
+<circle cx="330.3" cy="226.6" r="4" stroke-width="2" style="fill:var(--s1);stroke:var(--fond)"><title>Passif continu, r × T = 1 : 43 %</title></circle>
+<circle cx="396.9" cy="171.4" r="4" stroke-width="2" style="fill:var(--s1);stroke:var(--fond)"><title>Passif continu, r × T = 2 : 65 %</title></circle>
+<circle cx="463.4" cy="136.4" r="4" stroke-width="2" style="fill:var(--s1);stroke:var(--fond)"><title>Passif continu, r × T = 4 : 79 %</title></circle>
+<circle cx="530.0" cy="115.2" r="4" stroke-width="2" style="fill:var(--s1);stroke:var(--fond)"><title>Passif continu, r × T = 8 : 88 %</title></circle>
+<polyline points="64.0,181.5 130.6,184.5 197.1,185.8 263.7,183.5 330.3,184.3 396.9,178.5 463.4,180.5 530.0,184.3" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 4" style="stroke:var(--s2)"/>
+<circle cx="64.0" cy="181.5" r="4" stroke-width="2" style="fill:var(--s2);stroke:var(--fond)"><title>Actif, pas T, r × T = 0 : 61 %</title></circle>
+<circle cx="130.6" cy="184.5" r="4" stroke-width="2" style="fill:var(--s2);stroke:var(--fond)"><title>Actif, pas T, r × T = 0.1 : 60 %</title></circle>
+<circle cx="197.1" cy="185.8" r="4" stroke-width="2" style="fill:var(--s2);stroke:var(--fond)"><title>Actif, pas T, r × T = 0.25 : 60 %</title></circle>
+<circle cx="263.7" cy="183.5" r="4" stroke-width="2" style="fill:var(--s2);stroke:var(--fond)"><title>Actif, pas T, r × T = 0.5 : 60 %</title></circle>
+<circle cx="330.3" cy="184.3" r="4" stroke-width="2" style="fill:var(--s2);stroke:var(--fond)"><title>Actif, pas T, r × T = 1 : 60 %</title></circle>
+<circle cx="396.9" cy="178.5" r="4" stroke-width="2" style="fill:var(--s2);stroke:var(--fond)"><title>Actif, pas T, r × T = 2 : 62 %</title></circle>
+<circle cx="463.4" cy="180.5" r="4" stroke-width="2" style="fill:var(--s2);stroke:var(--fond)"><title>Actif, pas T, r × T = 4 : 62 %</title></circle>
+<circle cx="530.0" cy="184.3" r="4" stroke-width="2" style="fill:var(--s2);stroke:var(--fond)"><title>Actif, pas T, r × T = 8 : 60 %</title></circle>
+<polyline points="64.0,260.4 130.6,267.2 197.1,266.4 263.7,262.4 330.3,262.2 396.9,259.1 463.4,259.9 530.0,259.4" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4" style="stroke:var(--s3)"/>
+<circle cx="64.0" cy="260.4" r="4" stroke-width="2" style="fill:var(--s3);stroke:var(--fond)"><title>Actif, pas 2T, r × T = 0 : 30 %</title></circle>
+<circle cx="130.6" cy="267.2" r="4" stroke-width="2" style="fill:var(--s3);stroke:var(--fond)"><title>Actif, pas 2T, r × T = 0.1 : 27 %</title></circle>
+<circle cx="197.1" cy="266.4" r="4" stroke-width="2" style="fill:var(--s3);stroke:var(--fond)"><title>Actif, pas 2T, r × T = 0.25 : 28 %</title></circle>
+<circle cx="263.7" cy="262.4" r="4" stroke-width="2" style="fill:var(--s3);stroke:var(--fond)"><title>Actif, pas 2T, r × T = 0.5 : 29 %</title></circle>
+<circle cx="330.3" cy="262.2" r="4" stroke-width="2" style="fill:var(--s3);stroke:var(--fond)"><title>Actif, pas 2T, r × T = 1 : 29 %</title></circle>
+<circle cx="396.9" cy="259.1" r="4" stroke-width="2" style="fill:var(--s3);stroke:var(--fond)"><title>Actif, pas 2T, r × T = 2 : 30 %</title></circle>
+<circle cx="463.4" cy="259.9" r="4" stroke-width="2" style="fill:var(--s3);stroke:var(--fond)"><title>Actif, pas 2T, r × T = 4 : 30 %</title></circle>
+<circle cx="530.0" cy="259.4" r="4" stroke-width="2" style="fill:var(--s3);stroke:var(--fond)"><title>Actif, pas 2T, r × T = 8 : 30 %</title></circle>
+<line x1="536" x2="550" y1="115.2" y2="115.2" stroke-width="2" style="stroke:var(--s1)"/>
+<text x="554" y="119.2" font-size="12" style="fill:var(--t1)">Passif continu</text>
+<line x1="536" x2="550" y1="184.3" y2="184.3" stroke-width="2" style="stroke:var(--s2)"/>
+<text x="554" y="188.3" font-size="12" style="fill:var(--t1)">Actif, pas T</text>
+<line x1="536" x2="550" y1="259.4" y2="259.4" stroke-width="2" style="stroke:var(--s3)"/>
+<text x="554" y="263.4" font-size="12" style="fill:var(--t1)">Actif, pas 2T</text>
+</svg>
