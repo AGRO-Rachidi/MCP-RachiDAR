@@ -1,0 +1,13 @@
+capture,client_sdk,serveur,sonde,politique,alertes
+dnsrebind-vuln.pcap,TypeScript @modelcontextprotocol/sdk 1.23.0,SDK TS 1.23.0 (express),PCAP,sans,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;REBINDING_DNS=4
+dnsrebind-vuln.pcap,TypeScript @modelcontextprotocol/sdk 1.23.0,SDK TS 1.23.0 (express),PCAP,avec,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;VERSION_PROTOCOLE_OBSOLETE=4
+dnsrebind-vuln.pcap,TypeScript @modelcontextprotocol/sdk 1.23.0,SDK TS 1.23.0 (express),Zeek,sans,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;REBINDING_DNS=5
+dnsrebind-vuln.pcap,TypeScript @modelcontextprotocol/sdk 1.23.0,SDK TS 1.23.0 (express),Zeek,avec,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;VERSION_PROTOCOLE_OBSOLETE=5
+pinot-vuln.pcap,TypeScript @modelcontextprotocol/sdk 1.23.0,mcp-pinot-server 3.0.1 (Python),PCAP,sans,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;REBINDING_DNS=4
+pinot-vuln.pcap,TypeScript @modelcontextprotocol/sdk 1.23.0,mcp-pinot-server 3.0.1 (Python),PCAP,avec,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;VERSION_PROTOCOLE_OBSOLETE=4
+pinot-vuln.pcap,TypeScript @modelcontextprotocol/sdk 1.23.0,mcp-pinot-server 3.0.1 (Python),Zeek,sans,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;REBINDING_DNS=5
+pinot-vuln.pcap,TypeScript @modelcontextprotocol/sdk 1.23.0,mcp-pinot-server 3.0.1 (Python),Zeek,avec,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;VERSION_PROTOCOLE_OBSOLETE=5
+dnsrebind-vuln-python.pcap,Python mcp 2.3.0,SDK TS 1.23.0 (express),PCAP,sans,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;REBINDING_DNS=4
+dnsrebind-vuln-python.pcap,Python mcp 2.3.0,SDK TS 1.23.0 (express),PCAP,avec,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;VERSION_PROTOCOLE_OBSOLETE=3
+dnsrebind-vuln-python.pcap,Python mcp 2.3.0,SDK TS 1.23.0 (express),Zeek,sans,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;REBINDING_DNS=4
+dnsrebind-vuln-python.pcap,Python mcp 2.3.0,SDK TS 1.23.0 (express),Zeek,avec,AUTH_ABSENTE=4;INVENTAIRE_OUTILS_EXPOSE=1;VERSION_PROTOCOLE_OBSOLETE=4

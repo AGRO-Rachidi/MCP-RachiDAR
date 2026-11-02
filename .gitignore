@@ -3,6 +3,10 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
+# Dépendances installées des clients réels (regénérables, volumineuses)
+scripts/client-reel-ts/node_modules/
+scripts/client-reel-ts/package-lock.json
+
 # Journal de reprise de session (local, non versionné)
 RAPPORT_SESSION.md
 

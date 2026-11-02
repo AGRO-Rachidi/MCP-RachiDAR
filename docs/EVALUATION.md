@@ -550,3 +550,86 @@ discriminer par `protocolVersion`) reste valable quel que soit le transport.
   piège si un protocole tiers réutilisait par coïncidence une méthode
   SPÉCIFIQUE à MCP (par ex. `tools/call`, `server/discover`) avec la même
   sémantique de nom ; non observé dans la nature à notre connaissance.
+
+# Partie 4 : rejeu avec de VRAIS clients MCP (M7.1)
+
+## Pourquoi
+
+Les parties précédentes mesurent les sondes sur du trafic que NOUS avons forgé
+(payloads JSON-RPC envoyés par curl vers de vrais serveurs). Objection d'un
+relecteur : « vos sondes détectent votre trafic, pas ce qu'une vraie
+bibliothèque cliente émet sur le fil ». Cette partie lève l'objection en
+pilotant les mêmes cibles avec les SDK officiels, puis en passant les deux
+sondes sur la session réelle.
+
+## Protocole
+
+Deux clients réels, versions figées :
+
+- TypeScript `@modelcontextprotocol/sdk` 1.23.0 (`scripts/client-reel-ts/`) ;
+- Python `mcp` 2.3.0 (`scripts/client-reel-py/`).
+
+Chaque client fait une session complète et légitime (`initialize`,
+`notifications/initialized`, `tools/list`, `tools/call`) vers une cible du lab.
+Capture sur l'espace réseau de la cible, puis les deux sondes, sans et avec la
+politique. Scripts : `scripts/capturer_clients_reels.sh` (TS) et
+`scripts/capturer_clients_reels_py.sh` (Python). Captures et comptes versionnés
+dans `datasets/mcp-sentinel-corpus-v1/clients-reels/`.
+
+Mesure faite D'ABORD avec le code gelé (tag `v0.9.1-gel-article`) : les chiffres
+ci-dessous sont le score A. Aucune correction du code de détection n'a été jugée
+nécessaire ici (voir « Lecture »).
+
+## Résultats (2026-11-02, score A)
+
+| Capture | Client réel | Serveur | Sonde | Sans politique | Avec politique |
+|---------|-------------|---------|-------|----------------|----------------|
+| dnsrebind-vuln | TS 1.23.0 | SDK TS 1.23.0 | PCAP | AUTH 4, INVENTAIRE 1, REBINDING 4 | AUTH 4, INVENTAIRE 1, VERSION 4 |
+| dnsrebind-vuln | TS 1.23.0 | SDK TS 1.23.0 | Zeek | AUTH 4, INVENTAIRE 1, REBINDING 5 | AUTH 4, INVENTAIRE 1, VERSION 5 |
+| pinot-vuln | TS 1.23.0 | mcp-pinot 3.0.1 | PCAP | AUTH 4, INVENTAIRE 1, REBINDING 4 | AUTH 4, INVENTAIRE 1, VERSION 4 |
+| pinot-vuln | TS 1.23.0 | mcp-pinot 3.0.1 | Zeek | AUTH 4, INVENTAIRE 1, REBINDING 5 | AUTH 4, INVENTAIRE 1, VERSION 5 |
+| dnsrebind-vuln-python | Python 2.3.0 | SDK TS 1.23.0 | PCAP | AUTH 4, INVENTAIRE 1, REBINDING 4 | AUTH 4, INVENTAIRE 1, VERSION 3 |
+| dnsrebind-vuln-python | Python 2.3.0 | SDK TS 1.23.0 | Zeek | AUTH 4, INVENTAIRE 1, REBINDING 4 | AUTH 4, INVENTAIRE 1, VERSION 3 |
+
+(AUTH = AUTH_ABSENTE, INVENTAIRE = INVENTAIRE_OUTILS_EXPOSE, REBINDING =
+REBINDING_DNS, VERSION = VERSION_PROTOCOLE_OBSOLETE.)
+
+## Lecture
+
+- **Le trafic d'un vrai client officiel est détecté.** Une session légitime
+  d'un SDK officiel face à un serveur vulnérable déclenche AUTH_ABSENTE,
+  INVENTAIRE_OUTILS_EXPOSE et (politique chargée) VERSION_PROTOCOLE_OBSOLETE,
+  sur deux implémentations clientes et deux stacks serveur. Les sondes ne
+  dépendent donc pas de notre façon de forger les requêtes.
+- **Le faux positif REBINDING_DNS est le comportement attendu, pas un défaut.**
+  Sans politique, le vrai client adresse le serveur par son nom DNS interne ;
+  le seul ensemble d'hôtes « sûrs » par défaut est {localhost, 127.0.0.1, ::1,
+  IP du serveur}, donc un nom DNS non déclaré est signalé (scénario L08, déjà
+  documenté). La politique déclarative déclare l'hôte interne et le faux
+  positif disparaît. C'est précisément la raison d'être de la couche
+  gouvernance ; le code de détection n'a pas été modifié.
+- **Écart de comptage entre sondes (client TS seulement).** Le SDK TypeScript
+  ouvre un flux SSE par une requête `GET` séparée, que Zeek compte comme une
+  requête HTTP de plus (5 au lieu de 4). La sonde PCAP ne la compte pas comme
+  requête MCP (pas de corps JSON-RPC). Le client Python ne produit pas cet écart
+  (PCAP = Zeek). Les familles d'alertes sont identiques dans tous les cas : la
+  différence porte sur un décompte, pas sur une détection manquée.
+
+## Limites
+
+- **Flux d'attaque hors de portée d'un vrai client.** Un client légitime n'émet
+  ni Host usurpé (rebinding) ni désynchronisation en-tête/corps : ce sont par
+  nature des requêtes trafiquées, et le `fetch` de Node interdit de réécrire
+  l'en-tête `Host`. Les flux d'attaque restent donc forgés (captures
+  principales du corpus) ; cette partie couvre les flux légitimes-mais-
+  vulnérables qu'un vrai client produit réellement.
+- **Révision 2026-07-28 non couverte.** Aucun SDK publié ne la négocie encore
+  (constat M5.5). Les scénarios 2026 gardent leur trafic forgé.
+- **MCP Inspector CLI : tenté, non applicable à cette version figée.** Le CLI de
+  `@modelcontextprotocol/inspector` 0.14.1 ne gère, côté transport, que `stdio`
+  et l'ancien HTTP+SSE (il force la route `/sse`) ; il n'implémente pas le
+  transport Streamable HTTP. Nos cibles étant en Streamable HTTP (POST `/mcp`),
+  l'Inspector CLI renvoie un 404 sur `/sse` et ne peut pas les exercer en ligne
+  de commande (vérifié dans `node_modules/.../inspector-cli/build/transport.js`,
+  qui n'a aucune branche `streamable-http`). Ce n'est pas un défaut de nos
+  sondes : les deux SDK officiels (TS, Python) établissent déjà le résultat.

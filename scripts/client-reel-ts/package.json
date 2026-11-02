@@ -1,0 +1,8 @@
+{
+  "name": "mcp-sentinel-client-reel-ts",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.23.0"
+  }
+}

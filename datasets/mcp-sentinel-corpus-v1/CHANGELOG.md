@@ -1,5 +1,24 @@
 # Journal des versions du corpus
 
+## v1.4 (2026-11-02)
+
+- Ajout du dossier `clients-reels/` (M7.1) : sessions MCP produites par de VRAIS
+  clients officiels, et non plus forgees par nous. Clients figes : SDK
+  TypeScript `@modelcontextprotocol/sdk` 1.23.0 et SDK Python `mcp` 2.3.0.
+  Cibles : dnsrebind vulnerable (serveur TS 1.23.0) et mcp-pinot 3.0.1 (Python).
+  Trois captures (`dnsrebind-vuln.pcap`, `pinot-vuln.pcap`,
+  `dnsrebind-vuln-python.pcap`), leurs journaux Zeek, et `resultats.csv`.
+- Resultat (code de detection GELE, score A) : un vrai client officiel face a
+  un serveur vulnerable declenche AUTH_ABSENTE, INVENTAIRE_OUTILS_EXPOSE et
+  (politique chargee) VERSION_PROTOCOLE_OBSOLETE, sur deux implementations
+  clientes et deux stacks serveur. Faux positif REBINDING_DNS sans politique
+  (nom DNS interne, scenario L08), neutralise par la politique. Voir
+  `clients-reels/README.md` et `docs/EVALUATION.md` partie 4.
+- Limite : les flux d'attaque (Host usurpe, desync) et la revision 2026-07-28
+  restent forges (aucun vrai client ne les produit). MCP Inspector CLI 0.14.1
+  non applicable (ne gere pas le transport Streamable HTTP).
+- Nouvelles empreintes SHA-256.
+
 ## v1.3 (2026-10-31)
 
 - Ajout aux negatifs-difficiles/ des protocoles les plus confusables (M6.3) :
