@@ -240,6 +240,17 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
   `docs/EVALUATION.md` partie 3) : de vrais logiciels tiers parlant JSON ou
   JSON-RPC 2.0 en clair sans être MCP (geth, rqlite, CouchDB). **Zéro faux
   positif** : la sonde discrimine MCP par ses méthodes, pas par l'enveloppe.
+- **Vrais clients MCP** (`datasets/.../clients-reels/`, `docs/EVALUATION.md`
+  partie 4) : les mêmes cibles pilotées par les SDK officiels (TypeScript 1.23.0,
+  Python 2.3.0) au lieu de requêtes forgées. Un vrai client face à un serveur
+  vulnérable déclenche AUTH_ABSENTE, INVENTAIRE et VERSION_PROTOCOLE_OBSOLETE à
+  partir de son seul trafic.
+- **Comparaison avec d'autres outils** (`docs/COMPARAISON.md`) : sur les mêmes
+  captures, Suricata + ET Open (figées) ne lèvent aucune alerte (leurs règles
+  MCP visent l'exploit armé d'un produit précis, pas l'exposition générique) ;
+  un Zeek sans notre paquet perd toutes les alertes de sémantique MCP ; un
+  scanner MCP actif doit se connecter au serveur et le connaître à l'avance.
+  Approches complémentaires.
 - **Conformité des SDK** (`docs/CONFORMITE.md`) : le SDK officiel Python négocie
   et rejette la désynchronisation (CONFORME 2026-07-28) ; le SDK officiel
   TypeScript stable (2.4.0), lui, ne négocie pas encore 2026-07-28 (il reste en
@@ -248,8 +259,8 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
   débit des deux sondes en paquets/s et Mb/s ; Python pour la recherche
   hors-ligne, Zeek pour le déploiement continu, même source de règles.
 
-Corpus porté en **v1.3** (ajout des dossiers `test-aveugle/` et
-`negatifs-difficiles/` ; `CHANGELOG.md`).
+Corpus porté en **v1.4** (ajout de `clients-reels/` ; auparavant `test-aveugle/`
+et `negatifs-difficiles/` ; `CHANGELOG.md`).
 
 ---
 
