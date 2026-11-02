@@ -31,12 +31,17 @@ import sys
 from pathlib import Path
 from neo4j import GraphDatabase
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from agregation import _epoch, _RANG  # agrégation des alertes (M6.7.2)
+
 
 # Connexion Neo4j lue depuis l'environnement (mêmes variables que .env).
 # Pourquoi : aucun mot de passe en dur dans un fichier versionné.
 URI      = os.getenv("NEO4J_URI",      "bolt://localhost:7687")
 USER     = os.getenv("NEO4J_USER",     "neo4j")
 PASSWORD = os.getenv("NEO4J_PASSWORD", "change-me-in-env-file")
+# Fenêtre d'agrégation des alertes (secondes), configurable (M6.7.2).
+FENETRE_ALERTES = int(os.getenv("MCP_FENETRE_ALERTES", "60"))
 
 
 # ---------------------------------------------------------------------------
@@ -65,6 +70,14 @@ def creer_contraintes(session):
 # Traitement des alertes de sécurité (logs/mcp-sentinel.log)
 # Identique à la version précédente, inchangé
 # ---------------------------------------------------------------------------
+
+def _fenetre_bucket(ts):
+    """Indice de la tranche de temps d'un horodatage ISO (agrégation M6.7.2).
+    Deux alertes d'un même (serveur, type) dans la même tranche sont fusionnées
+    en un seul noeud Alerte. -1 si l'horodatage est illisible (groupe à part)."""
+    e = _epoch(ts)
+    return int(e // FENETRE_ALERTES) if e is not None else -1
+
 
 def peupler_depuis_alerte(tx, alerte):
     ip, port, ts = alerte["serveur_ip"], alerte["serveur_port"], alerte["timestamp"]
@@ -97,18 +110,24 @@ def peupler_depuis_alerte(tx, alerte):
     tx.run("""
         MATCH (s:MCPServer {ip: $ip, port: $port})
         MERGE (a:Alerte {
-            timestamp: $ts, type: $type,
-            serveur_ip: $ip, serveur_port: $port
+            type: $type, serveur_ip: $ip, serveur_port: $port, fenetre: $fenetre
         })
         ON CREATE SET
-            a.cve = $cve, a.severite = $severite,
-            a.detail = $detail, a.methode = $methode,
-            a.resultat = $resultat, a.code_http = $code
+            a.cve = $cve, a.severite = $severite, a.rang = $rang,
+            a.compte = 1, a.premiere = $ts, a.derniere = $ts,
+            a.detail_exemple = $detail, a.fenetre_s = $fs
+        ON MATCH SET
+            a.compte   = a.compte + 1,
+            a.derniere = CASE WHEN $ts > a.derniere THEN $ts ELSE a.derniere END,
+            a.premiere = CASE WHEN $ts < a.premiere THEN $ts ELSE a.premiere END,
+            a.severite = CASE WHEN $rang > coalesce(a.rang, 0) THEN $severite ELSE a.severite END,
+            a.rang     = CASE WHEN $rang > coalesce(a.rang, 0) THEN $rang ELSE a.rang END
         MERGE (s)-[:A_ALERTE]->(a)
     """, ip=ip, port=port, ts=ts, type=alerte["type"],
+         fenetre=_fenetre_bucket(ts), fs=FENETRE_ALERTES,
          cve=alerte.get("cve") or "", severite=alerte.get("severite", ""),
-         detail=alerte.get("detail", ""), methode=alerte.get("methode", ""),
-         resultat=alerte.get("resultat", "INCONNU"), code=alerte.get("code_http"))
+         rang=_RANG.get(alerte.get("severite", ""), 0),
+         detail=alerte.get("detail", ""))
 
 
 TRAITEMENTS_ALERTE = {

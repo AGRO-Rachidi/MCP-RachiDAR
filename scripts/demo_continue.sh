@@ -64,14 +64,30 @@ for _ in $(seq 1 30); do curl -s -o /dev/null -m 2 http://localhost:5000/ 2>/dev
 
 FIN=$(( $(date +%s) + DUREE ))
 
-# --- Boucle pipeline : journaux Zeek -> alertes -> Neo4j (toutes les 8 s) ---
+# --- Boucle pipeline INCRÉMENTALE : on ne lit que les NOUVELLES lignes du
+# http.log depuis la dernière fois (position mémorisée en nombre de lignes),
+# au lieu de ré-analyser tout le journal cumulatif à chaque cycle (M6.7.1).
+# Coût par cycle constant -> latence basse et stable. Rotation gérée : si le
+# journal a rétréci (rotation/troncature), on repart du début du nouveau
+# fichier. Les alertes de chaque fragment s'ajoutent au journal cumulatif (pour
+# la trace et la sonde de latence) et peuplent Neo4j (MERGE idempotent).
 (
+  lu=0
   while [ "$(date +%s)" -lt "$FIN" ]; do
     if [ -f "$LOGS_ZEEK/http.log" ]; then
-      cp "$LOGS_ZEEK/http.log" "$LOGS_ZEEK/http.snap" 2>/dev/null || true
-      "$PY" analyzer/zeek_parser.py "$LOGS_ZEEK/http.snap" -p "$POL" \
-          -l "$ALERTES" -g "$GRAPHE" >/dev/null 2>&1 || true
-      "$PY" analyzer/neo4j_peupler.py "$ALERTES" "$GRAPHE" >/dev/null 2>&1 || true
+      tot=$(wc -l < "$LOGS_ZEEK/http.log" 2>/dev/null || echo 0)
+      [ "$tot" -lt "$lu" ] && lu=0   # rotation ou troncature
+      if [ "$tot" -gt "$lu" ]; then
+        tail -n +"$((lu+1))" "$LOGS_ZEEK/http.log" | head -n "$((tot-lu))" \
+            > "$LOGS_ZEEK/frag.log" 2>/dev/null || true
+        lu=$tot
+        "$PY" analyzer/zeek_parser.py "$LOGS_ZEEK/frag.log" -p "$POL" \
+            -l "$LOGS_ZEEK/frag-alertes.jsonl" -g "$LOGS_ZEEK/frag-graphe.jsonl" >/dev/null 2>&1 || true
+        cat "$LOGS_ZEEK/frag-alertes.jsonl" >> "$ALERTES" 2>/dev/null || true
+        cat "$LOGS_ZEEK/frag-graphe.jsonl"  >> "$GRAPHE"  2>/dev/null || true
+        "$PY" analyzer/neo4j_peupler.py "$LOGS_ZEEK/frag-alertes.jsonl" \
+            "$LOGS_ZEEK/frag-graphe.jsonl" >/dev/null 2>&1 || true
+      fi
     fi
     sleep 5
   done

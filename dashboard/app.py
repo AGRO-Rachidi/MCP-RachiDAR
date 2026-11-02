@@ -27,6 +27,7 @@ import docker as docker_lib
 # Configuration centralisée, plus de valeurs hardcodées ici
 import sys
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parent.parent / "analyzer"))
 from config import (
     NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD,
     FLASK_HOST, FLASK_PORT, FLASK_DEBUG,
@@ -34,6 +35,8 @@ from config import (
     VERSION, NOM, DESCRIPTION, AUTEUR, INSTITUTION,
     DEPOT_GITHUB, DATE_BUILD, CVE_REFERENCES
 )
+# Agrégation des alertes (M6.7.2) : couche de présentation, hors détection.
+import agregation as ag
 
 app = Flask(__name__)
 
@@ -272,6 +275,27 @@ def api_alertes():
     if filtre:
         alertes = [a for a in alertes if a.get("severite") == filtre]
     return jsonify({"alertes": alertes[:200]})
+
+
+@app.route("/api/alertes_agregees")
+def api_alertes_agregees():
+    """Alertes AGRÉGÉES par (serveur, type, fenêtre de temps) : une entrée avec
+    compteur, première et dernière occurrence. Le détail par requête reste sur
+    /api/alertes. Fenêtre configurable (secondes) via ?fenetre=N (défaut 60).
+    Sur du volume, cela réduit fortement le nombre de lignes à lire (M6.7.2)."""
+    try:
+        fenetre = int(request.args.get("fenetre", ag.FENETRE_DEFAUT))
+    except ValueError:
+        fenetre = ag.FENETRE_DEFAUT
+    brutes = lire_alertes()
+    groupes = ag.agreger(brutes, fenetre_s=fenetre)
+    # On n'expose pas l'exemple brut complet ici (il est sur /api/alertes) :
+    # on garde type, serveur, sévérité, compte, première/dernière occurrence.
+    vue = [{k: g[k] for k in ("type", "cve", "severite", "serveur_ip",
+            "serveur_port", "compte", "premiere_occurrence",
+            "derniere_occurrence", "fenetre_s")} for g in groupes]
+    return jsonify({"fenetre_s": fenetre, "alertes_brutes": len(brutes),
+                    "groupes": len(vue), "alertes": vue[:200]})
 
 
 # ---------------------------------------------------------------------------
