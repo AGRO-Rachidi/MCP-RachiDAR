@@ -73,11 +73,12 @@ Le débit RÉEL (M6.1) a été mesuré sur le jeu CTU complet (862 Mo de vrai tr
 démarrage Docker exclu et init Zeek soustrait, trois répétitions médiane :
 
 - **Zeek, environ 180 Mb/s** (un run indépendant a donné 231 Mb/s ; machine
-  partagée, d'où la variabilité), avec OU sans notre paquet : le surcoût de notre
-  paquet est dans le bruit de mesure (quelques pour cent au plus) pour environ
-  +70 Mo de mémoire. Notre enrichissement ne grève donc PAS le débit de Zeek.
-  C'est la voie du déploiement en surveillance continue : à ce débit, un seul
-  capteur suit confortablement un lien d'entreprise typique.
+  partagée, variabilité d'environ 30 %), avec OU sans notre paquet : le surcoût
+  de notre paquet est NON MESURABLE à la précision de notre banc (plus petit que
+  cette variabilité), pour environ +70 Mo de mémoire. Notre enrichissement n'a
+  donc pas de coût de débit décelable. C'est la voie du déploiement en
+  surveillance continue : à ce débit, un seul capteur suit confortablement un
+  lien d'entreprise typique.
 - **Sonde PCAP (Python), environ 11 Mb/s** : conçue pour l'enquête hors-ligne et
   comme implémentation de référence, pas pour la dorsale d'un grand réseau. Sa
   mémoire (environ 120 Mo ici) croît avec le nombre de flux distincts, pas avec

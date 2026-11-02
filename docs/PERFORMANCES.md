@@ -107,11 +107,12 @@ Lecture :
   retenu ici car concurrent, a donné 231 Mb/s ; la machine est partagée, d'où
   une variabilité de l'ordre de +/- 30 %). C'est un ORDRE DE GRANDEUR au-dessus
   des 24 Mb/s, et au-dessus de 100 Mb/s.
-- SURCOÛT de notre paquet : nul en débit (l'écart Zeek seul / Zeek + paquet,
-  -3 % ici, est dans le bruit ; un autre run a donné +1 %), pour environ +70 Mo
-  de mémoire. L'analyse des 4 premiers Ko du corps est négligeable devant le
-  traitement HTTP de base de Zeek. C'est le chiffre principal : enrichir Zeek
-  pour MCP ne lui coûte pratiquement rien.
+- SURCOÛT de notre paquet : NON MESURABLE à la précision de notre banc (l'écart
+  Zeek seul / Zeek + paquet, -3 % ici et +1 % sur un autre run, est plus petit
+  que la variabilité d'environ 30 % de la mesure), pour environ +70 Mo de
+  mémoire. L'analyse des 4 premiers Ko du corps reste négligeable devant le
+  traitement HTTP de base de Zeek. Conclusion prudente : enrichir Zeek pour MCP
+  n'a pas de coût de débit décelable à cette échelle de mesure.
 - La sonde Python tient environ 11 Mb/s : prévue pour l'enquête hors-ligne et
   comme implémentation de référence, pas pour la dorsale d'un grand réseau.
 - Débits = bornes basses d'un matériel ancien ; sur du vrai trafic, une partie

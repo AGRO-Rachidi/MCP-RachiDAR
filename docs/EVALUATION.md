@@ -531,6 +531,13 @@ Plus aucun faux positif. Le corpus de développement reste à 48/48 (le vrai
 `initialize` MCP, qui porte `protocolVersion`, est toujours détecté). Nous
 publions les DEUX scores (référence LSP 3, corrigé 0). Ajout au corpus en v1.3.
 
+Limite du négatif LSP : les MESSAGES LSP sont authentiques, mais leur TRANSPORT
+ici (JSON-RPC LSP sur HTTP) est artificiel. En pratique, LSP passe par stdio ou
+par WebSocket, pas par des POST HTTP comme nous l'avons simulé. Ce négatif
+éprouve donc la confusabilité de la méthode `initialize` au niveau applicatif,
+pas un déploiement LSP réaliste sur le fil. Le constat (initialize partagé, à
+discriminer par `protocolVersion`) reste valable quel que soit le transport.
+
 ## Limites
 
 - Trois logiciels, trafic de laboratoire que NOUS avons produit (requêtes
