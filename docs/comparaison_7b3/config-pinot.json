@@ -1,0 +1,1 @@
+{ "mcpServers": { "pinot-vuln": { "type": "streamable-http", "url": "http://sentinel-target-pinot-vuln:8080/mcp" } } }

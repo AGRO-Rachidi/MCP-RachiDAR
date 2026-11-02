@@ -1,0 +1,40 @@
+Snyk Agent Scan v0.6.10
+
+Agent Scan must contact MCP servers to inspect their tools.
+Stdio servers launch local subprocesses; remote servers make outbound network 
+requests.
+Review each server below and confirm whether Agent Scan may contact it.
+Tip: pass --dangerously-run-mcp-servers to skip these prompts, or set 
+--suppress-mcpserver-io=true to hide server stderr output.
+
+
+Remote MCP servers (require consent):
+
+  [1] pinot-vuln
+      config : /cfg/config-pinot.json
+      URL    : http://sentinel-target-pinot-vuln:8080/mcp
+      type   : http
+      Allow Agent Scan to connect to 'pinot-vuln'? [y/N]:       Allowed: 'pinot-vuln' will be contacted.
+
+Proceeding with 1 of 1 MCP servers.
+
+● Scanning /cfg/config-pinot.json found 1 mcp server
+│
+└── pinot-vuln    
+    ├── prompt      pinot_query                
+    ├── tool        test_connection            
+    ├── tool        reload_table_filters       
+    ├── tool        read_query                 
+    ├── tool        list_tables                
+    ├── tool        table_details              
+    ├── tool        segment_list               
+    ├── tool        index_column_details       
+    ├── tool        segment_metadata_details   
+    ├── tool        tableconfig_schema_details  
+    ├── tool        create_schema              
+    ├── tool        update_schema              
+    ├── tool        get_schema                 
+    ├── tool        create_table_config        
+    ├── tool        update_table_config        
+    └── tool        get_table_config           
+PIC_OCTETS=73592832

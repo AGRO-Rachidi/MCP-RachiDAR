@@ -864,3 +864,18 @@ v0.9.2-gel-article) / B (après correction).
 - Erreur de rédaction évitée de justesse : un chiffre (120 requêtes) écrit avant
   la mesure ; mesuré 67, corrigé avant commit.
 - Débit Zeek non remesuré après le correctif (limite écrite).
+
+### 7B.3 Chiffres manquants (fin)
+- Tableau chiffré par outil et par cible (scripts/comparer_outils.py) sur les 48
+  flux : Suricata + ET Open 0 VP / 65 FN ; Zeek sans paquet 4 VP / 1 FP / 61 FN ;
+  MCP-SENTINEL (PCAP et Zeek + paquet) 65 VP / 1 FP (L08) / 0 FN. Temps et pic
+  mémoire relevés (ordres de grandeur).
+- snyk-agent-scan 0.6.10, sur un réseau Docker interne sans Internet : `inspect`
+  liste l'inventaire complet (1, 2 et 15 outils) mais ne signale pas l'absence
+  d'authentification et échoue sur le proxy Inspector ; `scan` exige un compte
+  Snyk (SNYK_TOKEN) : l'analyse des descriptions d'outils est en ligne, non
+  exécutée (règle « tout reste local »).
+- Correction de la synthèse de COMPARAISON.md : elle prêtait au scanner actif la
+  détection de l'exposition sans authentification ; mesuré, il ne la signale pas.
+- Le redémarrage de 16:12 a vidé /tmp (bac à sable) : installations jetables
+  perdues, réinstallées dans mesures/ (conservé au redémarrage).

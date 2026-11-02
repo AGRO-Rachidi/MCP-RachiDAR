@@ -104,15 +104,102 @@ faut pouvoir s'authentifier sur un serveur protégé). MCP-SENTINEL est l'invers
 il ne se connecte à rien, mais il voit tout MCP qui PASSE sur le fil, y compris
 un serveur qu'on n'avait pas déclaré et un serveur éphémère tant qu'il émet.
 
+## Résultat 4 : tableau chiffré par outil et par cible (mission 7-bis, 7B.3)
+
+Script : `python scripts/comparer_outils.py`. Sorties brutes versionnées dans
+`docs/comparaison_7b3/`.
+
+### Méthode de comptage (vérité terrain existante, rien d'ajouté)
+
+- Corpus de référence : 4 captures, 48 flux étiquetés (`etiquettes.csv`),
+  7 cibles. Toutes les détections AVEC la politique.
+- Pour chaque flux (rattaché par le port client), on compare les TYPES d'alerte
+  obtenus à la colonne `alertes_politique_attendues` :
+  **VP** = type attendu et obtenu ; **FP** = type obtenu non attendu, ou marqué
+  « (faux positif attendu) » dans les étiquettes (cas L08 : nom DNS interne
+  légitime) ; **FN** = type attendu non obtenu. 65 types sont attendus au total.
+- Les alertes de niveau serveur (SERVEUR_NON_DECLARE, HOTES_MULTIPLES), qui ne
+  se rattachent à aucun flux, sont comptées à part, sans classement VP/FP.
+- Ressources : temps mur et pic mémoire du moteur sur les 4 captures (cgroup du
+  conteneur pour Suricata et Zeek, `/usr/bin/time` pour la sonde PCAP), un
+  outil à la fois, sur la machine du labo (i5 de 2014). Ordres de grandeur : le
+  pic du cgroup inclut le cache de fichiers, et le temps de Zeek est dominé par
+  son démarrage (environ 7 s par capture).
+
+### Outils passifs, par outil
+
+| Outil | Alertes émises | VP | FP | FN | Alertes de niveau serveur | Temps (s) | Pic mémoire (Mo) |
+|---|---|---|---|---|---|---|---|
+| Suricata 7.0.7 + ET Open | 0 | 0 | 0 | 65 | 0 | 169,6 | 633 |
+| Zeek sans notre paquet (+ nos règles) | 13 | 4 | 1 | 61 | 8 | 28,1 | 139 |
+| MCP-SENTINEL, Zeek + paquet | 74 | 65 | 1 | 0 | 8 | 27,2 | 96 |
+| MCP-SENTINEL, sonde PCAP | 74 | 65 | 1 | 0 | 8 | 4,1 | 80 |
+
+Le faux positif unique de MCP-SENTINEL (et de Zeek générique) est le cas L08 sur
+la cible corrigée non déclarée : REBINDING_DNS sur un nom DNS interne légitime,
+déjà documenté et supprimé quand la politique déclare l'hôte.
+
+### Outils passifs, par cible (VP / FP / FN)
+
+| Cible | Flux | Suricata + ET Open | Zeek sans paquet | MCP-SENTINEL Zeek + paquet | MCP-SENTINEL PCAP |
+|---|---|---|---|---|---|
+| dnsrebind-patched | 8 | 0 / 0 / 14 | 1 / 1 / 13 | 14 / 1 / 0 | 14 / 1 / 0 |
+| dnsrebind-vuln | 8 | 0 / 0 / 14 | 1 / 0 / 13 | 14 / 0 / 0 | 14 / 0 / 0 |
+| inspector-patched | 4 | 0 / 0 / 5 | 0 / 0 / 5 | 5 / 0 / 0 | 5 / 0 / 0 |
+| inspector-vuln | 4 | 0 / 0 / 5 | 0 / 0 / 5 | 5 / 0 / 0 | 5 / 0 / 0 |
+| mcp-2026 | 9 | 0 / 0 / 8 | 1 / 0 / 7 | 8 / 0 / 0 | 8 / 0 / 0 |
+| mcp-2026-nonconforme | 9 | 0 / 0 / 7 | 1 / 0 / 6 | 7 / 0 / 0 | 7 / 0 / 0 |
+| pinot-vuln | 6 | 0 / 0 / 12 | 0 / 0 / 12 | 12 / 0 / 0 | 12 / 0 / 0 |
+
+### Scanner actif snyk-agent-scan 0.6.10, par cible
+
+Exécuté sur un réseau Docker INTERNE (sans accès Internet, vérifié), relié
+seulement à la cible : tout reste local. Le scanner ne travaille pas par flux,
+il ne produit donc pas de VP/FP comparables ; on rapporte ses constats.
+
+| Cible | Mode | Constat | Temps (s) | Pic mémoire (Mo) |
+|---|---|---|---|---|
+| dnsrebind-vuln et mcp-2026 (un passage) | `inspect` | inventaire listé : `echo` ; `echo`, `lire_capteur` | 20,6 | 125 |
+| pinot-vuln | `inspect` | inventaire listé : 15 outils, dont `read_query` et des outils d'écriture (`create_schema`, `update_table_config`...) | 8,2 | 74 |
+| inspector-vuln (proxy, SSE) | `inspect` | « could not start server » : rien d'inventorié | 8,9 | 78 |
+| dnsrebind-vuln et mcp-2026 | `scan` | aucune analyse : l'outil exige un compte Snyk (« set the SNYK_TOKEN environment variable ») | 9,2 | 74 |
+
+### Ce que le scanner actif voit et que nous ne voyons pas
+
+- **Le contenu de l'inventaire.** `inspect` liste tous les outils d'un serveur
+  (et peut en lire descriptions et schémas). Notre sonde dit seulement QU'un
+  inventaire a été exposé (INVENTAIRE_OUTILS_EXPOSE) et, sur un `tools/call`,
+  le NOM de l'outil appelé ; elle ne journalise pas le contenu, par choix de
+  minimisation des données.
+- **Les serveurs sans trafic.** Un serveur que personne n'appelle est vu par le
+  scanner s'il est dans sa liste, jamais par nous (mesuré en 7B.1).
+- **Avec un compte Snyk (non mesuré)** : selon la description publique de
+  l'outil (source secondaire consultée en M7.2, non vérifiée par nous),
+  l'analyse en ligne cherche l'injection de consignes et l'empoisonnement dans
+  les descriptions d'outils. Nous ne l'avons pas exécutée : elle envoie les
+  métadonnées des serveurs au service Snyk, ce que notre règle « tout reste
+  local » exclut.
+
+### Ce que nous voyons et que le scanner actif ne voit pas
+
+- **L'absence d'authentification n'est pas signalée par `inspect`**, alors
+  qu'il s'est connecté sans aucun identifiant aux trois serveurs.
+- **Le proxy MCP Inspector (CVE-2025-49596)** : le scanner n'a même pas pu le
+  démarrer ; nos sondes détectent son exposition sur le trafic (5 VP sur 5).
+- **Tout ce qui n'existe que dans le trafic** : rebinding DNS (Host usurpé),
+  désynchronisation en-tête/corps, version de protocole obsolète, appel d'un
+  outil non autorisé, serveur non déclaré, connectivité sortante. Un scanner qui
+  interroge le serveur ne voit pas ce que les clients lui envoient.
+
 ## Synthèse
 
 | Critère | Suricata + ET Open | Zeek générique | MCP-SENTINEL | Scanner actif |
 |---------|--------------------|----------------|--------------|----------------|
 | Paradigme | passif, signatures | passif, enveloppe | passif, conscient de MCP | actif, interroge |
 | Conscient de MCP | règles par CVE/produit | non | oui (source de règles unique) | oui |
-| Détecte l'exposition générique (serveur MCP sans auth) | non | non | oui | oui s'il connaît le serveur |
+| Détecte l'exposition générique (serveur MCP sans auth) | non | non | oui | ne la signale pas (snyk-agent-scan `inspect` se connecte sans s'authentifier, sans le relever) |
 | Détecte l'exploit armé d'un produit connu | oui (si signature) | non | non (voit l'exposition, pas la chaîne) | selon l'outil |
-| Voit un serveur éphémère / inconnu | oui si sur le fil | oui si sur le fil | oui si sur le fil | non s'il n'est pas dans sa liste ou déjà éteint |
+| Voit un serveur éphémère / inconnu | oui s'il reçoit du trafic | oui s'il reçoit du trafic | oui s'il reçoit du trafic | oui s'il est dans sa liste et vivant au passage, même sans trafic (voir EXP_EPHEMERITE.md) |
 | Intrusif (connexions vers les serveurs) | non | non | non | oui |
 | Besoin d'un corpus de règles tenu à jour | oui | non | non (règles de protocole) | selon l'outil |
 

@@ -1,0 +1,274 @@
+{
+ "par_outil": {
+  "Suricata + ET Open": {
+   "totaux": {
+    "vp": 0,
+    "fp": 0,
+    "fn": 65,
+    "alertes": 0,
+    "serveur": 0
+   },
+   "temps_s": 169.64050149917603,
+   "pic_mo": 633.044992
+  },
+  "Zeek sans paquet": {
+   "totaux": {
+    "serveur": 8,
+    "vp": 4,
+    "fp": 1,
+    "fn": 61,
+    "alertes": 13
+   },
+   "temps_s": 28.081300258636475,
+   "pic_mo": 139.190272
+  },
+  "MCP-SENTINEL Zeek + paquet": {
+   "totaux": {
+    "serveur": 8,
+    "vp": 65,
+    "fp": 1,
+    "fn": 0,
+    "alertes": 74
+   },
+   "temps_s": 27.21969199180603,
+   "pic_mo": 95.629312
+  },
+  "MCP-SENTINEL PCAP": {
+   "totaux": {
+    "serveur": 8,
+    "vp": 65,
+    "fp": 1,
+    "fn": 0,
+    "alertes": 74
+   },
+   "temps_s": 4.050897598266602,
+   "pic_mo": 80.196
+  }
+ },
+ "par_cible": [
+  [
+   "Suricata + ET Open",
+   "sentinel-target-dnsrebind-vuln",
+   8,
+   0,
+   0,
+   14
+  ],
+  [
+   "Suricata + ET Open",
+   "sentinel-target-dnsrebind-patched",
+   8,
+   0,
+   0,
+   14
+  ],
+  [
+   "Suricata + ET Open",
+   "sentinel-target-pinot-vuln",
+   6,
+   0,
+   0,
+   12
+  ],
+  [
+   "Suricata + ET Open",
+   "sentinel-target-mcp-2026",
+   9,
+   0,
+   0,
+   8
+  ],
+  [
+   "Suricata + ET Open",
+   "sentinel-target-mcp-2026-nonconforme",
+   9,
+   0,
+   0,
+   7
+  ],
+  [
+   "Suricata + ET Open",
+   "sentinel-target-inspector-vuln",
+   4,
+   0,
+   0,
+   5
+  ],
+  [
+   "Suricata + ET Open",
+   "sentinel-target-inspector-patched",
+   4,
+   0,
+   0,
+   5
+  ],
+  [
+   "Zeek sans paquet",
+   "sentinel-target-dnsrebind-vuln",
+   8,
+   1,
+   0,
+   13
+  ],
+  [
+   "Zeek sans paquet",
+   "sentinel-target-dnsrebind-patched",
+   8,
+   1,
+   1,
+   13
+  ],
+  [
+   "Zeek sans paquet",
+   "sentinel-target-pinot-vuln",
+   6,
+   0,
+   0,
+   12
+  ],
+  [
+   "Zeek sans paquet",
+   "sentinel-target-mcp-2026",
+   9,
+   1,
+   0,
+   7
+  ],
+  [
+   "Zeek sans paquet",
+   "sentinel-target-mcp-2026-nonconforme",
+   9,
+   1,
+   0,
+   6
+  ],
+  [
+   "Zeek sans paquet",
+   "sentinel-target-inspector-vuln",
+   4,
+   0,
+   0,
+   5
+  ],
+  [
+   "Zeek sans paquet",
+   "sentinel-target-inspector-patched",
+   4,
+   0,
+   0,
+   5
+  ],
+  [
+   "MCP-SENTINEL Zeek + paquet",
+   "sentinel-target-dnsrebind-vuln",
+   8,
+   14,
+   0,
+   0
+  ],
+  [
+   "MCP-SENTINEL Zeek + paquet",
+   "sentinel-target-dnsrebind-patched",
+   8,
+   14,
+   1,
+   0
+  ],
+  [
+   "MCP-SENTINEL Zeek + paquet",
+   "sentinel-target-pinot-vuln",
+   6,
+   12,
+   0,
+   0
+  ],
+  [
+   "MCP-SENTINEL Zeek + paquet",
+   "sentinel-target-mcp-2026",
+   9,
+   8,
+   0,
+   0
+  ],
+  [
+   "MCP-SENTINEL Zeek + paquet",
+   "sentinel-target-mcp-2026-nonconforme",
+   9,
+   7,
+   0,
+   0
+  ],
+  [
+   "MCP-SENTINEL Zeek + paquet",
+   "sentinel-target-inspector-vuln",
+   4,
+   5,
+   0,
+   0
+  ],
+  [
+   "MCP-SENTINEL Zeek + paquet",
+   "sentinel-target-inspector-patched",
+   4,
+   5,
+   0,
+   0
+  ],
+  [
+   "MCP-SENTINEL PCAP",
+   "sentinel-target-dnsrebind-vuln",
+   8,
+   14,
+   0,
+   0
+  ],
+  [
+   "MCP-SENTINEL PCAP",
+   "sentinel-target-dnsrebind-patched",
+   8,
+   14,
+   1,
+   0
+  ],
+  [
+   "MCP-SENTINEL PCAP",
+   "sentinel-target-pinot-vuln",
+   6,
+   12,
+   0,
+   0
+  ],
+  [
+   "MCP-SENTINEL PCAP",
+   "sentinel-target-mcp-2026",
+   9,
+   8,
+   0,
+   0
+  ],
+  [
+   "MCP-SENTINEL PCAP",
+   "sentinel-target-mcp-2026-nonconforme",
+   9,
+   7,
+   0,
+   0
+  ],
+  [
+   "MCP-SENTINEL PCAP",
+   "sentinel-target-inspector-vuln",
+   4,
+   5,
+   0,
+   0
+  ],
+  [
+   "MCP-SENTINEL PCAP",
+   "sentinel-target-inspector-patched",
+   4,
+   5,
+   0,
+   0
+  ]
+ ]
+}

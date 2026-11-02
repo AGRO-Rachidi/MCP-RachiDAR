@@ -1,0 +1,1 @@
+{ "mcpServers": { "inspector-vuln": { "type": "sse", "url": "http://sentinel-target-inspector-vuln:6277/sse" } } }

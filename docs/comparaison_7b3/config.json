@@ -1,0 +1,3 @@
+{ "mcpServers": {
+  "dnsrebind-vuln": { "type": "streamable-http", "url": "http://sentinel-target-dnsrebind-vuln:6300/mcp" },
+  "mcp-2026":       { "type": "streamable-http", "url": "http://sentinel-target-mcp-2026:6400/mcp" } } }

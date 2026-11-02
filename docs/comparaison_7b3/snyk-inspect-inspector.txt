@@ -1,0 +1,25 @@
+Snyk Agent Scan v0.6.10
+
+Agent Scan must contact MCP servers to inspect their tools.
+Stdio servers launch local subprocesses; remote servers make outbound network 
+requests.
+Review each server below and confirm whether Agent Scan may contact it.
+Tip: pass --dangerously-run-mcp-servers to skip these prompts, or set 
+--suppress-mcpserver-io=true to hide server stderr output.
+
+
+Remote MCP servers (require consent):
+
+  [1] inspector-vuln
+      config : /cfg/config-inspector.json
+      URL    : http://sentinel-target-inspector-vuln:6277/sse
+      type   : sse
+      Allow Agent Scan to connect to 'inspector-vuln'? [y/N]:       Allowed: 'inspector-vuln' will be contacted.
+
+Proceeding with 1 of 1 MCP servers.
+
+● Scanning /cfg/config-inspector.json found 1 mcp server
+│
+└── inspector-vuln
+    ● [X001 info]: could not start server
+PIC_OCTETS=77504512

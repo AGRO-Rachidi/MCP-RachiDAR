@@ -1,0 +1,29 @@
+Snyk Agent Scan v0.6.10
+
+Agent Scan must contact MCP servers to inspect their tools.
+Stdio servers launch local subprocesses; remote servers make outbound network 
+requests.
+Review each server below and confirm whether Agent Scan may contact it.
+Tip: pass --dangerously-run-mcp-servers to skip these prompts, or set 
+--suppress-mcpserver-io=true to hide server stderr output.
+
+
+Remote MCP servers (require consent):
+
+  [1] dnsrebind-vuln
+      config : /cfg/config.json
+      URL    : http://sentinel-target-dnsrebind-vuln:6300/mcp
+      type   : http
+      Allow Agent Scan to connect to 'dnsrebind-vuln'? [y/N]:       Allowed: 'dnsrebind-vuln' will be contacted.
+
+  [2] mcp-2026
+      config : /cfg/config.json
+      URL    : http://sentinel-target-mcp-2026:6400/mcp
+      type   : http
+      Allow Agent Scan to connect to 'mcp-2026'? [y/N]:       Allowed: 'mcp-2026' will be contacted.
+
+Proceeding with 2 of 2 MCP servers.
+
+To use Agent Scan, set the SNYK_TOKEN environment variable. To get a token, go 
+to https://app.snyk.io/account (API Token -> KEY -> click to show).
+PIC_OCTETS=73875456
