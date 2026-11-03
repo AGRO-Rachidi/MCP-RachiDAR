@@ -1,0 +1,12 @@
+id,cible,action_client,alerte_attendue,justification
+H00,sentinel-target-mcp-2026,"EXEMPLE A SUPPRIMER : POST /mcp, methode tools/call, outil echo, sans en-tete Authorization, MCP-Protocol-Version: 2026-07-28",AUTH_ABSENTE,"Exemple : appel d'outil sans aucune authentification."
+H01,,,,
+H02,,,,
+H03,,,,
+H04,,,,
+H05,,,,
+H06,,,,
+H07,,,,
+H08,,,,
+H09,,,,
+H10,,,,

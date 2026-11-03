@@ -911,3 +911,12 @@ AGRO).
   562 Mo en M6.1 (même script, mêmes données) ; passage à vide de 3,5 s dans la
   première campagne (cache froid probable).
 - Script : affichage de chaque répétition, option SANS_PYTHON.
+
+### M8.3 Kit pour un jeu de test humain
+- docs/KIT_TEST_HUMAIN.md et modèle CSV : même cadre que l'agent aveugle de
+  M5.1 (spécification, SEVERITE.md, politique, cibles), 10 scénarios avec la
+  même composition imposée, sans assistant d'IA. Procédure de mesure identique
+  à M5.1 (gel noté avant remise, rejeu réel, deux sondes, score brut et score
+  après analyse des écarts). Biais résiduel dit : la traduction en requêtes est
+  faite par quelqu'un qui connaît l'outil ; elle est publiée et relue par le
+  volontaire.
