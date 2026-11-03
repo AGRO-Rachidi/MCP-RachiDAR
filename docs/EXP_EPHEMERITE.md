@@ -128,9 +128,9 @@ discrétion) aggrave nettement l'angle mort. Le passif n'atteint pas tout à fai
 est commune aux deux approches.
 
 Portée : ces chiffres mesurent le PARADIGME de collecte (visibilité dans le
-temps), pas la justesse de nos règles, déjà établie ailleurs (M7.1, corpus). Ils
-confirment l'argument de conception : contre des serveurs éphémères, l'observation
-passive continue domine le scan actif périodique.
+temps), pas la justesse de nos règles, déjà établie ailleurs (M7.1, corpus).
+Lecture M7.3, revue en mission 7-bis : ce résultat ne vaut que si chaque serveur
+reçoit du trafic ; voir la sensibilité et la conclusion plus bas.
 
 ## Sensibilité au trafic par serveur (mission 7-bis, 7B.1)
 
@@ -280,3 +280,23 @@ prédiction du modèle pour les MÊMES paramètres.
   TypeScript), 10 minutes. C'est une validation du mécanisme, pas une mesure de
   terrain ni un taux. Le nombre de serveurs est borné par la machine (au plus 2
   vivants à la fois).
+
+## Conclusion retenue pour l'article : complémentarité
+
+- **L'actif voit l'existence.** Un scanner qui connaît l'adresse d'un serveur le
+  voit même si personne ne l'appelle (fantômes eph2 et eph4 de l'exécution
+  réelle ; 61 % au pas T à trafic nul en simulation). Il ne voit rien d'un
+  serveur dont il ignore l'adresse.
+- **Le passif voit l'usage.** La sonde voit qui appelle le serveur, quels outils
+  sont appelés, et l'exploitation elle-même : une attaque produit du trafic,
+  qu'elle cible un serveur connu ou non. Elle ne voit rien d'un serveur que
+  personne n'appelle.
+- **Seuil observé**, en simulation et sous conditions : le passif voit plus de
+  serveurs que l'actif au-delà d'environ r·T = 2 (scan au pas T) ou r·T = 1
+  (scan au pas 2T), r·T étant le nombre moyen de requêtes reçues pendant une vie
+  moyenne. Conditions : durées de vie exponentielles, trafic de Poisson, scanner
+  connaissant toutes les adresses d'avance, échelle de temps du labo. Ce seuil
+  n'est pas une mesure de terrain.
+- **Recommandation : déploiement hybride.** Un inventaire actif périodique des
+  serveurs déclarés ou découverts, et une sonde passive continue pour l'usage et
+  les attaques. Ni l'un ni l'autre ne suffit seul.

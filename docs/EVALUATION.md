@@ -47,7 +47,10 @@ en continu (Zeek seul), le gros corps reste un angle mort.
 ## Index de la mission 7 (robustesse, comparaisons, menace)
 
 - Vrais clients officiels (M7.1) : partie 4 ci-dessous.
-- Comparaison à d'autres outils (M7.2) : `docs/COMPARAISON.md`.
+- Comparaison à d'autres outils (M7.2) : `docs/COMPARAISON.md`. Le corpus est
+  construit autour de nos classes d'alerte : aucun outil évalué ne couvre ces
+  classes de risque, ce qui est en partie attendu par construction ; ce n'est
+  pas un classement des outils.
 - Éphémérité, actif contre passif (M7.3) : `docs/EXP_EPHEMERITE.md`.
 - Banc d'évasion adversariale (M7.4, étendu en 7B.2) : `docs/BANC_EVASION.md`.
 - Modèle de menace et placement de la sonde (M7.5) : `docs/MODELE_DE_MENACE.md`.
@@ -58,9 +61,12 @@ Ajouts de la mission 7-bis :
 
 - Vrai trafic 2026-07-28 (client officiel Python) et table attendu/obtenu par
   scénario, avec et sans politique : partie 4.
-- Éphémérité : hypothèse explicite, sensibilité au trafic (l'actif bat le passif
-  quand le trafic est rare) et validation avec de vrais conteneurs :
-  `docs/EXP_EPHEMERITE.md`, `docs/ephemerite_reelle/`.
+- Éphémérité : hypothèse explicite, sensibilité au trafic et validation avec de
+  vrais conteneurs : `docs/EXP_EPHEMERITE.md`, `docs/ephemerite_reelle/`.
+  Conclusion : COMPLÉMENTARITÉ. L'actif voit l'existence des serveurs (même
+  inactifs), le passif voit l'usage et l'exploitation ; le passif voit plus de
+  serveurs au-delà d'environ r·T = 1 à 2 requêtes par vie moyenne (simulation,
+  conditions dans le document). Recommandation : déploiement hybride.
 - Évasion par sonde, sur `tools/list`, `tools/call` et la désynchronisation,
   correctif du paquet Zeek : `docs/BANC_EVASION.md` (section 7B.2).
 - Tableau chiffré par outil et par cible, constats de snyk-agent-scan :

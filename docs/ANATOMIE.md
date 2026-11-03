@@ -175,9 +175,11 @@ Depuis la première version de ce document :
 - **Comparaison** : face à Suricata + ET Open, à Zeek sans notre paquet et à un
   scanner MCP actif, l'apport propre de l'outil (sémantique MCP générique, en
   passif) ressort, et les approches sont complémentaires (docs/COMPARAISON.md).
-- **Éphémérité** : contre des serveurs qui apparaissent et disparaissent vite,
-  l'observation passive continue voit bien plus que le scan actif périodique
-  (docs/EXP_EPHEMERITE.md).
+- **Éphémérité** : actif et passif sont complémentaires. Le scanner actif voit
+  qu'un serveur EXISTE, même si personne ne l'appelle, à condition de connaître
+  son adresse ; la sonde passive voit ce qu'on en FAIT (qui l'appelle, quels
+  outils, et l'attaque elle-même, qui produit du trafic). D'où la recommandation
+  d'un déploiement hybride (docs/EXP_EPHEMERITE.md).
 - **Évasion** : des techniques d'évasion réellement envoyées (12 en mission 7-bis,
   dont 10 évasions applicables) ; les deux sondes ont des
   angles morts complémentaires ; leur union couvre les cas testés si les deux

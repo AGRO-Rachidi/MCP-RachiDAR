@@ -15,6 +15,18 @@ et ne voit pas. On compare trois familles plus un paradigme différent :
 Mesure faite sur le code de détection GELÉ (tag `v0.9.1-gel-article`) = score A.
 Corpus : les 4 captures de `datasets/mcp-sentinel-corpus-v1/captures/`.
 
+## Biais de construction (à lire avant les chiffres)
+
+Le corpus a été construit autour de NOS classes d'alerte (absence
+d'authentification, inventaire exposé, version obsolète, rebinding,
+désynchronisation, outil non autorisé, serveur non déclaré). Un outil qui ne
+cherche pas ces classes ne peut pas y marquer de points : le 0 sur 65 de
+Suricata + ET Open est donc ATTENDU PAR CONSTRUCTION, et ne dit rien de la
+qualité de Suricata sur ce pour quoi il est fait. La lecture correcte de cette
+comparaison est : **aucun outil évalué ne couvre ces classes de risque**. Elle
+ne permet PAS de dire que MCP-SENTINEL « surpasse » un outil, et ce document ne
+le dit pas.
+
 ## Outils et versions figés
 
 - Suricata 7.0.7 (image `jasonish/suricata:7.0.7`).
@@ -135,6 +147,10 @@ Script : `python scripts/comparer_outils.py`. Sorties brutes versionnées dans
 | MCP-SENTINEL, Zeek + paquet | 74 | 65 | 1 | 0 | 8 | 27,2 | 96 |
 | MCP-SENTINEL, sonde PCAP | 74 | 65 | 1 | 0 | 8 | 4,1 | 80 |
 
+Rappel du biais de construction : ces 65 types attendus sont NOS classes
+d'alerte. Le tableau montre qu'aucun outil évalué ne les couvre ; il ne classe
+pas les outils entre eux.
+
 Le faux positif unique de MCP-SENTINEL (et de Zeek générique) est le cas L08 sur
 la cible corrigée non déclarée : REBINDING_DNS sur un nom DNS interne légitime,
 déjà documenté et supprimé quand la politique déclare l'hôte.
@@ -203,9 +219,13 @@ il ne produit donc pas de VP/FP comparables ; on rapporte ses constats.
 | Intrusif (connexions vers les serveurs) | non | non | non | oui |
 | Besoin d'un corpus de règles tenu à jour | oui | non | non (règles de protocole) | selon l'outil |
 
-Conclusion : les approches sont complémentaires. Un SOC qui a déjà Suricata et
-Zeek ne détecte PAS, avec ces seuls outils, un serveur MCP exposé sans
-authentification ou négociant une version obsolète ; il attrape seulement
-l'exploit armé d'un produit pour lequel une signature existe. MCP-SENTINEL ajoute
-la couche manquante (sémantique MCP générique, en passif, sans se connecter aux
-serveurs) à un coût d'intégration faible : un paquet Zeek, ou une sonde PCAP.
+Conclusion : les approches sont complémentaires. Aucun outil évalué (Suricata +
+ET Open, Zeek générique, snyk-agent-scan) ne couvre les classes de risque
+étudiées ici : un serveur MCP exposé sans authentification, négociant une
+version obsolète, ciblé par un rebinding ou une désynchronisation. Ce constat
+découle en partie du corpus, construit autour de ces classes (voir « Biais de
+construction »). Chaque outil garde son domaine : Suricata attrape l'exploit
+armé d'un produit pour lequel une signature existe ; le scanner actif inventorie
+des serveurs connus, même inactifs ; MCP-SENTINEL observe la sémantique MCP sur
+le trafic, sans se connecter aux serveurs, pour un coût d'intégration faible
+(un paquet Zeek, ou une sonde PCAP). Recommandation : les combiner.

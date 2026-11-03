@@ -61,10 +61,16 @@ and Shadow MCP Servers for Resource-Constrained SOCs ».
   la détection noyée dans du bruit tiers ; ressources (débit, mémoire).
 - Trafic de VRAIS clients officiels (TS, Python) et non plus forgé : détection
   à partir du trafic réel sur le fil (M7.1).
-- Comparaison honnête à d'autres approches (Suricata + ET Open, Zeek sans notre
-  paquet, scanner MCP actif) : complémentarité, pas redondance (M7.2).
-- Éphémérité : le passif continu domine le scan actif périodique, ancré sur une
-  mesure de terrain (M7.3).
+- Comparaison à d'autres approches (Suricata + ET Open, Zeek sans notre paquet,
+  scanner MCP actif) : complémentarité, pas redondance (M7.2, 7B.3). Formulation
+  imposée : « aucun outil évalué ne couvre ces classes de risque », JAMAIS « nous
+  surpassons X ». Dire explicitement que le corpus a été construit autour de nos
+  classes d'alerte : le 0/65 de Suricata est attendu par construction.
+- Éphémérité : récit de COMPLÉMENTARITÉ. L'actif voit l'existence (y compris des
+  serveurs inactifs) ; le passif voit l'usage, les appelants, les outils appelés
+  et l'exploitation elle-même (une attaque produit du trafic). Donner le seuil observé en simulation : le passif voit plus de serveurs que l'actif au-delà d'environ r·T = 2 (scan au pas T) ou r·T = 1 (scan au pas 2T), r·T étant le nombre moyen de requêtes reçues pendant une vie moyenne ; conditions : durées de vie exponentielles, trafic de Poisson, scanner connaissant toutes les adresses, échelle de temps du labo.
+  Validation avec de vrais conteneurs (accord serveur par serveur). Recommandation
+  finale : déploiement hybride (M7.3, 7B.1).
 - Robustesse adversariale : banc d'évasion, angles morts complémentaires des
   deux sondes, union couvrante, une correction A->B (M7.4).
 - Sources : docs/EVALUATION.md (M4.4, parties 4 et 5), docs/PERFORMANCES.md
