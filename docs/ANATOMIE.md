@@ -188,6 +188,25 @@ Depuis la première version de ce document :
 - **Modèle de menace** : où la sonde doit être placée pour voir quelque chose,
   et ce qui lui échappe (docs/MODELE_DE_MENACE.md).
 
+## Mise à jour (mission 8 : TLS, débit, gel définitif)
+
+- **Troisième sonde, le journal de proxy inverse.** Le TLS est une enveloppe
+  scellée : une sonde réseau ne voit pas l'intérieur. Mais en production, un
+  proxy inverse (nginx, Envoy) ouvre souvent cette enveloppe pour la transmettre
+  au serveur. Il peut alors noter ce qui est écrit sur l'ÉTIQUETTE, sans lire la
+  lettre : la révision 2026-07-28 de MCP recopie la méthode, le nom d'outil et
+  la version dans des en-têtes (`Mcp-Method`, `Mcp-Name`,
+  `MCP-Protocol-Version`). `analyzer/proxy_parser.py` lit ce journal avec les
+  mêmes règles. Il ne note que la PRÉSENCE d'une authentification, jamais sa
+  valeur. Limites mesurées : il est trompé par la désynchronisation (il croit
+  l'étiquette) et ne voit pas l'époque héritée, dont la méthode n'est que dans
+  la lettre (docs/DEPLOIEMENT_PROXY.md, docs/EVALUATION.md partie 6).
+- **Débit après correctif** : le paquet Zeek corrigé en 7-bis tient environ 210 à
+  220 Mb/s sur le jeu CTU complet, sans surcoût mesurable (docs/PERFORMANCES.md).
+- **Kit pour un test humain** : docs/KIT_TEST_HUMAIN.md, à confier à un volontaire.
+- **Gel définitif** (tag `v1.0-article`) : le code ne change plus pendant la
+  rédaction, sauf défaut critique, et alors avec scores A et B séparés.
+
 ## Pour aller plus loin
 
 - `docs/ARCHITECTURE.md` : pourquoi deux sondes (Python pour la recherche
@@ -198,3 +217,5 @@ Depuis la première version de ce document :
 - `docs/COMPARAISON.md`, `docs/EXP_EPHEMERITE.md`, `docs/BANC_EVASION.md`,
   `docs/MODELE_DE_MENACE.md`, `docs/OBJECTIONS_RESTANTES.md` : la mission 7.
 - `docs/CONFORMITE.md` : conformité des SDK officiels à la révision 2026-07-28.
+- `docs/DEPLOIEMENT_PROXY.md` : déployer la sonde « journal de proxy » devant un
+  serveur MCP en TLS.

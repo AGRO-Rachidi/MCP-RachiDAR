@@ -947,3 +947,14 @@ AGRO).
   python -I qui aurait ignoré PYTHONPATH, corrigé avant exécution.
 - Exemple Envoy dans DEPLOIEMENT_PROXY.md : NON testé ; la présence
   d'Authorization y repose sur une expression CEL non documentée comme telle.
+
+### M8.4 Clôture et gel définitif
+- ANATOMIE (proxy, débit, kit, gel), OBJECTIONS (7 outillée, synthèse après la
+  mission 8), EVALUATION (convention A/B de la mission 8 : aucune correction du
+  code de détection existant, ajout de la sonde proxy).
+- Validation finale : pytest 175, sigma check propre, corpus 48/48 (PCAP et
+  Zeek, avec et sans politique), SHA256SUMS du corpus vérifié, aucun tiret
+  cadratin dans les fichiers versionnés.
+- GEL DÉFINITIF pour la rédaction : tag local annoté v1.0-article (AGRO pousse).
+  Seules des corrections de défauts critiques seront acceptées, avec scores A et
+  B séparés.

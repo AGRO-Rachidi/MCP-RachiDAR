@@ -113,6 +113,11 @@ cosmétique.
 
 Mise à jour 7-bis : inchangée.
 
+Mise à jour mission 8 (M8.3) : kit prêt, `docs/KIT_TEST_HUMAIN.md` (consignes
+pour un volontaire qui ne connaît pas le code, même cadre que l'agent aveugle,
+modèle CSV, procédure de mesure identique à M5.1). Le jeu humain lui-même reste à
+réaliser : statut inchangé tant que le volontaire n'a pas rendu ses scénarios.
+
 ## 8. La sonde Zeek reste évadable par déformation applicative
 Gravité : IMPORTANTE. Statut M7.7 : TRAITABLE PLUS TARD (côté paquet).
 unicode-method et dup-method-key évadent la sonde Zeek (comparaison littérale du
@@ -191,10 +196,13 @@ levée ; l'objection d'origine (un seul matériel, ancien, partagé) demeure.
 
 ## Synthèse pour l'article
 
-Les objections les plus lourdes (1, 3) sont des LIMITES DÉFINITIVES de toute
-sonde réseau passive en clair : elles doivent être énoncées en tête, pas
-enterrées. La mission 7-bis a TRAITÉ l'objection 9 et en partie les objections
-4, 6 et 8 ; elle a aussi aggravé, par des mesures, les objections 3 (serveurs
-sans trafic invisibles) et 13 (débit non remesuré). Les objections 2, 5, 7, 11
-et 12 restent du travail futur honnête. Aucune n'est traitée par un artifice de
-rédaction : elles vivent noir sur blanc dans les documents cités.
+L'objection 3 reste une LIMITE DÉFINITIVE de toute sonde réseau passive ;
+l'objection 1 devient une LIMITE PARTIELLE (atténuée pour la révision 2026-07-28
+derrière un proxy inverse, mission 8), et doit toujours être énoncée en tête.
+Bilan après la mission 8 : objection 9 TRAITÉE ; objections 4, 6 et 8 TRAITÉES EN
+PARTIE ; objection 1 atténuée (limite partielle) ; objection 3 aggravée par une
+mesure (serveurs sans trafic invisibles) ; l'aggravation de l'objection 13 (débit
+non remesuré) est levée ; objection 7 outillée (kit) mais non résolue. Les
+objections 2, 5, 7, 11, 12 et 13 restent du travail futur honnête. Aucune n'est
+traitée par un artifice de rédaction : elles vivent noir sur blanc dans les
+documents cités.

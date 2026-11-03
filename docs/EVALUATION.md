@@ -45,6 +45,12 @@ famille ; la sonde PCAP est à 9/10 (seul gzip lui échappe). L'union des deux
 couvre les 10 évasions, mais seulement si les deux sondes voient le même trafic :
 en continu (Zeek seul), le gros corps reste un angle mort.
 
+Mission 8 : référence du score A = `v0.9.3-gel-article`. AUCUNE correction du code
+de détection existant (pas de score B). Ajout d'une sonde nouvelle, le journal de
+proxy inverse (`analyzer/proxy_parser.py`, partie 6), qui réutilise les règles
+sans les modifier. Débit du paquet corrigé remesuré (docs/PERFORMANCES.md, M8.1).
+Gel définitif pour la rédaction : tag `v1.0-article`.
+
 ## Index de la mission 7 (robustesse, comparaisons, menace)
 
 - Vrais clients officiels (M7.1) : partie 4 ci-dessous.
