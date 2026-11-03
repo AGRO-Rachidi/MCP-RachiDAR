@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+MCP-SENTINEL : troisième sonde, les journaux d'un PROXY INVERSE (M8.2).
+
+POURQUOI. Sans déchiffrement, le TLS rend les deux autres sondes aveugles au
+contenu (objection 1). Un proxy inverse qui TERMINE le TLS voit la requête en
+clair. La révision 2026-07-28 de MCP recopie la méthode et le nom d'outil dans
+des EN-TÊTES (Mcp-Method, Mcp-Name, MCP-Protocol-Version) : le proxy peut les
+journaliser sans lire le corps (proxy/nginx/nginx.conf, docs/DEPLOIEMENT_PROXY.md).
+Ce module lit ce journal et applique les MÊMES règles que les autres sondes, en
+appelant les fonctions de mcp_common.py et politique.py, sans les modifier.
+
+CE QUE LE PROXY VOIT (journal minimal, une ligne JSON par requête) :
+  - Host, chemin, code HTTP, adresse du serveur en amont ;
+  - la PRÉSENCE d'un en-tête d'authentification (jamais sa valeur) ;
+  - les en-têtes Mcp-Method, Mcp-Name, MCP-Protocol-Version.
+
+CE QU'IL NE VOIT PAS (pas de corps) :
+  - à l'époque HÉRITÉE, la méthode JSON-RPC n'est que dans le corps : sans elle,
+    AUTH_ABSENTE et INVENTAIRE_OUTILS_EXPOSE ne sont PAS levées (même garde que
+    la sonde Zeek sans méthode : « inconnu » n'est pas « absent ») ;
+  - la DÉSYNCHRONISATION en-tête/corps est indétectable (il faudrait le corps) :
+    ce module ne lève jamais DESYNC_EN_TETE_CORPS ;
+  - le nom d'outil réellement exécuté : on se fie à Mcp-Name, qui peut mentir.
+
+Usage : python3 analyzer/proxy_parser.py <mcp_access.log> [-p politique.yml] [-l alertes.jsonl]
+"""
+import argparse
+import json
+import os
+import sys
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mcp_common import (                      # noqa: E402
+    MCP_METHODS, ecrire_jsonl, evaluer_requete, detecter_version_protocole,
+    resultat_reponse, severite_selon_resultat, resultat_serveur,
+    motif_rebinding, alertes_frequence, FREQUENCE_FENETRE_DEFAUT,
+    FREQUENCE_SEUIL_DEFAUT, alertes_hotes_multiples,
+)
+from politique import (                       # noqa: E402
+    Politique, alertes_politique_requete, alertes_serveurs_non_declares,
+)
+
+# Mêmes endpoints MCP que la sonde Zeek (zeek_parser.INDICES_URI_MCP).
+INDICES_URI_MCP = ("/mcp", "/sse", "/messages")
+
+META_ALERTES = {
+    "AUTH_ABSENTE": ("CVE-2025-49596", "CRITIQUE",
+                     "Requête MCP sans en-tête d'authentification (source proxy)"),
+    "REBINDING_DNS": ("CVE-2025-66414", "HAUTE",
+                      "En-tête Host incohérent avec le serveur (source proxy)"),
+    "INVENTAIRE_OUTILS_EXPOSE": ("CVE-2026-49257", "CRITIQUE",
+                                 "Inventaire des outils MCP demandé sans "
+                                 "authentification (source proxy)"),
+}
+
+
+def lire_journal(chemin):
+    """Lignes JSON du journal du proxy ; une ligne illisible est ignorée."""
+    enregistrements = []
+    with open(chemin, encoding="utf-8", errors="replace") as f:
+        for ligne in f:
+            ligne = ligne.strip()
+            if not ligne:
+                continue
+            try:
+                enregistrements.append(json.loads(ligne))
+            except json.JSONDecodeError:
+                continue
+    return enregistrements
+
+
+def _chemin_uri(uri):
+    chemin = (uri or "").split("?", 1)[0].split("#", 1)[0]
+    if len(chemin) > 1:
+        chemin = chemin.rstrip("/")
+    return chemin or "/"
+
+
+def _serveur(enreg):
+    """(ip, port) du serveur MCP EN AMONT : c'est lui que la politique décrit,
+    pas le proxy. nginx écrit "ip:port", ou une liste si plusieurs essais :
+    on garde le dernier, celui qui a répondu."""
+    amont = (enreg.get("upstream_addr") or "").split(",")[-1].strip()
+    if ":" not in amont:
+        return None
+    ip, _, port = amont.rpartition(":")
+    return ip, int(port) if port.isdigit() else port
+
+
+def _code(enreg):
+    """Code de la réponse du serveur en amont, sinon celui du proxy."""
+    code = (enreg.get("upstream_status") or "").split(",")[-1].strip()
+    if not code.isdigit():
+        code = str(enreg.get("status") or "")
+    return int(code) if code.isdigit() else code
+
+
+def _methode(enreg):
+    m = enreg.get("mcp_method_header") or ""
+    return m if m in MCP_METHODS else ""
+
+
+def est_mcp(enreg):
+    """Requête MCP si le chemin EST un endpoint MCP, ou si l'en-tête Mcp-Method
+    porte une méthode MCP (serveur exposé sur une autre URI)."""
+    return (_chemin_uri(enreg.get("uri")) in INDICES_URI_MCP
+            or bool(_methode(enreg)))
+
+
+def _en_tetes(enreg):
+    """En-têtes au format attendu par mcp_common. La valeur d'autorisation est
+    inconnue (jamais journalisée) et inutile : les règles testent la présence."""
+    en_tetes = {}
+    if enreg.get("host"):
+        en_tetes["host"] = enreg["host"]
+    for champ, nom in (("mcp_method_header", "mcp-method"),
+                       ("mcp_name_header", "mcp-name"),
+                       ("mcp_protocol_version", "mcp-protocol-version")):
+        if enreg.get(champ):
+            en_tetes[nom] = enreg[champ]
+    if enreg.get("auth_present") is True:
+        en_tetes["authorization"] = "(présent, valeur non journalisée)"
+    return en_tetes
+
+
+def _iso(ts):
+    try:
+        return datetime.fromtimestamp(float(ts), tz=timezone.utc).isoformat()
+    except (TypeError, ValueError):
+        return ""
+
+
+def analyser_journal_proxy(chemin, chemin_log=None, politique=None,
+                           origine="proxy-nginx"):
+    """Alertes MCP d'un journal de proxy, mêmes règles que les autres sondes."""
+    alertes = []
+    hosts_par_serveur = {}
+    resultats_serveur = {}
+    frequence_par_couple = {}
+
+    for enreg in lire_journal(chemin):
+        serveur = _serveur(enreg)
+        if serveur is None or not est_mcp(enreg):
+            continue
+        client = (enreg.get("client_ip", ""), enreg.get("client_port", ""))
+        host = enreg.get("host", "")
+        hosts_par_serveur.setdefault(serveur, set()).add(host)
+        methode = _methode(enreg)
+        code = _code(enreg)
+        ts = _iso(enreg.get("ts"))
+        en_tetes = _en_tetes(enreg)
+        # Version : seul l'en-tête est visible (pas de _meta ni d'initialize).
+        version = detecter_version_protocole(en_tetes, {"method": methode} if methode else {})
+
+        hotes = politique.hotes_declares(serveur[1]) if politique else None
+        ev = evaluer_requete(en_tetes, methode, serveur[0], hotes,
+                             politique.domaines_internes if politique else None,
+                             politique.noms_courts_internes if politique else False)
+        types = ev["types_alertes"]
+        # Même garde que la sonde Zeek : sans méthode MCP connue (époque
+        # héritée, méthode dans le corps), on ne juge pas l'authentification
+        # du protocole ; seul REBINDING_DNS, qui ne dépend que du Host, reste.
+        if not methode:
+            types = [t for t in types if t == "REBINDING_DNS"]
+        else:
+            t_req = enreg.get("ts")
+            if t_req is not None:
+                frequence_par_couple.setdefault(
+                    (client[0], serveur[0], serveur[1]), []).append(float(t_req))
+
+        nouvelles = []
+        for t in types:
+            cve, severite, detail = META_ALERTES[t]
+            alerte = {"type": t, "cve": cve, "severite": severite, "detail": detail}
+            if t == "REBINDING_DNS":
+                alerte["host_declare"] = ev["host_declare"]
+                alerte["ip_reelle"] = serveur[0]
+                alerte["motif"] = motif_rebinding(ev["host_declare"])
+            nouvelles.append(alerte)
+
+        # Outil appelé : on ne voit que l'en-tête Mcp-Name (le corps, qui fait
+        # foi pour le serveur, est invisible ici).
+        outil = (enreg.get("mcp_name_header") or None) if methode == "tools/call" else None
+        nouvelles.extend(alertes_politique_requete(
+            politique, serveur, client, methode or enreg.get("method", ""),
+            version, outil, hosts_par_serveur[serveur], ts))
+
+        for a in nouvelles:
+            alerte = {
+                "timestamp": ts, "source": "mcp-sentinel",
+                "serveur_ip": serveur[0], "serveur_port": serveur[1],
+                "client_ip": client[0], "client_port": client[1],
+                "methode": methode or enreg.get("method", ""),
+                "code_http": code,
+                "protocole_version": version["protocole_version"],
+                "epoque": version["epoque"],
+                "origine": origine,
+            }
+            alerte.update(a)
+            alerte["resultat"] = resultat_reponse(code)
+            alerte["severite"] = severite_selon_resultat(
+                alerte["type"], alerte["resultat"], alerte["severite"])
+            alertes.append(alerte)
+
+        if isinstance(code, int):
+            resultats_serveur.setdefault(serveur, []).append(resultat_reponse(code))
+
+    debut_niveau_serveur = len(alertes)
+    maintenant = datetime.now(timezone.utc).isoformat()
+    alertes.extend(alertes_hotes_multiples(hosts_par_serveur, maintenant))
+    alertes.extend(alertes_frequence(
+        frequence_par_couple,
+        politique.frequence_fenetre if politique else FREQUENCE_FENETRE_DEFAUT,
+        politique.frequence_seuil if politique else FREQUENCE_SEUIL_DEFAUT,
+        maintenant))
+    alertes.extend(alertes_serveurs_non_declares(politique, hosts_par_serveur, maintenant))
+    for a in alertes[debut_niveau_serveur:]:
+        a["resultat"] = resultat_serveur(
+            resultats_serveur.get((a["serveur_ip"], a["serveur_port"]), []))
+        a["severite"] = severite_selon_resultat(a["type"], a["resultat"], a["severite"])
+    for a in alertes:
+        ecrire_jsonl(a, chemin_log)
+    return alertes
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Alertes MCP depuis un journal de proxy inverse")
+    ap.add_argument("journal", help="journal JSON du proxy (une ligne par requête)")
+    ap.add_argument("-p", "--politique", help="politique déclarative (YAML)")
+    ap.add_argument("-l", "--log", help="fichier JSONL où écrire les alertes")
+    args = ap.parse_args()
+    politique = Politique.charger(args.politique) if args.politique else None
+    alertes = analyser_journal_proxy(args.journal, chemin_log=args.log,
+                                     politique=politique)
+    for a in alertes:
+        print(f"{a['type']:34} {a.get('serveur_ip')}:{a.get('serveur_port')} "
+              f"{a.get('methode', '')} -> {a.get('resultat')} ({a.get('severite')})")
+    print(f"{len(alertes)} alerte(s)", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

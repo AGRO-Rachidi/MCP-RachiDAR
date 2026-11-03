@@ -36,10 +36,13 @@ and Shadow MCP Servers for Resource-Constrained SOCs ».
 - Sources : docs/REFERENCES.md, docs/MITRE_MAPPING.md, docs/DESYNC.md.
 
 ## IV. Architecture
-- Établir : cinq couches ; source unique des règles ; deux sondes ; graphe ;
-  dashboard ; minimisation des données (aucun secret, aucun argument).
+- Établir : cinq couches ; source unique des règles ; deux sondes réseau, plus
+  une sonde « journal de proxy inverse » pour le TLS terminé (M8.2) ; graphe ;
+  dashboard ; minimisation des données (aucun secret, aucun argument ; le proxy
+  ne note que la PRÉSENCE de l'authentification).
 - Sources : README.md, analyzer/mcp_common.py, zeek-mcp-sentinel/README.md,
-  docs/ZEEK.md, policy/mcp_autorises.yml.
+  docs/ZEEK.md, policy/mcp_autorises.yml, analyzer/proxy_parser.py,
+  docs/DEPLOIEMENT_PROXY.md.
 
 ## V. Méthodologie
 - Établir : labo isolé, cibles vulnérables et témoins corrigés, capture sans

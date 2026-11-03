@@ -54,12 +54,14 @@ mcp-sentinel-lab/
 │   │                           # désynchronisation, réassemblage TCP/HTTP
 │   ├── mcp_fingerprint.py      # Sonde PCAP (sécurité + graphe agents/outils)
 │   ├── zeek_parser.py          # Sonde Zeek (http.log, dossiers d'archives)
+│   ├── proxy_parser.py         # Sonde « journal de proxy inverse » (TLS terminé, M8.2)
 │   ├── politique.py            # Politique déclarative (gouvernance)
 │   ├── neo4j_peupler.py        # Peuplement du graphe Neo4j (couche 4)
 │   ├── tls_metadata.py         # Métadonnées TLS (SNI + JA3), couverture HTTPS
 │   └── sentinel_live.py        # Capture + analyse en continu (tcpdump rotatif)
 │
 ├── zeek-mcp-sentinel/          # Paquet Zeek (zkg) : champs MCP dans http.log
+├── proxy/nginx/nginx.conf      # Proxy inverse TLS du labo, journal MCP minimal (M8.2)
 ├── policy/mcp_autorises.yml    # Exemple de politique : serveurs, outils, versions
 ├── datasets/mcp-sentinel-corpus-v1/  # Jeu de données public (CC BY 4.0)
 │
@@ -73,10 +75,10 @@ mcp-sentinel-lab/
 │   ├── mcp-2026/               # Révision 2026-07-28 : SDK officiel Python mcp 2.3.0
 │   └── mcp-2026-nonconforme/   # Cible minimale qui ignore les en-têtes Mcp-*
 │
-├── rules/sigma/                # Règles Sigma (5) ; rules/wazuh/ : requêtes Lucene
+├── rules/sigma/                # Règles Sigma (7) ; rules/wazuh/ : requêtes Lucene
 ├── scripts/                    # Capture sans sudo, génération de trafic réel,
 │                               # journaux Zeek, comparaison attendu/obtenu, corpus
-├── tests/                      # pytest (162 tests) + fixtures réelles étiquetées
+├── tests/                      # pytest (175 tests) + fixtures réelles étiquetées
 ├── docs/                       # Références, Zeek, désynchronisation, MITRE,
 │                               # état de l'art, proposition d'évaluation, journal
 └── docker-compose.yml          # Orchestration du labo (ports liés à 127.0.0.1)
@@ -108,7 +110,7 @@ Sans Docker, à partir des captures réelles versionnées :
 ```bash
 git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
 pip install -r requirements.txt --break-system-packages
-pytest -q                                          # 162 tests
+pytest -q                                          # 175 tests
 python3 scripts/evaluer_corpus.py                  # validation sur le corpus public
 sigma check rules/sigma/*.yml                      # 0 erreur attendu
 ```
@@ -278,6 +280,13 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
 - **Débit et architecture** (`docs/PERFORMANCES.md`, `docs/ARCHITECTURE.md`) :
   débit des deux sondes en paquets/s et Mb/s ; Python pour la recherche
   hors-ligne, Zeek pour le déploiement continu, même source de règles.
+- **TLS et journal de proxy inverse** (`docs/DEPLOIEMENT_PROXY.md`, `docs/EVALUATION.md`
+  partie 6) : derrière un proxy qui termine le TLS, la révision 2026-07-28 expose
+  méthode, outil et version dans des en-têtes, que le proxy journalise sans lire
+  le corps (seule la PRÉSENCE d'une authentification est notée). Mesuré : le
+  journal du proxy est juste sur 5 des 6 scénarios 2026-07-28 et seul à voir un
+  rebinding ; il est trompé par la désynchronisation et aveugle à l'époque
+  héritée ; devant le proxy, les sondes réseau ne voient rien.
 - **Modèle de menace** (`docs/MODELE_DE_MENACE.md`) : biens, attaquants,
   hors-périmètre (TLS, NAT, logique applicative), et surtout l'hypothèse de
   placement de la sonde (TAP/miroir, commuté, est-ouest, pods Kubernetes,

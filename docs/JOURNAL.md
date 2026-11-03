@@ -920,3 +920,30 @@ AGRO).
   après analyse des écarts). Biais résiduel dit : la traduction en requêtes est
   faite par quelqu'un qui connaît l'outil ; elle est publiée et relue par le
   volontaire.
+
+### M8.2 TLS et journal de proxy inverse
+- Vérifié sur la capture réelle de 7-bis : le client officiel Python
+  (révision 2026-07-28) envoie bien Mcp-Method, Mcp-Name et MCP-Protocol-Version
+  (un grep de 7-bis les avait manqués par une question de casse).
+- nginx 1.27.3 (image figée, 47 Mo) termine le TLS devant target-mcp-2026 ;
+  journal JSON minimal (en-têtes Mcp-*, PRÉSENCE de l'authentification, jamais
+  sa valeur ni le corps ; vérifié : 0 occurrence du jeton). Nouvelle sonde
+  analyzer/proxy_parser.py (règles de mcp_common, code de détection gelé non
+  modifié), 10 tests.
+- Résultat : devant le proxy, rien (Zeek : ssl.log seul) ; journal du proxy
+  juste sur 5/6 scénarios 2026-07-28, seul à voir le rebinding, trompé par la
+  désynchronisation, aveugle à l'époque héritée ; derrière le proxy, 7/8 (le
+  rebinding échappe, Host réécrit). Objection 1 : limite partielle.
+- Constat de déploiement : réécrire le Host neutralise la protection
+  anti-rebinding du serveur (Host usurpé accepté, 200) ; c'est au proxy de
+  refuser un Host inconnu.
+- Mes erreurs pendant ce lot, corrigées : (1) en 7B.3, j'avais supprimé le
+  réseau interne m7b3-interne sans en débrancher deux cibles arrêtées, qui ne
+  pouvaient plus démarrer : conteneurs recréés (docker compose create
+  --force-recreate, aucune donnée) ; (2) premier run du banc vide (proxy mort
+  faute de cible), d'où un banc durci (vérifications de démarrage, résolution
+  DNS à la requête) ; (3) requêtes construites sans la clé _meta
+  clientCapabilities exigée par 2026-07-28 (refus -32602), corrigées ; (4) un
+  python -I qui aurait ignoré PYTHONPATH, corrigé avant exécution.
+- Exemple Envoy dans DEPLOIEMENT_PROXY.md : NON testé ; la présence
+  d'Authorization y repose sur une expression CEL non documentée comme telle.

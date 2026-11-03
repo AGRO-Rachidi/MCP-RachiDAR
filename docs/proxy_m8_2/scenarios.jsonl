@@ -1,0 +1,8 @@
+{"id": "P01", "description": "vrai client officiel (2026-07-28), sans authentification", "t_debut": 1793736416.5703356, "t_fin": 1793736416.697586, "resultat": "ok, version 2026-07-28"}
+{"id": "P02", "description": "tools/list authentifi\u00e9 (sain)", "t_debut": 1793736418.1991944, "t_fin": 1793736418.2173004, "resultat": 200}
+{"id": "P03", "description": "tools/call d'un outil non autoris\u00e9, sans authentification", "t_debut": 1793736419.7174833, "t_fin": 1793736419.7399912, "resultat": 200}
+{"id": "P04", "description": "d\u00e9synchronisation : en-t\u00eate tools/list, corps tools/call", "t_debut": 1793736421.240398, "t_fin": 1793736421.261866, "resultat": 400}
+{"id": "P05", "description": "version obsol\u00e8te en en-t\u00eate (2025-06-18), tools/list sans auth", "t_debut": 1793736422.7621849, "t_fin": 1793736422.784589, "resultat": 400}
+{"id": "P06", "description": "Host usurp\u00e9 (rebinding), tools/list authentifi\u00e9", "t_debut": 1793736424.2848704, "t_fin": 1793736424.2944167, "resultat": 200}
+{"id": "P07", "description": "h\u00e9rit\u00e9e : initialize 2025-06-18, sans en-t\u00eate MCP ni auth", "t_debut": 1793736425.79465, "t_fin": 1793736425.8232129, "resultat": 200}
+{"id": "P08", "description": "h\u00e9rit\u00e9e : tools/list, version 2025-06-18 en en-t\u00eate, sans auth", "t_debut": 1793736427.3234675, "t_fin": 1793736427.3351328, "resultat": 400}

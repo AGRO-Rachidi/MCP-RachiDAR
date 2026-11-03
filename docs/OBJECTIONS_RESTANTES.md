@@ -24,6 +24,17 @@ volumes, SNI) n'est pas exploité ici.
 
 Mise à jour 7-bis : inchangée.
 
+Mise à jour mission 8 (M8.2), statut : LIMITE PARTIELLE pour la révision
+2026-07-28 derrière un proxy inverse ; reste LIMITE DÉFINITIVE pour une sonde
+réseau seule et pour l'époque héritée. Mesuré : devant le proxy, Zeek ne voit
+qu'un `ssl.log` et aucune sonde réseau ne lève d'alerte MCP. Le journal du proxy
+(nouvelle sonde `analyzer/proxy_parser.py`, en-têtes `Mcp-*` et présence de
+l'authentification, sans le corps) est juste sur 5 des 6 scénarios 2026-07-28 et
+seul à voir le rebinding ; il est trompé par la désynchronisation (il croit
+l'en-tête) et aveugle à l'époque héritée (méthode dans le corps). La condition
+reste forte : il faut contrôler le point de terminaison TLS (docs/EVALUATION.md
+partie 6, docs/DEPLOIEMENT_PROXY.md).
+
 ## 2. Validation fonctionnelle, pas statistique
 Gravité : MAJEURE. Statut : TRAITABLE PLUS TARD. Le corpus est petit (48 flux
 étiquetés) et choisi par nous. Il n'y a ni taux de faux positifs/négatifs sur un

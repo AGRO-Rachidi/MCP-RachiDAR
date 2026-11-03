@@ -43,7 +43,11 @@ On distingue trois profils, par capacité croissante :
 
 - **Contenu chiffré sans déchiffrement.** En TLS de bout en bout sans point de
   terminaison ni déchiffrement, ni en-têtes ni corps ne sont visibles : la sonde
-  ne juge rien du contenu applicatif (limite déjà listée).
+  ne juge rien du contenu applicatif (limite déjà listée). Atténuation mesurée en
+  M8.2 : derrière un proxy inverse qui termine le TLS, le journal du proxy
+  restaure l'essentiel de la détection pour la révision 2026-07-28 (en-têtes
+  `Mcp-*`), mais pas pour l'époque héritée ni contre la désynchronisation
+  (docs/DEPLOIEMENT_PROXY.md).
 - **Ce qui se passe DANS un serveur MCP.** Empoisonnement d'outil au niveau de
   la logique applicative, portes dérobées dans le code du serveur, abus par un
   client légitimement authentifié : ce sont des problèmes applicatifs, pas de
@@ -68,6 +72,8 @@ voit (vu / partiel / invisible), honnêtement.
 | Trafic est-ouest entre serveurs (même segment) | visible SI le segment est mis en miroir ou traverse un équipement surveillé | **partiel à vu** selon la topologie ; l'est-ouest non miroité est un angle mort classique |
 | Pods Kubernetes, trafic inter-pods via le CNI | dépend du CNI et de l'endroit de capture (nœud, sidecar, eBPF) | **partiel** : une capture au niveau du nœud voit le trafic du nœud ; le trafic intra-nœud ou chiffré par le maillage (mTLS) peut échapper |
 | Conteneurs sur le MÊME hôte (pont Docker) | visible en capturant sur l'interface du pont | **vu** (c'est ce que fait la démo en direct : Zeek sur le pont `mcp-sentinel-net`) |
+| Serveur MCP en HTTPS, sonde réseau devant le point de terminaison TLS | du trafic chiffré | **invisible** pour le contenu (mesuré en M8.2 : Zeek ne produit qu'un `ssl.log`) |
+| Serveur MCP en HTTPS, journal du proxy inverse qui termine le TLS (M8.2) | les en-têtes de chaque requête, pas le corps | **partiel** : révision 2026-07-28 vue (méthode, outil, version, authentification, Host) ; époque héritée et désynchronisation non vues |
 | Trafic purement local (loopback, socket Unix, stdio) | ne traverse aucun lien réseau | **invisible** : un serveur MCP en transport stdio ou sur 127.0.0.1 local n'émet rien sur le réseau |
 
 Conséquences honnêtes :

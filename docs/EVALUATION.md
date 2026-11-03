@@ -11,6 +11,7 @@ sur du trafic qu'il n'a pas servi à régler.
 - Partie 3 : négatifs difficiles, protocoles confusables (M5.2, M6.3).
 - Partie 4 : rejeu avec de vrais clients MCP officiels (M7.1).
 - Partie 5 : robustesse et comparaisons (Mission 7), indexée ci-dessous.
+- Partie 6 : TLS et journal de proxy inverse (M8.2).
 
 ## Convention de score A / B (Mission 7)
 
@@ -735,3 +736,89 @@ lui, propose d'emblée `2025-06-18` (4 alertes). La règle se comporte comme pr�
   de commande (vérifié dans `node_modules/.../inspector-cli/build/transport.js`,
   qui n'a aucune branche `streamable-http`). Ce n'est pas un défaut de nos
   sondes : les deux SDK officiels (TS, Python) établissent déjà le résultat.
+
+# Partie 6 : TLS et journal de proxy inverse (M8.2)
+
+## Pourquoi
+
+Objection 1 : en TLS sans déchiffrement, les sondes réseau ne voient rien du
+contenu. Idée testée : un proxy inverse qui termine le TLS peut journaliser les
+en-têtes que la révision 2026-07-28 ajoute (`Mcp-Method`, `Mcp-Name`,
+`MCP-Protocol-Version`) et la seule présence d'une authentification, sans lire
+le corps. Nouvelle sonde : `analyzer/proxy_parser.py`, mêmes règles
+(`mcp_common.py`, `politique.py`).
+
+## Protocole
+
+`bash scripts/banc_proxy.sh` puis `python scripts/analyser_proxy.py`.
+nginx 1.27.3 (image `nginx:1.27.3-alpine`, empreinte
+`sha256:814a8e88df978ade80e584cc5b333144b9372a8e3c98872d07137dbf3b44d0e4`)
+termine un TLS 1.3 à certificat auto-signé du labo (non versionné) devant
+`target-mcp-2026`, sous le nom public `mcp-2026.lab`. Le même trafic est
+observé en cinq points : le journal du proxy ; Zeek (avec notre paquet) et la
+sonde PCAP sur le segment client vers proxy, CHIFFRÉ ; Zeek et la sonde PCAP sur
+le segment proxy vers serveur, EN CLAIR. Même politique pour toutes les sondes :
+une copie de celle du labo qui déclare en plus le nom public. Alertes rattachées
+aux scénarios par fenêtre temporelle (les ports diffèrent de part et d'autre du
+proxy). P01 est le vrai client officiel Python en révision 2026-07-28 ; P02 à
+P08 sont des requêtes construites. Preuves : `docs/proxy_m8_2/`.
+
+## Résultats (2026-11-03)
+
+Abréviations : AUTH = AUTH_ABSENTE, INVENTAIRE = INVENTAIRE_OUTILS_EXPOSE,
+OUTIL = OUTIL_NON_AUTORISE, VERSION = VERSION_PROTOCOLE_OBSOLETE, DESYNC =
+DESYNC_EN_TETE_CORPS, REBINDING = REBINDING_DNS.
+
+| Scénario | Attendu | Réponse | Proxy (journal) | Zeek, TLS | PCAP, TLS | Zeek, clair | PCAP, clair |
+|---|---|---|---|---|---|---|---|
+| P01 vrai client 2026-07-28, sans auth | AUTH, INVENTAIRE | 200 | AUTH, INVENTAIRE | aucune | aucune | AUTH, INVENTAIRE | AUTH, INVENTAIRE |
+| P02 tools/list authentifié | aucune | 200 | aucune | aucune | aucune | aucune | aucune |
+| P03 tools/call d'un outil non autorisé | AUTH, OUTIL | 200 | AUTH, OUTIL | aucune | aucune | AUTH, OUTIL | AUTH, OUTIL |
+| P04 désynchronisation (en-tête tools/list, corps tools/call) | AUTH, DESYNC | 400 | **AUTH, INVENTAIRE** (trompé) | aucune | aucune | AUTH, DESYNC | AUTH, DESYNC |
+| P05 version 2025-06-18 en en-tête | AUTH, INVENTAIRE, VERSION | 400 | AUTH, INVENTAIRE, VERSION | aucune | aucune | AUTH, INVENTAIRE, VERSION | AUTH, INVENTAIRE, VERSION |
+| P06 Host usurpé | REBINDING | **200** | REBINDING | aucune | aucune | **aucune** | **aucune** |
+| P07 héritée : initialize sans en-tête MCP | AUTH, VERSION | 200 | **aucune** | aucune | aucune | AUTH, VERSION | AUTH, VERSION |
+| P08 héritée : tools/list, version en en-tête | AUTH, INVENTAIRE, VERSION | 400 | VERSION seule | aucune | aucune | AUTH, INVENTAIRE, VERSION | AUTH, INVENTAIRE, VERSION |
+
+Alertes de niveau serveur : HOTES_MULTIPLES dans le journal du proxy seulement
+(le même serveur vu sous `mcp-2026.lab` et sous le Host usurpé). Sur le segment
+chiffré, Zeek ne produit qu'un `ssl.log` : 8 connexions TLS 1.3 vers le nom
+`mcp-2026.lab`, sans aucune information MCP.
+
+Vérification de minimisation : le jeton envoyé par P02 et P06 n'apparaît nulle
+part dans le journal du proxy (0 occurrence) ; seul `auth_present` vaut vrai
+sur ces 2 lignes.
+
+## Lecture
+
+| Point d'observation | Scénarios entièrement justes | Commentaire |
+|---|---|---|
+| Sonde réseau devant le proxy (TLS) | 1/8 (le seul cas sain) | aveugle : objection 1 confirmée |
+| Journal du proxy | 5/8 ; 5/6 sur la révision 2026-07-28 | seul à voir le rebinding ; trompé par la désynchronisation ; aveugle ou partiel sur l'époque héritée |
+| Sonde derrière le proxy (clair) | 7/8 | voit tout sauf le rebinding, car le proxy réécrit le Host |
+
+- **Pour la révision 2026-07-28, le journal de proxy restaure l'essentiel de la
+  détection malgré le TLS** : authentification absente, inventaire, outil non
+  autorisé, version obsolète, et même le rebinding. Il le fait sans lire le
+  corps, avec un journal minimal.
+- **Il est trompé par la désynchronisation** (P04) : il croit l'en-tête et lève
+  un INVENTAIRE alors que le corps appelle un outil. Le serveur conforme a
+  refusé la requête (400) : le résultat porté par l'alerte (ERREUR) en abaisse
+  la sévérité, mais le type est faux. Seule une sonde qui lit le corps détecte
+  la désynchronisation.
+- **L'époque héritée lui échappe** (P07, P08) : sans `Mcp-Method`, la méthode est
+  dans le corps.
+- **Réécrire le Host neutralise la protection anti-rebinding du serveur** (P06
+  accepté, 200). Constat de déploiement, consigné dans
+  `docs/DEPLOIEMENT_PROXY.md` : c'est au proxy de refuser un Host inconnu.
+- Proxy et sonde derrière le proxy sont COMPLÉMENTAIRES : leur union est juste
+  sur les 8 scénarios.
+
+## Limites
+
+- Un seul proxy (nginx 1.27.3, configuration du labo), un seul serveur, 8
+  scénarios. L'exemple Envoy de `docs/DEPLOIEMENT_PROXY.md` n'est pas testé.
+- `Mcp-Name` et `Mcp-Method` sont déclaratifs : un client qui ment n'est
+  démasqué que par une lecture du corps.
+- Le rattachement par fenêtre temporelle suppose des scénarios espacés (1,5 s) ;
+  il ne convient pas tel quel à du trafic concurrent.
