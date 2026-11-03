@@ -117,3 +117,47 @@ Lecture :
   comme implémentation de référence, pas pour la dorsale d'un grand réseau.
 - Débits = bornes basses d'un matériel ancien ; sur du vrai trafic, une partie
   des paquets n'est pas du HTTP vers un endpoint MCP et est écartée tôt.
+
+## Débit après le correctif Zeek de la mission 7-bis (M8.1, 2026-11-03)
+
+Le paquet `zeek-mcp-sentinel` a changé en mission 7-bis (`v0.9.3-gel-article` :
+décodage des échappements JSON, choix de la clé `method` du niveau racine,
+tampon conservé jusqu'à la fin du corps). Son débit est remesuré ici avec
+EXACTEMENT le protocole de M6.1 : même capture CTU-Normal-32 complète
+(862 264 590 octets, empreinte SHA-256 vérifiée), temps pris dans le conteneur,
+passage à vide soustrait, trois répétitions, médiane. Seul ajout au script :
+l'affichage de chaque répétition (`SANS_PYTHON=1` saute la sonde Python,
+inchangée depuis M6.1). Conditions : Zeek 9.0.0, Intel i5-4210M, navigateur
+fermé, Wazuh actif (comme en M6.1). Code mesuré : commit `ad10245` (branche
+mission-8, paquet identique à `v0.9.3-gel-article`).
+
+Deux campagnes complètes, la seconde avec le détail par répétition :
+
+| Campagne | Configuration | Débit médian (Mb/s) | Étendue sur 3 répétitions (Mb/s) | Pic mémoire (Mo) |
+|---|---|---|---|---|
+| 1 | Zeek seul | 219,6 | non relevée | 128 |
+| 1 | Zeek + paquet corrigé | 215,5 | non relevée | 108 |
+| 2 | Zeek seul | 209,9 | 208,0 à 222,5 | 108 |
+| 2 | Zeek + paquet corrigé | 219,7 | 216,0 à 219,7 | 108 |
+
+Lecture :
+
+- **Surcoût du paquet corrigé : non mesurable.** L'écart entre les deux
+  configurations change de signe d'une campagne à l'autre (paquet 2 % plus lent,
+  puis 5 % plus rapide), et l'étendue avec paquet tient à l'intérieur de celle
+  sans paquet. Le parcours caractère par caractère ajouté en 7-bis ne se
+  déclenche qu'en présence de deux clés `method`, ce qui n'arrive pas dans ce
+  trafic tiers. La conclusion de M6.1 tient après le correctif.
+- **Débit** : environ 210 à 220 Mb/s, au-dessus des environ 180 Mb/s de M6.1.
+  Différence attribuée à la charge de la machine (ici navigateur fermé, PC au
+  repos), sans autre preuve : c'est la même machine partagée.
+- **Mémoire** : 108 Mo, contre 492 à 562 Mo en M6.1 avec le même script et les
+  mêmes données. Écart NON expliqué (piste non vérifiée : la comptabilisation,
+  par le cgroup, du cache et du système de fichiers en mémoire où Zeek écrit
+  ses journaux). Ne pas comparer les pics mémoire entre les deux campagnes.
+- **Anomalie de la campagne 1** : passage à vide médian de 3,5 s pour Zeek seul,
+  contre 0,5 s partout ailleurs (effet probable de cache froid au premier
+  lancement). La campagne 2, sans cette anomalie, est celle à retenir.
+
+Sorties brutes : `mesures/m8.1/` (non versionné). Script :
+`SANS_PYTHON=1 bash scripts/mesurer_debit_reel.sh`.

@@ -14,6 +14,7 @@
 #
 # Débit = octets * 8 / temps_de_traitement (Mb/s décimaux).
 # Usage : bash scripts/mesurer_debit_reel.sh [capture.pcap]
+#   SANS_PYTHON=1 bash scripts/mesurer_debit_reel.sh   (Zeek seulement, M8.1)
 #   défaut : donnees_tierces/ctu-normal-32/2017-05-02_normal.pcap
 # =============================================================================
 set -uo pipefail
@@ -63,6 +64,9 @@ for mode in std pkg; do
         read a _  < <(temps_zeek "$VIDE" "$mode"); tv+=("$a")
         read b pc < <(temps_zeek "$GROS" "$mode"); tg+=("$b"); pics+=("$pc")
     done
+    # Valeurs de chaque répétition (ajout M8.1) : l'étendue montre si un écart
+    # entre configurations dépasse le bruit de la machine.
+    echo "  [$label] répétitions : vide=(${tv[*]}) s  total=(${tg[*]}) s  pic=(${pics[*]}) Mo"
     mv=$(mediane "${tv[@]}"); mg=$(mediane "${tg[@]}"); mp=$(mediane "${pics[@]}")
     proc=$(awk -v g="$mg" -v v="$mv" 'BEGIN{printf "%.3f", g-v}')
     echo "[$label] vide=${mv}s  total=${mg}s  traitement=${proc}s  débit=$(mbps "$proc") Mb/s  pic_mémoire=${mp} Mo"
@@ -75,6 +79,13 @@ awk -v tstd="${T_std:-0}" -v tpkg="${T_pkg:-0}" -v mstd="${M_std:-0}" -v mpkg="$
   dstd=(tstd>0)?o*8/tstd/1e6:0; dpkg=(tpkg>0)?o*8/tpkg/1e6:0;
   printf "Surcoût du paquet : débit %.1f -> %.1f Mb/s (%.0f%% perdu), mémoire %.0f -> %.0f Mo (+%.0f Mo)\n", dstd, dpkg, (dstd>0?(1-dpkg/dstd)*100:0), mstd, mpkg, mpkg-mstd
 }'
+
+# SANS_PYTHON=1 : ne mesurer que Zeek (M8.1 : seul le paquet Zeek a changé
+# depuis M6.1 ; la sonde Python, inchangée, prendrait environ 30 min de plus).
+if [ "${SANS_PYTHON:-0}" = "1" ]; then
+    echo "(sonde Python non mesurée : SANS_PYTHON=1)"
+    exit 0
+fi
 
 echo
 echo "## Sonde Python (PCAP), même fichier"

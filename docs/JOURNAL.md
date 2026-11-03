@@ -890,3 +890,24 @@ v0.9.2-gel-article) / B (après correction).
   M7.3) ; aucun dans les fichiers versionnés.
 - Validation finale : pytest 162, corpus 48/48 PCAP et Zeek avec et sans
   politique, sigma check propre, SHA256SUMS du corpus vérifié.
+
+## Mission 8 : débit, proxy TLS, kit humain, gel définitif (2026-11-03)
+
+Branche mission-8 depuis main (missions 7 et 7-bis fusionnées et poussées par
+AGRO).
+
+### M8.0 Formulations (commit ad10245)
+- Éphémérité racontée comme une complémentarité (actif : existence ; passif :
+  usage et exploitation), seuil r·T de 1 à 2 avec ses conditions, déploiement
+  hybride. Comparaison : biais de construction du corpus écrit, « aucun outil
+  évalué ne couvre ces classes de risque ».
+
+### M8.1 Débit Zeek après correctif
+- Même protocole que M6.1 sur le CTU complet (empreinte vérifiée), navigateur
+  fermé. Deux campagnes : l'écart avec/sans paquet change de signe (-2 %, puis
+  +5 %), étendues qui se chevauchent : surcoût non mesurable. Environ 210 à
+  220 Mb/s. Limite « débit non remesuré » levée.
+- Constats non expliqués, écrits tels quels : pic mémoire 108 Mo contre 492 à
+  562 Mo en M6.1 (même script, mêmes données) ; passage à vide de 3,5 s dans la
+  première campagne (cache froid probable).
+- Script : affichage de chaque répétition, option SANS_PYTHON.

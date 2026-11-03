@@ -173,6 +173,11 @@ Mise à jour 7-bis : aggravée. Le paquet Zeek a changé (v0.9.3) et son débit
 n'a PAS été remesuré. Le parcours coûteux n'est déclenché qu'en présence de deux
 clés `method` (aucune des 67 requêtes du corpus), mais ce n'est pas une mesure.
 
+Mise à jour mission 8 (M8.1) : le débit du paquet corrigé est remesuré sur le
+jeu CTU complet, même protocole que M6.1 : environ 210 à 220 Mb/s avec et sans
+paquet, surcoût non mesurable (docs/PERFORMANCES.md). L'aggravation de 7-bis est
+levée ; l'objection d'origine (un seul matériel, ancien, partagé) demeure.
+
 ## Synthèse pour l'article
 
 Les objections les plus lourdes (1, 3) sont des LIMITES DÉFINITIVES de toute

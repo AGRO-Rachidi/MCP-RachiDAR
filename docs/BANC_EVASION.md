@@ -236,10 +236,9 @@ journaux régénérés par le paquet corrigé (corpus v1.6).
   En continu (Zeek seul), le gros corps reste un angle mort ; la sonde PCAP le
   comble lors d'une enquête sur capture, pas en temps réel. L'article le dira
   dans ce sens.
-- **Débit non remesuré** après le correctif. Le parcours caractère par caractère
-  n'est déclenché qu'en présence d'au moins deux clés `method` (aucune des 67
-  requêtes HTTP du corpus n'est marquée en doublon ; le nombre de
-  déclenchements du parcours lui-même n'a pas été compté) ; on s'attend donc à un surcoût négligeable, mais ce
-  n'est pas une mesure. À refaire sur le banc de débit de M6.1.
+- **Débit** : remesuré en M8.1 sur le jeu CTU complet, même protocole que M6.1.
+  Le surcoût du paquet corrigé n'est pas mesurable (environ 210 à 220 Mb/s avec
+  et sans paquet, étendues qui se chevauchent ; docs/PERFORMANCES.md). Limite
+  levée.
 - **Un seul serveur** (echo, SDK TypeScript 1.23.0) : les codes de réponse
   dépendent de son implémentation.
