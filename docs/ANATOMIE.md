@@ -204,8 +204,11 @@ Depuis la première version de ce document :
 - **Débit après correctif** : le paquet Zeek corrigé en 7-bis tient environ 210 à
   220 Mb/s sur le jeu CTU complet, sans surcoût mesurable (docs/PERFORMANCES.md).
 - **Kit pour un test humain** : docs/KIT_TEST_HUMAIN.md, à confier à un volontaire.
-- **Gel définitif** (tag `v1.0-article`) : le code ne change plus pendant la
-  rédaction, sauf défaut critique, et alors avec scores A et B séparés.
+- **Gel de la version proxy** (tag `v0.9.4-gel-proxy`, renommé par AGRO depuis
+  `v1.0-article`) : point de référence pour les scores A de la mission 9. La
+  version 1.0.0, gelée pour la rédaction de l'article, viendra à la fin de la
+  mission 14 ; d'ici là, toute modification d'une mesure publiée donne un score
+  A (avant) et un score B (après).
 
 ## Pour aller plus loin
 

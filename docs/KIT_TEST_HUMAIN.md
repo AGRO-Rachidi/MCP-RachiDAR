@@ -131,8 +131,10 @@ aucun assistant d'intelligence artificielle.
 
 ## E. Pour AGRO : avant de remettre le kit
 
-1. **Geler la détection** : la mesure se fera sur le tag `v1.0-article` (ou un
-   tag ultérieur, noté AVANT de recevoir les scénarios). Aucune modification du
+1. **Geler la détection** : la mesure se fera sur le dernier tag de gel en
+   vigueur au moment de la remise du kit (à la date d'écriture :
+   `v0.9.4-gel-proxy` ; la version 1.0.0 est prévue à la fin de la mission 14),
+   noté AVANT de recevoir les scénarios. Aucune modification du
    code de détection entre la remise du kit et la mesure.
 2. Remettre au volontaire, dans un dossier séparé du dépôt, UNIQUEMENT : ce
    fichier (sections A à D), `docs/SEVERITE.md`, `policy/mcp_autorises.yml` et

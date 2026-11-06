@@ -955,6 +955,7 @@ AGRO).
 - Validation finale : pytest 175, sigma check propre, corpus 48/48 (PCAP et
   Zeek, avec et sans politique), SHA256SUMS du corpus vérifié, aucun tiret
   cadratin dans les fichiers versionnés.
-- GEL DÉFINITIF pour la rédaction : tag local annoté v1.0-article (AGRO pousse).
-  Seules des corrections de défauts critiques seront acceptées, avec scores A et
-  B séparés.
+- Tag local annoté posé sous le nom v1.0-article, RENOMMÉ ensuite par AGRO en
+  v0.9.4-gel-proxy (la version 1.0.0 est réservée à la fin de la mission 14) et
+  poussé. Le « gel définitif » annoncé ici est donc reporté : le code évoluera
+  encore jusqu'à la mission 14, toujours avec scores A et B.

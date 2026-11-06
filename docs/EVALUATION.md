@@ -49,7 +49,9 @@ Mission 8 : référence du score A = `v0.9.3-gel-article`. AUCUNE correction du 
 de détection existant (pas de score B). Ajout d'une sonde nouvelle, le journal de
 proxy inverse (`analyzer/proxy_parser.py`, partie 6), qui réutilise les règles
 sans les modifier. Débit du paquet corrigé remesuré (docs/PERFORMANCES.md, M8.1).
-Gel définitif pour la rédaction : tag `v1.0-article`.
+Tag de fin de mission 8 : `v0.9.4-gel-proxy` (renommé par AGRO depuis
+`v1.0-article` ; la version 1.0.0 est réservée à la fin de la mission 14). Il sert
+de référence aux scores A de la mission 9.
 
 ## Index de la mission 7 (robustesse, comparaisons, menace)
 
