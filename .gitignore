@@ -35,3 +35,4 @@ logs/*.jsonl
 mesures/
 # Données tierces téléchargées (licence propre, jamais versionnées)
 donnees_tierces/
+FEUILLE_DE_ROUTE.md
