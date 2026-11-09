@@ -1,0 +1,4 @@
+{"t": 1794233314.3877316, "etape": "TLS 0xhumans-mcp-proxy.vercel.app", "resultat": "refus\u00e9 comme pr\u00e9vu (ExceptionGroup)"}
+{"t": 1794233315.40134, "etape": "TLS 01101111011011100110110001111001.01100010011011110111010001110011.com", "resultat": "refus\u00e9 comme pr\u00e9vu (ExceptionGroup)"}
+{"t": 1794233316.4099045, "etape": "DNS 1845meat.mcp.getbotlens.com", "resultat": "172.20.10.60"}
+{"t": 1794233317.4200172, "etape": "TLS intranet.exemple.test (t\u00e9moin)", "resultat": "HTTPError"}

@@ -94,6 +94,11 @@ serveurs:
   # target-mcp-2026-protege (6402, HTTPS, M9.1) n'est pas déclaré non plus : il
   # joue le serveur fantôme que la sonde active doit identifier.
 
+# Services MCP PUBLICS autorisés (M9.2, analyzer/registre_mcp.py) : noms d'hôte
+# ou noms du registre officiel. Un poste qui les utilise ne déclenche pas
+# MCP_EXTERNE_UTILISE. Vide dans le labo : tout usage est signalé.
+mcp_externes_autorises: []
+
 # =============================================================================
 # Sonde ACTIVE de confirmation (M9.1, analyzer/sonde_active.py).
 #

@@ -57,6 +57,8 @@ mcp-sentinel-lab/
 │   ├── proxy_parser.py         # Sonde « journal de proxy inverse » (TLS terminé, M8.2)
 │   ├── sonde_active.py         # Sonde ACTIVE de confirmation, lecture seule,
 │   │                           # désactivée par défaut (M9.1)
+│   ├── registre_mcp.py         # Usage de serveurs MCP publics : SNI/DNS contre
+│   │                           # le registre officiel (M9.2)
 │   ├── politique.py            # Politique déclarative (gouvernance)
 │   ├── neo4j_peupler.py        # Peuplement du graphe Neo4j (couche 4)
 │   ├── tls_metadata.py         # Métadonnées TLS (SNI + JA3), couverture HTTPS
@@ -81,7 +83,7 @@ mcp-sentinel-lab/
 ├── rules/sigma/                # Règles Sigma (7) ; rules/wazuh/ : requêtes Lucene
 ├── scripts/                    # Capture sans sudo, génération de trafic réel,
 │                               # journaux Zeek, comparaison attendu/obtenu, corpus
-├── tests/                      # pytest (212 tests) + fixtures réelles étiquetées
+├── tests/                      # pytest (231 tests) + fixtures réelles étiquetées
 ├── docs/                       # Références, Zeek, désynchronisation, MITRE,
 │                               # état de l'art, proposition d'évaluation, journal
 └── docker-compose.yml          # Orchestration du labo (ports liés à 127.0.0.1)
@@ -113,7 +115,7 @@ Sans Docker, à partir des captures réelles versionnées :
 ```bash
 git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
 pip install -r requirements.txt --break-system-packages
-pytest -q                                          # 212 tests
+pytest -q                                          # 231 tests
 python3 scripts/evaluer_corpus.py                  # validation sur le corpus public
 sigma check rules/sigma/*.yml                      # 0 erreur attendu
 ```
@@ -297,6 +299,10 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
   invisible au passif hors poignée de main TLS, est classé « MCP protégé » sans
   que l'authentification soit contournée ; un serveur sans trafic est retrouvé
   au balayage ; limite mesurée sans nom connu.
+- **Serveurs MCP publics** (`docs/REGISTRE_MCP.md`, M9.2) : le nom TLS (SNI) et
+  les requêtes DNS des postes sont comparés aux 30 404 noms d'hôte publiés dans
+  le registre MCP officiel (instantané du 2026-11-09, CC0). Mesuré : 1 faux
+  positif sur 6 088 noms de trafic tiers antérieur à MCP (nom générique).
 - **Modèle de menace** (`docs/MODELE_DE_MENACE.md`) : biens, attaquants,
   hors-périmètre (TLS, NAT, logique applicative), et surtout l'hypothèse de
   placement de la sonde (TAP/miroir, commuté, est-ouest, pods Kubernetes,

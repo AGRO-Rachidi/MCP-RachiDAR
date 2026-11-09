@@ -47,6 +47,7 @@ officielle).
 | (politique) | `VERSION_PROTOCOLE_OBSOLETE` | `mcp-sentinel.mcp008` | aucune technique adaptée (hygiène de configuration) |, | n/a |
 | `mcp_connectivite_sortante.yml` | `CONNECTIVITE_SORTANTE_NON_DECLAREE` | `mcp-sentinel.mcp009` | T1041 Exfiltration Over C2 Channel (**Faible**) + T1071 Application Layer Protocol (**Moyen**) |, | Exfiltration / Command and Control |
 | `mcp_hotes_multiples.yml` | `HOTES_MULTIPLES` | `mcp-sentinel.mcp010` | T1189 Drive-by Compromise (**Moyen**) |, | Initial Access (usurpation Host / rebinding) |
+| `mcp_externe_utilise.yml` | `MCP_EXTERNE_UTILISE` | `mcp-sentinel.mcp011` | T1567 Exfiltration Over Web Service (**Faible**) |, | Exfiltration |
 
 ## 3. Justification par vecteur
 
@@ -101,6 +102,15 @@ usurpation d'hôte ou un rebinding DNS (le navigateur victime croit joindre un
 domaine public, mais atteint une IP locale). T1189 (Drive-by Compromise) rend
 le déclenchement par page malveillante : **Moyen**. Signal de corrélation,
 pas de preuve ; un proxy inverse légitime peut présenter plusieurs noms.
+
+### `mcp-sentinel.mcp011`, Usage d'un serveur MCP public (M9.2)
+Un poste interne utilise un serveur MCP public du registre officiel (SNI ou
+DNS). T1567 Exfiltration Over Web Service (ATT&CK v1.5, page consultée le
+2026-11-09 : https://attack.mitre.org/techniques/T1567/) décrit l'usage d'un
+service web externe légitime pour faire sortir des données. Confiance FAIBLE :
+l'alerte observe l'usage d'un service, pas une exfiltration ; la plupart des
+usages seront légitimes (outil d'IA non encore déclaré), d'où la liste blanche
+`mcp_externes_autorises` de la politique.
 
 ### `mcp-sentinel.mcp006` à `mcp008`, Gouvernance (policy/mcp_autorises.yml)
 Ces alertes signalent un écart entre le trafic et la politique de

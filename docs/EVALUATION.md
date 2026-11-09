@@ -947,3 +947,19 @@ capture) :
 
 Corpus de développement après la correction : PCAP et Zeek 48/48, avec et sans
 politique. pytest 212, Sigma propre.
+
+## M9.2 : usage de serveurs MCP publics (SNI, DNS, registre officiel), 2026-11-09
+
+Détail et choix : `docs/REGISTRE_MCP.md` ; instantané : `datasets/registre-mcp/`
+(60 358 serveurs, 30 404 noms d'hôte indexés, CC0) ; preuves :
+`docs/registre_m9_2/`.
+
+- Faux positifs sur trafic tiers ANTÉRIEUR à MCP (CTU 2017) : 1 alerte sur
+  4 878 noms distincts (CTU-Normal-32 : `gtmetrix.com`, nom générique, BASSE) ;
+  0 sur 1 210 (CTU-Normal-23). Toute alerte y est forcément fausse.
+- Laboratoire (noms réels du registre simulés par un DNS du labo, trafic généré
+  par nous) : connexion TLS vers un nom évocateur MOYENNE, vers un nom générique
+  BASSE, DNS seul BASSE, nom hors registre rien ; mêmes alertes SNI par la sonde
+  PCAP ; liste blanche efficace. 0 trame émise par le client hors du labo.
+- Limites : instantané daté, noms génériques (faux positifs structurels),
+  ECH et DNS chiffré non mesurés, pays de destination non fait.

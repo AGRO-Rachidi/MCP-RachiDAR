@@ -1,0 +1,40 @@
+title: Poste interne utilisant un serveur MCP public du registre officiel
+id: 1fb738ee-ad18-4136-ac5e-46300cd2920c
+status: experimental
+description: >
+    Un poste interne se connecte en TLS (SNI) à un nom d'hôte, ou résout (DNS)
+    un nom d'hôte, publié comme point d'accès distant d'un serveur MCP dans le
+    registre MCP officiel (instantané daté). Des données de l'organisation
+    peuvent partir vers un outil d'IA tiers. Le contenu reste chiffré : la règle
+    signale l'USAGE d'un service, pas une faille. Les services autorisés sont
+    listés dans la politique (mcp_externes_autorises) et ne déclenchent rien.
+references:
+    - https://registry.modelcontextprotocol.io
+    - https://modelcontextprotocol.io/registry/terms-of-service
+author: AGRO-Rachidi (MCP-SENTINEL)
+date: 2026-11-09
+tags:
+    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
+    - attack.exfiltration
+    - attack.t1567
+logsource:
+    product: mcp-sentinel
+    category: mcp-alert
+detection:
+    selection:
+        source: mcp-sentinel
+        type: MCP_EXTERNE_UTILISE
+    condition: selection
+fields:
+    - timestamp
+    - client_ip
+    - nom
+    - preuve
+    - nom_evocateur_mcp
+    - entrees_registre
+    - detail
+falsepositives:
+    - Service MCP externe autorisé mais pas encore listé dans la politique
+    - Nom d'hôte générique (nom_evocateur_mcp faux) qui sert aussi d'autres API
+    - Résolution DNS sans usage (préchargement du navigateur, preuve dns)
+level: low

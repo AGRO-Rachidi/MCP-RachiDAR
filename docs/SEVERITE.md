@@ -51,6 +51,7 @@ précise : leur sévérité est donc fixe et ne figure pas dans la table ci-dess
 |------|----------|---------------|
 | CONNECTIVITE_SORTANTE_NON_DECLAREE | HAUTE | fait réseau (un serveur MCP ouvre une connexion SORTANTE vers une destination hors `sorties_autorisees`) ; il n'y a pas de « résultat » d'une requête entrante à interpréter |
 | HOTES_MULTIPLES | MOYENNE | observation d'inventaire (une même IP:port vue sous plusieurs identités d'hôte) ; indice d'incohérence, pas une requête acceptée ou refusée |
+| MCP_EXTERNE_UTILISE (M9.2) | MOYENNE si connexion TLS (SNI) vers un nom évocateur (contient « mcp ») ; BASSE si nom générique ou DNS seul | usage d'un service MCP public, contenu chiffré : aucun résultat de requête lisible. Gradation selon la force de la preuve, NON validée empiriquement (M13.7) |
 
 Choix délibérés, à discuter :
 

@@ -1055,3 +1055,27 @@ versionné).
 - Limites : existence et non usage ; chemin /mcp seul par défaut ;
   MCP_PROTEGE non spécifique ; masquage possible via adresses_source ; une seule
   implémentation serveur ; cadre juridique NON VÉRIFIÉ par un juriste.
+
+### M9.2 Nom du serveur, DNS et registre MCP officiel
+- API vérifiée le 2026-11-09 (dépôt modelcontextprotocol/registry :
+  /v0.1/servers, limit, cursor, version=latest, metadata.nextCursor). Données
+  CC0 (conditions d'utilisation, art. 10). Instantané réduit et compressé
+  (gzip reproductible), 60 358 serveurs, SHA-256 publié.
+- analyzer/registre_mcp.py : alerte MCP_EXTERNE_UTILISE (SNI et DNS), noms
+  exacts, hôtes modèles écartés, liste blanche mcp_externes_autorises ; règle
+  Sigma, correspondance T1567 (vérifiée), sévérités à valider (M13.7).
+- Mesures : 1 faux positif sur 4 878 noms tiers (gtmetrix.com), 0 sur 1 210 ;
+  démonstration dans le labo conforme, confinement vérifié.
+- Mes erreurs pendant le lot : (1) un délai maximal de 20 minutes que j'avais
+  mis moi-même a coupé le téléchargement après 455 pages ; script rendu
+  reprenable, collecte achevée sans retélécharger (instantané non atomique,
+  bornes horaires publiées) ; (2) premier essai de démonstration sans effet
+  (docker exec sans -i) ; (3) contrôle de fuite d'abord limité à l'IPv4 ; il
+  a révélé que la capture contenait des annonces mDNS de la machine hôte ;
+  contrôle étendu à toutes les trames émises par le client, journaux publiés
+  limités à l'IPv4, aucune donnée de l'hôte publiée ; (4) DNS d'abord vu depuis
+  127.0.0.1 (résolveur interne de Docker), remplacé par un DNS du labo pour une
+  attribution réaliste ; (5) serveurs dépréciés d'abord ignorés à tort ;
+  (6) horodatage numérique au lieu d'ISO 8601, corrigé.
+- Pays de destination : NON fait (destinations privées dans le labo, base libre
+  non vérifiée).
