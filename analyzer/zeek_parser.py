@@ -480,10 +480,18 @@ def analyser_zeek_http(chemin, chemin_log=None, politique=None,
     fichiers = trouver_journaux_http(chemin) if os.path.isdir(chemin) else [chemin]
     t_min, t_max = borne_date(depuis), borne_date(jusqua, fin=True)
     tous = []
+    ecartes_sonde = 0
     for f in fichiers:
         enregs = [e for e in lire_http_log(f)
                   if (t_min is None or (ts_epoch(e) or 0) >= t_min)
                   and (t_max is None or (ts_epoch(e) or 0) <= t_max)]
+        # M9.1 : requêtes de NOTRE sonde active (adresse source déclarée dans
+        # la politique) écartées avant toute règle et du graphe, mais comptées.
+        if politique and politique.sources_sonde_active:
+            n = len(enregs)
+            enregs = [e for e in enregs if not politique.est_sonde_active(
+                _val(e, "id.orig_h") or _val(e, "id_orig_h"))]
+            ecartes_sonde += n - len(enregs)
         for evt in evenements_observation(enregs, f, politique):
             ecrire_jsonl(evt, chemin_graphlog)
         tous.extend(enregs)
@@ -510,6 +518,7 @@ def analyser_zeek_http(chemin, chemin_log=None, politique=None,
         "fichiers_lus": len(fichiers),
         "enregistrements_retenus": len(tous),
         "serveurs_mcp_vus": len(serveurs_vus),
+        "requetes_sonde_active_ecartees": ecartes_sonde,
         "alertes": alertes,
         "paquet_zeek_mcp_sentinel": paquet,
         "auth_indeterminee": not paquet,

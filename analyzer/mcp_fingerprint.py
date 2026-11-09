@@ -199,6 +199,13 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
 
     for ts, ip_src, port_src, ip_dst, port_dst, msg in messages_http_en_flux(
             chemin_fichier, statistiques, flux_tcp):
+        # M9.1 : tout échange avec NOTRE sonde active (requête qu'elle envoie
+        # ou réponse qu'elle reçoit) est écarté, mais compté.
+        if politique and (politique.est_sonde_active(ip_src)
+                          or politique.est_sonde_active(ip_dst)):
+            statistiques["sonde_active_ecartes"] = \
+                statistiques.get("sonde_active_ecartes", 0) + 1
+            continue
         # Le couple (ip_src, port_src) identifie le flux TCP du client : il
         # répond à la question de l'analyste "qui a envoyé cette requête ?"
         # et permet de relier chaque alerte à la vérité terrain d'un jeu de
@@ -386,6 +393,10 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
                         serveurs_mcp[cle]["outils"].add(
                             outil.get("name", "sans-nom"))
 
+    if statistiques.get("sonde_active_ecartes"):
+        print(f"[MCP-SENTINEL] {statistiques['sonde_active_ecartes']} message(s) "
+              "HTTP échangé(s) avec la sonde active écarté(s) (adresses_source)",
+              file=sys.stderr)
     print(f"[MCP-SENTINEL] {statistiques.get('paquets', 0)} paquets lus",
           file=sys.stderr)
 

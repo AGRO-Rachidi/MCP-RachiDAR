@@ -1,4 +1,4 @@
-# Objections restantes (M7.7, mises à jour en mission 7-bis)
+# Objections restantes (M7.7, mises à jour en mission 7-bis, 8 et 9)
 
 Écrit dans la posture d'un relecteur hostile de conférence de sécurité (IEEE S&P,
 USENIX Security). But : lister ce qu'un relecteur reprocherait ENCORE, sans se
@@ -35,6 +35,12 @@ l'en-tête) et aveugle à l'époque héritée (méthode dans le corps). La condi
 reste forte : il faut contrôler le point de terminaison TLS (docs/EVALUATION.md
 partie 6, docs/DEPLOIEMENT_PROXY.md).
 
+Mise à jour mission 9 (M9.1) : atténuée pour l'EXISTENCE du serveur. Sans
+proxy, un serveur MCP en HTTPS est désormais identifié par la sonde active
+(`MCP_PROTEGE` ou `MCP_CONFIRME`, mesuré sur une cible du SDK officiel), mais
+son USAGE (appelants, outils, exploitation) reste invisible en TLS sans point de
+terminaison. Statut inchangé pour le contenu (docs/SONDE_ACTIVE.md).
+
 ## 2. Validation fonctionnelle, pas statistique
 Gravité : MAJEURE. Statut : TRAITABLE PLUS TARD. Le corpus est petit (48 flux
 étiquetés) et choisi par nous. Il n'y a ni taux de faux positifs/négatifs sur un
@@ -60,6 +66,13 @@ observé, un serveur qui ne reçoit AUCUN trafic est invisible au passif (0 %),
 alors qu'un scanner actif qui connaît son adresse le voit (61 % au pas T en
 simulation ; deux serveurs fantômes vus par l'actif seul dans l'exécution
 réelle, docs/EXP_EPHEMERITE.md).
+
+Mise à jour mission 9 (M9.1) : l'aggravation de 7-bis est TRAITÉE EN PARTIE
+pour les serveurs réseau inactifs : la sonde active, en balayage des plages
+déclarées, retrouve un serveur sans aucun trafic. Limite mesurée : un serveur
+non protégé qui filtre le Host reste INDETERMINE sans nom connu. Le transport
+local (stdio, loopback) reste hors de portée de toute sonde réseau (M9.3 : agent
+sur poste).
 
 ## 4. Le trafic 2026-07-28 n'a pas de vrai client
 Gravité : IMPORTANTE. Statut M7.7 : TRAITABLE PLUS TARD. Aucun SDK publié ne
@@ -193,6 +206,20 @@ Mise à jour mission 8 (M8.1) : le débit du paquet corrigé est remesuré sur l
 jeu CTU complet, même protocole que M6.1 : environ 210 à 220 Mb/s avec et sans
 paquet, surcoût non mesurable (docs/PERFORMANCES.md). L'aggravation de 7-bis est
 levée ; l'objection d'origine (un seul matériel, ancien, partagé) demeure.
+
+## 14. La sonde active élargit la surface d'attaque et peut masquer un attaquant
+Gravité : MODÉRÉE. Statut : TRAITÉE EN PARTIE (M9.1). Une sonde qui ENVOIE des
+requêtes peut devenir un scanner si elle est mal réglée, ou servir de relais
+(SSRF) si elle suit des URL fournies par un serveur hostile. Garde-fous en place
+et testés : désactivée par défaut, plages, débit, plafond, journal, lecture
+bornée, URL de métadonnées suivie seulement vers la cible elle-même. Reste
+ouvert : les sondes passives écartent le trafic venant de `adresses_source`
+pour ne pas s'alerter elles-mêmes ; un attaquant installé sur la machine de la
+sonde, ou capable d'usurper son adresse, deviendrait invisible. Plan : rapprocher
+chaque requête vue de cette adresse du journal de la sonde (toute requête
+absente du journal devient une alerte) ; à traiter avec la sécurité de l'outil
+lui-même (mission 10). Cadre juridique d'un sondage actif hors laboratoire :
+NON VÉRIFIÉ par un juriste.
 
 ## Synthèse pour l'article
 

@@ -55,6 +55,8 @@ mcp-sentinel-lab/
 │   ├── mcp_fingerprint.py      # Sonde PCAP (sécurité + graphe agents/outils)
 │   ├── zeek_parser.py          # Sonde Zeek (http.log, dossiers d'archives)
 │   ├── proxy_parser.py         # Sonde « journal de proxy inverse » (TLS terminé, M8.2)
+│   ├── sonde_active.py         # Sonde ACTIVE de confirmation, lecture seule,
+│   │                           # désactivée par défaut (M9.1)
 │   ├── politique.py            # Politique déclarative (gouvernance)
 │   ├── neo4j_peupler.py        # Peuplement du graphe Neo4j (couche 4)
 │   ├── tls_metadata.py         # Métadonnées TLS (SNI + JA3), couverture HTTPS
@@ -73,12 +75,13 @@ mcp-sentinel-lab/
 │   ├── mcp-pinot-vuln/         # CVE-2026-49257 : mcp-pinot 3.0.1
 │   ├── fake-pinot/             # Faux serveur Pinot pour prouver le confused deputy
 │   ├── mcp-2026/               # Révision 2026-07-28 : SDK officiel Python mcp 2.3.0
-│   └── mcp-2026-nonconforme/   # Cible minimale qui ignore les en-têtes Mcp-*
+│   ├── mcp-2026-nonconforme/   # Cible minimale qui ignore les en-têtes Mcp-*
+│   └── mcp-2026-protege/       # SDK officiel en HTTPS, OAuth exigé (M9.1)
 │
 ├── rules/sigma/                # Règles Sigma (7) ; rules/wazuh/ : requêtes Lucene
 ├── scripts/                    # Capture sans sudo, génération de trafic réel,
 │                               # journaux Zeek, comparaison attendu/obtenu, corpus
-├── tests/                      # pytest (182 tests) + fixtures réelles étiquetées
+├── tests/                      # pytest (212 tests) + fixtures réelles étiquetées
 ├── docs/                       # Références, Zeek, désynchronisation, MITRE,
 │                               # état de l'art, proposition d'évaluation, journal
 └── docker-compose.yml          # Orchestration du labo (ports liés à 127.0.0.1)
@@ -110,7 +113,7 @@ Sans Docker, à partir des captures réelles versionnées :
 ```bash
 git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
 pip install -r requirements.txt --break-system-packages
-pytest -q                                          # 182 tests
+pytest -q                                          # 212 tests
 python3 scripts/evaluer_corpus.py                  # validation sur le corpus public
 sigma check rules/sigma/*.yml                      # 0 erreur attendu
 ```
@@ -287,6 +290,13 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
   journal du proxy est juste sur 5 des 6 scénarios 2026-07-28 et seul à voir un
   rebinding ; il est trompé par la désynchronisation et aveugle à l'époque
   héritée ; devant le proxy, les sondes réseau ne voient rien.
+- **Sonde active de confirmation** (`docs/SONDE_ACTIVE.md`, M9.1) : UNE requête
+  en lecture seule (server/discover ou initialize, jamais tools/call, jamais de
+  jeton) vers un candidat signalé par la sonde passive ou un balayage des plages
+  déclarées. Désactivée par défaut. Mesuré : un serveur MCP en HTTPS sans proxy,
+  invisible au passif hors poignée de main TLS, est classé « MCP protégé » sans
+  que l'authentification soit contournée ; un serveur sans trafic est retrouvé
+  au balayage ; limite mesurée sans nom connu.
 - **Modèle de menace** (`docs/MODELE_DE_MENACE.md`) : biens, attaquants,
   hors-périmètre (TLS, NAT, logique applicative), et surtout l'hypothèse de
   placement de la sonde (TAP/miroir, commuté, est-ouest, pods Kubernetes,

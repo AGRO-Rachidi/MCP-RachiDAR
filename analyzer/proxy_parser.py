@@ -164,8 +164,13 @@ def analyser_journal_proxy(chemin, chemin_log=None, politique=None,
     resultats_serveur = {}
     frequence_par_couple = {}
 
+    ecartes_sonde = 0
     for enreg in lire_journal(chemin):
         if not est_mcp(enreg):
+            continue
+        # M9.1 : requêtes de NOTRE sonde active écartées, mais comptées.
+        if politique and politique.est_sonde_active(enreg.get("client_ip")):
+            ecartes_sonde += 1
             continue
         serveur = _serveur(enreg)
         # Requête refusée par le proxy lui-même, jamais transmise (M9.0) : avant,
@@ -260,6 +265,9 @@ def analyser_journal_proxy(chemin, chemin_log=None, politique=None,
         a["severite"] = severite_selon_resultat(a["type"], a["resultat"], a["severite"])
     for a in alertes:
         ecrire_jsonl(a, chemin_log)
+    if ecartes_sonde:
+        print(f"{ecartes_sonde} requête(s) de la sonde active écartée(s) "
+              "(adresses_source de la politique)", file=sys.stderr)
     return alertes
 
 

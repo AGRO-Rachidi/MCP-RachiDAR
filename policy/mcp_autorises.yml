@@ -91,3 +91,34 @@ serveurs:
   # Non déclarés volontairement : target-dnsrebind-patched (6301) et
   # target-mcp-2026-nonconforme (6401), pour que SERVEUR_NON_DECLARE soit
   # observable dans le labo.
+  # target-mcp-2026-protege (6402, HTTPS, M9.1) n'est pas déclaré non plus : il
+  # joue le serveur fantôme que la sonde active doit identifier.
+
+# =============================================================================
+# Sonde ACTIVE de confirmation (M9.1, analyzer/sonde_active.py).
+#
+# Une sonde active ENVOIE des requêtes : c'est un acte, pas une observation.
+# Elle est donc DÉSACTIVÉE par défaut et ne peut contacter que les plages
+# écrites ici. Avant de l'activer en production : accord écrit du
+# responsable du réseau, plages limitées aux serveurs de l'organisation.
+# Ce qu'elle envoie : server/discover ou initialize (lecture seule), et la
+# lecture des métadonnées OAuth publiques d'un serveur protégé. Jamais
+# tools/call, jamais de jeton.
+# =============================================================================
+sonde_active:
+  actif: false                     # true seulement après accord explicite
+  plages_autorisees:
+    - 172.20.10.0/24               # cibles du labo (mcp-sentinel-net)
+  # Adresses d'où la sonde active émet : les sondes PASSIVES écartent (en les
+  # comptant) les échanges avec ces adresses, pour ne pas s'alerter sur notre
+  # propre trafic. Pris en compte même si actif vaut false.
+  adresses_source:
+    - 172.20.30.252                # conteneur de la sonde (scripts/demo_sonde_active.sh)
+  intervalle_min_secondes: 1.0     # débit : au plus une requête par seconde
+  requetes_max_par_cible: 6        # plafond par (adresse, port) et par cycle
+  delai_secondes: 3.0              # délai de connexion et de lecture
+  chemins: ["/mcp"]                # chemin conventionnel des SDK officiels
+  # Balayage périodique optionnel (serveurs inactifs) : ports essayés sur
+  # chaque adresse des plages, et plafond d'adresses par cycle.
+  ports_balayage: [6400, 6401, 6402]
+  adresses_max_balayage: 64

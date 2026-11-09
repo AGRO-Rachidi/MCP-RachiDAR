@@ -42,6 +42,16 @@ class Politique:
         from mcp_common import FREQUENCE_FENETRE_DEFAUT, FREQUENCE_SEUIL_DEFAUT
         self.frequence_fenetre = float(freq.get("fenetre_secondes", FREQUENCE_FENETRE_DEFAUT))
         self.frequence_seuil = int(freq.get("seuil_appels", FREQUENCE_SEUIL_DEFAUT))
+        # M9.1 : adresses SOURCES de notre sonde active. Ses requêtes de
+        # confirmation (POST /mcp avec Mcp-Method, sans jeton) déclencheraient
+        # sinon les règles passives contre NOTRE propre trafic (constaté :
+        # AUTH_ABSENTE à chaque sondage, et SERVEUR_NON_DECLARE sur un serveur
+        # qui n'est même pas MCP). Les sondes passives écartent ces échanges en
+        # les COMPTANT (jamais en silence). Revers assumé : un attaquant installé
+        # sur la machine de la sonde serait masqué (docs/OBJECTIONS_RESTANTES.md).
+        sonde = donnees.get("sonde_active") or {}
+        self.sources_sonde_active = {str(ip) for ip in
+                                     sonde.get("adresses_source") or []}
         self.serveurs = []
         for s in donnees.get("serveurs") or []:
             sorties = []
@@ -96,6 +106,10 @@ class Politique:
         return noms
 
     # -- règles ------------------------------------------------------------------
+
+    def est_sonde_active(self, ip):
+        """Vrai si l'adresse est une source déclarée de notre sonde active."""
+        return bool(ip) and str(ip) in self.sources_sonde_active
 
     def outil_autorise(self, entree, outil):
         return entree is None or outil in entree["outils_autorises"]

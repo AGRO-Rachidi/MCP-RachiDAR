@@ -1026,3 +1026,32 @@ versionné).
   Un seul essai par configuration, une seule version d'Envoy.
 - Effet de bord assumé : l'en-tête interne x-mcp-sentinel-host-origine est aussi
   transmis au serveur en amont (il ne contient que le Host, aucun secret).
+
+### M9.1 Sonde active de confirmation
+- analyzer/sonde_active.py (bibliothèque standard + PyYAML déjà requis) :
+  server/discover, sinon initialize (+ DELETE de la session), métadonnées
+  RFC 9728 sur 401/403. Critères de preuve repris du client officiel
+  (mcp/client/_probe.py). Classes MCP_CONFIRME, MCP_PROTEGE, NON_MCP,
+  INJOIGNABLE, plus INDETERMINE (ajout, à valider) et REFUSE_HORS_PLAGE.
+- Garde-fous : désactivée par défaut, plages, débit, plafond par cible, journal
+  de chaque requête (heure d'envoi), lecture bornée, anti-SSRF. Deux mutations
+  volontaires (plages, SSRF) : chacune fait échouer un test.
+- Nouvelle cible targets/mcp-2026-protege (SDK officiel 2.3.0, HTTPS, OAuth,
+  aucun jeton valide). PyYAML 6.0.3 ajouté au dossier jetable mesures/py-site
+  (même version que l'hôte) pour exécuter la sonde dans un conteneur.
+- Sources vérifiées le 2026-11-09 : spécification MCP 2026-07-28 (Authorization,
+  Authorization Server Discovery), RFC 9728, RFC 5737.
+- Constats : (1) le SDK vérifie l'authentification AVANT le Host, si bien qu'un
+  serveur protégé est identifié même par adresse IP, et ses métadonnées révèlent
+  son nom interne ; (2) un serveur NON protégé qui filtre le Host reste
+  INDETERMINE sans nom connu (mesuré) ; (3) DÉFAUT : la sonde passive s'alertait
+  sur notre propre sondage (12 alertes, dont SERVEUR_NON_DECLARE sur un service
+  non MCP). Corrigé par adresses_source (scores A et B publiés).
+- Mes erreurs pendant le lot : un délimiteur sed mal choisi a interrompu le
+  premier passage (corrigé) ; une phrase « PCAP identique » écrite d'après un
+  passage antérieur, remesurée sur la capture finale avant publication (12,
+  identique) ; une ligne « 0 en-tête d'authentification par construction »
+  remplacée par une mesure sur le fil.
+- Limites : existence et non usage ; chemin /mcp seul par défaut ;
+  MCP_PROTEGE non spécifique ; masquage possible via adresses_source ; une seule
+  implémentation serveur ; cadre juridique NON VÉRIFIÉ par un juriste.

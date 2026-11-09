@@ -916,3 +916,34 @@ fonctionne ensuite normalement ; seul le démarrage réel a servi de juge. Cause
 non analysée. Preuves : `docs/proxy_m9_0/correspondance_envoy_*` et
 `envoy_*_mcp_access.log`. Nouvelle option `--origine proxy-envoy` du parseur pour
 étiqueter les alertes.
+
+## M9.1 : sonde active de confirmation (2026-11-09)
+
+Détail, sources et garde-fous : `docs/SONDE_ACTIVE.md` ; preuves :
+`docs/sonde_active_m9_1/`. Démonstration reproductible :
+`scripts/demo_sonde_active.sh` puis `scripts/analyser_sonde_active.py`, trois
+passages complets, résultats identiques.
+
+- Serveur MCP en HTTPS protégé (SDK officiel, nouvelle cible) : la sonde passive
+  ne voit que la poignée de main TLS ; la sonde active le classe `MCP_PROTEGE`
+  (401 Bearer et métadonnées RFC 9728), sans contourner l'authentification.
+- Serveur en clair : `MCP_CONFIRME` ; service HTTP non MCP : `NON_MCP` ; port
+  fermé et adresse absente : `INJOIGNABLE` ; adresse hors plage : refusée,
+  0 paquet sur 344 dans la capture de la sonde.
+- Balayage sans candidat passif : les deux serveurs retrouvés (29 requêtes,
+  50 s). Sans aucun nom connu, le serveur NON protégé devient `INDETERMINE`
+  (421 de sa protection anti-rebinding) : limite mesurée.
+- 66 requêtes envoyées : 62 server/discover, 1 initialize, 3 GET de métadonnées ;
+  jamais tools/call ; 0 en-tête d'authentification sur les 9 requêtes en clair
+  lisibles par Zeek ; écart minimal entre deux envois 1,000 s.
+
+Scores A et B, sondes passives sur le trafic de NOTRE sonde active (même
+capture) :
+
+| Politique | Zeek | PCAP |
+|---|---|---|
+| A : sans `adresses_source` | 12 alertes (AUTH_ABSENTE 9, HOTES_MULTIPLES 1, SERVEUR_NON_DECLARE 2) | 12, même répartition |
+| B : avec `adresses_source` | 0 (9 requêtes écartées et comptées) | 0 (17 messages écartés et comptés) |
+
+Corpus de développement après la correction : PCAP et Zeek 48/48, avec et sans
+politique. pytest 212, Sigma propre.

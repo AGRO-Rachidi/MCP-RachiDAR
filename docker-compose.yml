@@ -173,6 +173,26 @@ services:
         ipv4_address: 172.20.10.42
 
   # ---------------------------------------------------------------
+  # Cible PROTÉGÉE en HTTPS (M9.1) : SDK officiel mcp 2.3.0, OAuth exigé
+  # (401 + métadonnées RFC 9728), TLS servi par le serveur lui-même.
+  # Éprouve la sonde active : la sonde passive n'y voit que la poignée
+  # de main TLS. Certificat auto-signé créé par scripts/demo_sonde_active.sh
+  # dans mesures/ (jamais versionné), monté en lecture seule.
+  # ---------------------------------------------------------------
+  target-mcp-2026-protege:
+    build: ./targets/mcp-2026-protege
+    container_name: sentinel-target-mcp-2026-protege
+    ports:
+      - "127.0.0.1:6402:6402"
+    volumes:
+      - ./mesures/m9.1/certs:/certs:ro
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      sentinel-lab:
+        ipv4_address: 172.20.10.43
+
+  # ---------------------------------------------------------------
   # Emplacements réservés pour les prochaines étapes :
   #
   #   wazuh      : stack manager + indexer + dashboard. NE PAS ajouter
