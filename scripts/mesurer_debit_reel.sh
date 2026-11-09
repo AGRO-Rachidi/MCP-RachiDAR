@@ -23,7 +23,7 @@ cd "$(dirname "$0")/.."
 GROS="${1:-donnees_tierces/ctu-normal-32/2017-05-02_normal.pcap}"
 VIDE="datasets/mcp-sentinel-corpus-v1/negatifs-difficiles/negatif-geth.pcap"  # ~8 Ko
 IMG_ZEEK="zeek/zeek:9.0.0"
-REPS=3
+REPS="${REPS:-3}"
 PY="$HOME/anaconda3/bin/python"
 RACINE="$PWD"
 
@@ -38,17 +38,23 @@ mbps() { awk -v o="$OCTETS" -v t="$1" 'BEGIN{ if(t<=0){print "NA"} else printf "
 zeek_passe() {
     local rel="$1" mode="$2" extra=""
     [ "$mode" = "pkg" ] && extra="/data/zeek-mcp-sentinel/scripts"
-    local script="d=\$(date +%s.%N); zeek -C -r /data/$rel $extra LogAscii::use_json=T >/dev/null 2>&1; f=\$(date +%s.%N); echo TEMPS \$d \$f; echo PIC \$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)"
+    # M9.0 : le pic MÉMOIRE publié est désormais celui du PROCESSUS zeek (VmHWM,
+    # relevé toutes les 0,2 s dans /proc), et non plus memory.peak du conteneur,
+    # qui inclut le cache de la capture lue et dépend donc de l'état du cache
+    # (114 à 986 Mo mesurés pour un même Zeek à environ 160 Mo, voir
+    # scripts/mesurer_memoire_zeek.sh). memory.peak reste affiché, à titre indicatif.
+    local script="d=\$(date +%s.%N); zeek -C -r /data/$rel $extra LogAscii::use_json=T >/dev/null 2>&1 & pid=\$!; hwm=0; while kill -0 \$pid 2>/dev/null; do v=\$(awk '/VmHWM/{print \$2}' /proc/\$pid/status 2>/dev/null); [ -n \"\$v\" ] && [ \"\$v\" -gt \"\$hwm\" ] && hwm=\$v; sleep 0.2; done; f=\$(date +%s.%N); echo TEMPS \$d \$f; echo RSS \$hwm; echo PIC \$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)"
     docker run --rm --user "$(id -u):$(id -g)" -v "$RACINE:/data:ro" --tmpfs /out -w /out \
         --entrypoint sh "$IMG_ZEEK" -c "$script"
 }
 
-temps_zeek() {  # $1 rel, $2 mode -> "temps pic"
-    local out t pic
+temps_zeek() {  # $1 rel, $2 mode -> "temps pic_conteneur rss_zeek"
+    local out t pic rss
     out=$(zeek_passe "$1" "$2")
     t=$(echo "$out" | awk '/TEMPS/{printf "%.3f", $3-$2}')
     pic=$(echo "$out" | awk '/PIC/{printf "%.0f", $2/1024/1024}')
-    echo "$t $pic"
+    rss=$(echo "$out" | awk '/RSS/{printf "%.0f", $2/1024}')
+    echo "$t $pic $rss"
 }
 
 echo "# Débit réel (M6.1)"
@@ -59,25 +65,27 @@ echo
 
 for mode in std pkg; do
     label=$([ "$mode" = pkg ] && echo "Zeek + paquet" || echo "Zeek seul")
-    tv=(); tg=(); pics=()
+    tv=(); tg=(); pics=(); rsss=()
     for i in $(seq 1 $REPS); do
         read a _  < <(temps_zeek "$VIDE" "$mode"); tv+=("$a")
-        read b pc < <(temps_zeek "$GROS" "$mode"); tg+=("$b"); pics+=("$pc")
+        read b pc rs < <(temps_zeek "$GROS" "$mode"); tg+=("$b"); pics+=("$pc"); rsss+=("$rs")
     done
     # Valeurs de chaque répétition (ajout M8.1) : l'étendue montre si un écart
     # entre configurations dépasse le bruit de la machine.
-    echo "  [$label] répétitions : vide=(${tv[*]}) s  total=(${tg[*]}) s  pic=(${pics[*]}) Mo"
-    mv=$(mediane "${tv[@]}"); mg=$(mediane "${tg[@]}"); mp=$(mediane "${pics[@]}")
+    echo "  [$label] répétitions : vide=(${tv[*]}) s  total=(${tg[*]}) s  zeek_rss_max=(${rsss[*]}) Mo  pic_conteneur=(${pics[*]}) Mo"
+    mv=$(mediane "${tv[@]}"); mg=$(mediane "${tg[@]}"); mp=$(mediane "${pics[@]}"); mr=$(mediane "${rsss[@]}")
     proc=$(awk -v g="$mg" -v v="$mv" 'BEGIN{printf "%.3f", g-v}')
-    echo "[$label] vide=${mv}s  total=${mg}s  traitement=${proc}s  débit=$(mbps "$proc") Mb/s  pic_mémoire=${mp} Mo"
-    eval "T_$mode=$proc"; eval "M_$mode=$mp"
+    echo "[$label] vide=${mv}s  total=${mg}s  traitement=${proc}s  débit=$(mbps "$proc") Mb/s  mémoire_zeek=${mr} Mo  (pic_conteneur, cache inclus, indicatif : ${mp} Mo)"
+    # Le surcoût mémoire se calcule sur le processus zeek (M9.0), pas sur le
+    # conteneur dont le pic dépend de l'état du cache de la capture.
+    eval "T_$mode=$proc"; eval "M_$mode=$mr"
 done
 
 echo
 # Surcoût du paquet : débit perdu et mémoire en plus.
 awk -v tstd="${T_std:-0}" -v tpkg="${T_pkg:-0}" -v mstd="${M_std:-0}" -v mpkg="${M_pkg:-0}" -v o="$OCTETS" 'BEGIN{
   dstd=(tstd>0)?o*8/tstd/1e6:0; dpkg=(tpkg>0)?o*8/tpkg/1e6:0;
-  printf "Surcoût du paquet : débit %.1f -> %.1f Mb/s (%.0f%% perdu), mémoire %.0f -> %.0f Mo (+%.0f Mo)\n", dstd, dpkg, (dstd>0?(1-dpkg/dstd)*100:0), mstd, mpkg, mpkg-mstd
+  printf "Surcoût du paquet : débit %.1f -> %.1f Mb/s (%.0f%% perdu), mémoire du processus zeek %.0f -> %.0f Mo (+%.0f Mo)\n", dstd, dpkg, (dstd>0?(1-dpkg/dstd)*100:0), mstd, mpkg, mpkg-mstd
 }'
 
 # SANS_PYTHON=1 : ne mesurer que Zeek (M8.1 : seul le paquet Zeek a changé

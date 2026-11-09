@@ -959,3 +959,29 @@ AGRO).
   v0.9.4-gel-proxy (la version 1.0.0 est réservée à la fin de la mission 14) et
   poussé. Le « gel définitif » annoncé ici est donc reporté : le code évoluera
   encore jusqu'à la mission 14, toujours avec scores A et B.
+
+## Mission 9 : découverte hybride et visibilité sous chiffrement (2026-11-06 et suivants)
+
+Branche mission-9 depuis main (mission 8 fusionnée et poussée par AGRO ; tag
+v1.0-article renommé v0.9.4-gel-proxy). Pilotage : FEUILLE_DE_ROUTE.md (non
+versionné).
+
+### M9.0a Renommage du tag (commit dcc7493)
+
+### M9.0b Mémoire de Zeek : écart expliqué, CHIFFRE PUBLIÉ DÉCOUVERT FAUX
+- Les pics publiés (M6.1 : 492 à 562 Mo ; M8.1 : 108 Mo) étaient memory.peak du
+  CONTENEUR, qui inclut le cache de la capture, facturé au premier lecteur.
+  Expérience froid/chaud (scripts/mesurer_memoire_zeek.sh, 12 passages) : pic
+  résident du processus Zeek stable à 155-161 Mo ; pic du conteneur de 114 à
+  986 Mo selon le cache.
+- CHIFFRE PUBLIÉ FAUX : le surcoût mémoire du paquet « environ +70 Mo » (M6.1,
+  PERFORMANCES et ARCHITECTURE) était un artefact ; réel environ +1 Mo. Corrigé
+  avec scores A et B, ancien chiffre conservé et annoté.
+- Protocole corrigé : scripts/mesurer_debit_reel.sh publie le VmHWM du processus
+  zeek (même métrique que /usr/bin/time pour la sonde PCAP) ; memory.peak
+  reste affiché à titre indicatif. Validé sur un passage (160/161 Mo).
+- Effet de bord signalé : la colonne mémoire de COMPARAISON (7B.3) utilise la
+  même métrique de conteneur ; annotée (premier lecteur paie aussi le binaire),
+  non remesurée.
+- Mesure lancée une première fois puis interrompue en fin de séance (fichier
+  marqué INCOMPLET), refaite en entier à la séance suivante.

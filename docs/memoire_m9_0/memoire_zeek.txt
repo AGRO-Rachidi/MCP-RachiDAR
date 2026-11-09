@@ -1,0 +1,13 @@
+conf cache   rep | cache_avant_Mo    zeek_VmHWM_Mo |  peak_Mo  file_Mo shmem_Mo
+std  froid     1 |              0              157 |      874      760        0
+std  chaud     1 |            619              160 |      658      539        0
+std  froid     2 |              0              158 |      635      526        0
+std  chaud     2 |            458              160 |      691      578        0
+std  froid     3 |              0              155 |      689      579        0
+std  chaud     3 |            529              160 |      516      402        0
+pkg  froid     1 |              0              161 |      986      872        0
+pkg  chaud     1 |            862              160 |      114        0        0
+pkg  froid     2 |              0              160 |      976      862        0
+pkg  chaud     2 |            862              160 |      114        0        0
+pkg  froid     3 |              0              160 |      977      862        0
+pkg  chaud     3 |            862              160 |      114        0        0

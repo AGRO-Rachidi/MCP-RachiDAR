@@ -136,7 +136,13 @@ Script : `python scripts/comparer_outils.py`. Sorties brutes versionnées dans
   conteneur pour Suricata et Zeek, `/usr/bin/time` pour la sonde PCAP), un
   outil à la fois, sur la machine du labo (i5 de 2014). Ordres de grandeur : le
   pic du cgroup inclut le cache de fichiers, et le temps de Zeek est dominé par
-  son démarrage (environ 7 s par capture).
+  son démarrage (environ 7 s par capture). Précision ajoutée en M9.0 : ce pic
+  du cgroup facture au PREMIER conteneur qui les charge le cache des captures
+  et aussi les pages du binaire et des bibliothèques ; l'écart Zeek sans paquet
+  (139 Mo, lancé en premier) contre Zeek avec paquet (96 Mo) en est très
+  probablement un effet (non remesuré ; la mémoire réelle du processus Zeek est
+  d'environ 160 Mo avec ou sans paquet, docs/PERFORMANCES.md, M9.0). Ne pas
+  comparer les colonnes mémoire de ce tableau entre outils.
 
 ### Outils passifs, par outil
 

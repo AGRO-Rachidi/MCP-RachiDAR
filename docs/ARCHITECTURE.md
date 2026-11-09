@@ -75,8 +75,11 @@ démarrage Docker exclu et init Zeek soustrait, trois répétitions médiane :
 - **Zeek, environ 180 Mb/s** (un run indépendant a donné 231 Mb/s ; machine
   partagée, variabilité d'environ 30 %), avec OU sans notre paquet : le surcoût
   de notre paquet est NON MESURABLE à la précision de notre banc (plus petit que
-  cette variabilité), pour environ +70 Mo de mémoire. Notre enrichissement n'a
-  donc pas de coût de débit décelable. C'est la voie du déploiement en
+  cette variabilité). Le « +70 Mo de mémoire » publié ici en M6.1 était un
+  artefact de mesure (cache de la capture facturé au conteneur) : mesurée sur
+  le processus Zeek (M9.0), la mémoire vaut environ 160 Mo avec ou sans paquet,
+  surcoût d'environ +1 Mo. Notre enrichissement n'a donc pas de coût de débit
+  ni de mémoire décelable. C'est la voie du déploiement en
   surveillance continue : à ce débit, un seul capteur suit confortablement un
   lien d'entreprise typique.
 - **Après le correctif Zeek de la mission 7-bis (M8.1)** : remesuré avec le

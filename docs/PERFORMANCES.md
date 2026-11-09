@@ -110,7 +110,9 @@ Lecture :
 - SURCOÛT de notre paquet : NON MESURABLE à la précision de notre banc (l'écart
   Zeek seul / Zeek + paquet, -3 % ici et +1 % sur un autre run, est plus petit
   que la variabilité d'environ 30 % de la mesure), pour environ +70 Mo de
-  mémoire. L'analyse des 4 premiers Ko du corps reste négligeable devant le
+  mémoire [CORRIGÉ en M9.0 : ce +70 Mo était un artefact du cache de la capture,
+  facturé au conteneur ; le surcoût mémoire réel du paquet est d'environ +1 Mo,
+  voir « Ce que mesurait la mémoire de Zeek » plus bas]. L'analyse des 4 premiers Ko du corps reste négligeable devant le
   traitement HTTP de base de Zeek. Conclusion prudente : enrichir Zeek pour MCP
   n'a pas de coût de débit décelable à cette échelle de mesure.
 - La sonde Python tient environ 11 Mb/s : prévue pour l'enquête hors-ligne et
@@ -152,12 +154,85 @@ Lecture :
   Différence attribuée à la charge de la machine (ici navigateur fermé, PC au
   repos), sans autre preuve : c'est la même machine partagée.
 - **Mémoire** : 108 Mo, contre 492 à 562 Mo en M6.1 avec le même script et les
-  mêmes données. Écart NON expliqué (piste non vérifiée : la comptabilisation,
-  par le cgroup, du cache et du système de fichiers en mémoire où Zeek écrit
-  ses journaux). Ne pas comparer les pics mémoire entre les deux campagnes.
+  mêmes données. Écart NON expliqué au moment de M8.1 [EXPLIQUÉ en M9.0 : ces
+  chiffres sont le pic du CONTENEUR, qui inclut le cache de la capture selon
+  qui l'a lue en premier ; la mémoire du processus Zeek est stable, environ
+  160 Mo ; voir la section M9.0 plus bas].
 - **Anomalie de la campagne 1** : passage à vide médian de 3,5 s pour Zeek seul,
   contre 0,5 s partout ailleurs (effet probable de cache froid au premier
   lancement). La campagne 2, sans cette anomalie, est celle à retenir.
 
 Sorties brutes : `mesures/m8.1/` (non versionné). Script :
 `SANS_PYTHON=1 bash scripts/mesurer_debit_reel.sh`.
+
+## Ce que mesurait la « mémoire de Zeek » : écart expliqué et protocole corrigé (M9.0, 2026-11-09)
+
+### Le problème
+
+Le pic mémoire publié pour Zeek valait 492 à 562 Mo en M6.1 et 108 à 128 Mo en
+M8.1, avec le même script et les mêmes données. Le script lisait
+`memory.peak` du CGROUP du conteneur. Ce compteur additionne tout ce qui est
+facturé au conteneur, dont le CACHE DES FICHIERS lus. Sous Linux (cgroup v2), une
+page de cache est facturée au PREMIER groupe qui la charge : si la capture de
+862 Mo est déjà en cache (lue avant par l'hôte ou un autre conteneur), le
+conteneur Zeek ne la paie pas ; sinon, il la paie.
+
+### L'expérience
+
+`scripts/mesurer_memoire_zeek.sh` mesure, pour chaque passage, le pic de mémoire
+résidente du PROCESSUS zeek (`VmHWM`, lu dans `/proc`), `memory.peak` du
+conteneur et sa composition (cache de fichiers). Deux états du cache de la
+capture : FROID (vidé juste avant par `posix_fadvise(DONTNEED)`, sans droits
+root, vérifié par `fincore`) et CHAUD (déjà chargé par le passage précédent).
+Trois répétitions par état et par configuration. Sortie brute :
+`docs/memoire_m9_0/memoire_zeek.txt`.
+
+| Configuration | Cache de la capture | `VmHWM` du processus zeek (Mo) | `memory.peak` du conteneur (Mo) | dont cache de fichiers (Mo) |
+|---|---|---|---|---|
+| Zeek seul | froid (3 passages) | 155 à 158 | 635 à 874 | 526 à 760 |
+| Zeek seul | partiellement chaud (458 à 619 Mo en cache) | 160 | 516 à 691 | 402 à 578 |
+| Zeek + paquet | froid (3 passages) | 160 à 161 | 976 à 986 | 862 à 872 |
+| Zeek + paquet | entièrement chaud (862 Mo en cache) | 160 | 114 | 0 |
+
+### Explication
+
+- La mémoire du processus Zeek est STABLE : environ 155 à 161 Mo dans tous les
+  cas, avec ou sans notre paquet.
+- Le pic du conteneur varie de 114 à 986 Mo pour un même Zeek : la différence
+  est le cache de la capture, facturé ou non selon qui l'a lue en premier.
+  Avec seulement 2 à 4 Go libres sur la machine, une partie du cache est aussi
+  chassée entre deux passages, d'où les valeurs intermédiaires.
+- M6.1 (492 à 562 Mo) : capture lue à froid ou presque par le conteneur. M8.1
+  (108 à 128 Mo) : capture déjà en cache, car l'empreinte SHA-256 du fichier
+  venait d'être vérifiée depuis l'hôte. Les deux chiffres étaient exacts, mais
+  ils mesuraient l'état du cache, pas Zeek.
+
+### Correction du protocole, et chiffre publié découvert faux
+
+`scripts/mesurer_debit_reel.sh` publie désormais `mémoire_zeek` = `VmHWM` du
+processus (pic de mémoire résidente, la même métrique que `/usr/bin/time` pour
+la sonde PCAP), et n'affiche plus `memory.peak` qu'à titre indicatif.
+
+| Chiffre publié | Score A (ancienne métrique : pic du conteneur) | Score B (pic résident du processus zeek) |
+|---|---|---|
+| Mémoire de Zeek seul | 492 Mo (M6.1) ; 108 à 128 Mo (M8.1) | 155 à 160 Mo |
+| Mémoire de Zeek + paquet | 562 Mo (M6.1) ; 108 Mo (M8.1) | 160 à 161 Mo |
+| Surcoût mémoire du paquet | **environ +70 Mo (M6.1) : FAUX**, artefact de cache | environ +1 Mo, dans le bruit (passage de validation : 160 contre 161 Mo) |
+
+Le « +70 Mo » publié en M6.1 (PERFORMANCES.md et ARCHITECTURE.md) était un
+artefact : il comparait deux états de cache différents. Il est corrigé ici et
+signalé dans le JOURNAL. Le débit, lui, n'est pas concerné (temps mesuré et
+corrigé du passage à vide, sans lien avec la mémoire).
+
+Validation du script corrigé (un seul passage, `REPS=1`, machine non au repos :
+chiffres de débit NON publiables) : `mémoire_zeek` = 160 Mo (seul) et 161 Mo
+(avec paquet) ; pic du conteneur 109 Mo (capture déjà en cache).
+
+### Portée et limites
+
+- `VmHWM` compte toutes les pages résidentes du processus, y compris le code de
+  Zeek et ses bibliothèques. C'est la définition habituelle du « pic de mémoire
+  résidente » ; elle est stable d'un passage à l'autre, ce que n'est pas le pic
+  du conteneur.
+- Une seule capture (CTU-Normal-32), une seule machine. La mémoire de Zeek
+  dépend du nombre de connexions suivies en même temps, donc du trafic.
