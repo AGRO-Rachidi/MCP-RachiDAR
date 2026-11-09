@@ -122,6 +122,12 @@ un seul type de serveur ; graine choisie pour la contrainte machine ; scanner
 actif de la validation écrit par nous (même principe que snyk-agent-scan) ; la
 distribution des durées de vie reste un choix de modélisation.
 
+Mise à jour mission 9 (M9.5) : troisième détecteur, l'hybride, ajouté en
+simulation et calculé sur le passage réel. Il domine à tout niveau de trafic ;
+le fantôme reste couvert seulement par la composante active (61,3 % au pas T).
+Statut inchangé : la simulation reste une simulation (une seule exécution
+réelle, graine choisie pour couvrir les cas).
+
 ## 7. Le test à l'aveugle a été rédigé par une IA du même type que le développeur
 Gravité : IMPORTANTE. Statut : TRAITABLE PLUS TARD (déjà divulgué).
 L'indépendance est procédurale, pas humaine (docs/EVALUATION.md partie 1). Un

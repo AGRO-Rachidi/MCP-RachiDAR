@@ -139,8 +139,12 @@ def sensibilite(N, W, T_vie, deltas, graines, rT_grille):
         r = rT / T_vie
         par_graine = {"passif": []}
         par_graine.update({d: [] for d in deltas})
+        # M9.5 : détecteur HYBRIDE = passif continu OU actif périodique, qui
+        # tournent en même temps sur les mêmes serveurs (union des détections).
+        par_graine.update({("hyb", d): [] for d in deltas})
         total = {"passif": 0}
         total.update({d: 0 for d in deltas})
+        total.update({("hyb", d): 0 for d in deltas})
         n_total = 0
         for g in graines:
             rng = random.Random(g)
@@ -155,6 +159,9 @@ def sensibilite(N, W, T_vie, deltas, graines, rT_grille):
                 k = sum(detecte_actif(s, sc)[0] for s in serveurs)
                 par_graine[d].append(k / N)
                 total[d] += k
+                kh = sum(detecte_passif(s)[0] or detecte_actif(s, sc)[0] for s in serveurs)
+                par_graine[("hyb", d)].append(kh / N)
+                total[("hyb", d)] += kh
         lignes.append((rT, {c: total[c] / n_total for c in total}, par_graine))
     return lignes
 
@@ -302,6 +309,8 @@ def main():
     ap.add_argument("--graines-sensibilite", type=int, default=50,
                     help="nombre de graines (1..n) pour la sensibilite")
     ap.add_argument("--svg", help="ecrire la courbe de sensibilite en SVG")
+    ap.add_argument("--hybride", action="store_true",
+                    help="M9.5 : ajouter le detecteur hybride (passif OU actif)")
     ap.add_argument("--plan", help="exporter un plan d'execution reelle (JSON)")
     ap.add_argument("--plan-graine", type=int, default=11)
     ap.add_argument("--plan-N", type=int, default=8)
@@ -340,12 +349,15 @@ def main():
         print(f"N={args.N} par graine, {len(graines)} graines, W={args.W}, "
               f"T_vie={T_vie:.2f}, deltas={deltas}")
         print("rT | passif groupe [min-max] | actif pas T [min-max] | "
-              "actif pas 2T [min-max]")
+              "actif pas 2T [min-max]"
+              + (" | hybride pas T [min-max] | hybride pas 2T [min-max]" if args.hybride else ""))
         for rT, tot, pg in lignes:
             def f(c):
                 return (f"{100*tot[c]:5.1f} % [{100*min(pg[c]):.0f}-"
                         f"{100*max(pg[c]):.0f}]")
-            print(f"{rT:>4g} | {f('passif')} | {f(deltas[0])} | {f(deltas[1])}")
+            hyb = (f" | {f(('hyb', deltas[0]))} | {f(('hyb', deltas[1]))}"
+                   if args.hybride else "")
+            print(f"{rT:>4g} | {f('passif')} | {f(deltas[0])} | {f(deltas[1])}{hyb}")
         # Croisement : premier rT ou le passif depasse chaque actif.
         for d in deltas:
             croise = next((rT for rT, tot, _ in lignes

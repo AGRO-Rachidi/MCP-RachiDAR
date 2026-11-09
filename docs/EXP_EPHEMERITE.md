@@ -300,3 +300,36 @@ prédiction du modèle pour les MÊMES paramètres.
 - **Recommandation : déploiement hybride.** Un inventaire actif périodique des
   serveurs déclarés ou découverts, et une sonde passive continue pour l'usage et
   les attaques. Ni l'un ni l'autre ne suffit seul.
+
+## Troisième détecteur : l'HYBRIDE (mission 9, M9.5)
+
+Détecteur hybride = passif continu OU actif périodique, les deux tournant en
+même temps sur les mêmes serveurs. Simulation : même modèle affiné, mêmes
+graines ; option `--hybride` de `scripts/banc_ephemerite.py` (sans elle, la
+sortie est identique, chiffre pour chiffre, au tableau publié plus haut).
+Commande : `python scripts/banc_ephemerite.py --sensibilite --hybride`.
+
+| r·T | Passif | Actif pas T | Actif pas 2T | **Hybride pas T** | **Hybride pas 2T** |
+|-----|--------|-------------|--------------|-------------------|--------------------|
+| 0 (fantôme) | 0,0 % | 61,3 % | 30,0 % | **61,3 %** [30-80] | **30,0 %** [0-65] |
+| 0,1 | 6,1 % | 60,1 % | 27,3 % | 60,6 % | 30,7 % |
+| 0,25 | 14,8 % | 59,6 % | 27,6 % | 62,0 % | 37,0 % |
+| 0,5 | 25,9 % | 60,5 % | 29,2 % | 66,0 % | 44,6 % |
+| 1 | 43,4 % | 60,2 % | 29,3 % | 70,1 % | 55,9 % |
+| 2 | 65,3 % | 62,5 % | 30,5 % | 78,3 % | 71,4 % |
+| 4 | 79,2 % | 61,7 % | 30,2 % | 84,8 % | 81,3 % |
+| 8 | 87,6 % | 60,2 % | 30,4 % | 89,7 % | 88,2 % |
+
+L'hybride domine les deux détecteurs à TOUT niveau de trafic. Le fantôme sans
+trafic est couvert par sa composante active, et SEULEMENT par elle : 61,3 % au
+pas T, pas 100 %. Un serveur né et mort entre deux passages reste invisible.
+
+**Exécution réelle** (le même passage du 2026-11-02 ; les deux détecteurs y
+tournaient simultanément, l'hybride se calcule donc sur ce même passage, sans
+nouvelle exécution) : hybride plan 6/8, recalculé 5/8, observé 5/8, accord
+plan/observé 7/8. Fantômes vus : passif 0/4, actif 2/4, hybride 2/4. Les deux
+fantômes manqués ne pouvaient être vus par AUCUN détecteur (eph1 jamais
+joignable, vie de 2,9 s ; eph3 joignable 3 s). Dans ce passage, chaque serveur
+vu par le passif l'était aussi par l'actif : l'hybride observé égale l'actif
+(5/8). La graine 86 avait été choisie pour couvrir les cas (voir plus haut) :
+ce n'est pas une estimation de taux. Sorties : `docs/fusion_m9_5/`.

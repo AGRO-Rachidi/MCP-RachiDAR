@@ -60,6 +60,7 @@ mcp-sentinel-lab/
 │   ├── registre_mcp.py         # Usage de serveurs MCP publics : SNI/DNS contre
 │   │                           # le registre officiel (M9.2)
 │   ├── osquery_parser.py       # Inventaire des postes (osquery) vers le graphe (M9.3)
+│   ├── fusion.py               # Fusion des vues : un serveur, ses sources (M9.5)
 │   ├── politique.py            # Politique déclarative (gouvernance)
 │   ├── neo4j_peupler.py        # Peuplement du graphe Neo4j (couche 4)
 │   ├── tls_metadata.py         # Métadonnées TLS (SNI + JA3), couverture HTTPS
@@ -85,7 +86,7 @@ mcp-sentinel-lab/
 ├── rules/sigma/                # Règles Sigma (7) ; rules/wazuh/ : requêtes Lucene
 ├── scripts/                    # Capture sans sudo, génération de trafic réel,
 │                               # journaux Zeek, comparaison attendu/obtenu, corpus
-├── tests/                      # pytest (237 tests) + fixtures réelles étiquetées
+├── tests/                      # pytest (246 tests) + fixtures réelles étiquetées
 ├── docs/                       # Références, Zeek, désynchronisation, MITRE,
 │                               # état de l'art, proposition d'évaluation, journal
 └── docker-compose.yml          # Orchestration du labo (ports liés à 127.0.0.1)
@@ -117,7 +118,7 @@ Sans Docker, à partir des captures réelles versionnées :
 ```bash
 git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
 pip install -r requirements.txt --break-system-packages
-pytest -q                                          # 237 tests
+pytest -q                                          # 246 tests
 python3 scripts/evaluer_corpus.py                  # validation sur le corpus public
 sigma check rules/sigma/*.yml                      # 0 erreur attendu
 ```
@@ -309,6 +310,10 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
   relève les configurations MCP des clients (sans en lire le contenu), les
   processus serveurs MCP et leurs ports ; les serveurs stdio, invisibles à
   toute sonde réseau, entrent dans le même graphe Neo4j. Postes gérés seulement.
+- **Fusion et couverture** (`docs/FUSION.md`, `docs/COUVERTURE.md`, M9.5) : un
+  serveur vu par plusieurs sources devient un seul nœud (sources, confiance,
+  corroboration) ; tableau final de ce que chaque source voit, situation par
+  situation ; détecteur hybride ajouté à l'expérience d'éphémérité.
 - **Pistes évaluées et non retenues** (M9.4) : un classifieur de forme du trafic
   chiffré (`docs/CLASSIFIEUR_TLS.md`) dont le bon score cachait un biais de notre
   générateur, démontré par un contrôle ; une étude eBPF écrite seulement

@@ -113,6 +113,21 @@ def main():
     print(f"Actif  : plan {totaux['pa']}/{n}, recalcule {totaux['ra']}/{n}, "
           f"observe {totaux['oa']}/{n} ; accord plan/observe "
           f"{totaux['acc_a']}/{n}")
+    # M9.5 : detecteur HYBRIDE (passif OU actif). Les deux detecteurs ont tourne
+    # EN MEME TEMPS sur les memes serveurs pendant ce run : l'union se calcule
+    # sur ce meme run, sans nouvelle execution.
+    hp = sum(bool(l["pp"] or l["pa"]) for l in lignes)
+    hr = sum(bool(l["rp"] or l["ra"]) for l in lignes)
+    ho = sum(bool(l["op"] or l["oa"]) for l in lignes)
+    hacc = sum(bool(l["pp"] or l["pa"]) == bool(l["op"] or l["oa"]) for l in lignes)
+    fant = [l for l in lignes if l["trafic"] == "fantome"]
+    print(f"Hybride : plan {hp}/{n}, recalcule {hr}/{n}, observe {ho}/{n} ; "
+          f"accord plan/observe {hacc}/{n}")
+    print("Hybride par serveur (observe) : "
+          + ", ".join(f"{l['id']} {oui(l['op'] or l['oa'])}" for l in lignes))
+    print(f"Fantomes vus : passif {sum(bool(l['op']) for l in fant)}/{len(fant)}, "
+          f"actif {sum(bool(l['oa']) for l in fant)}/{len(fant)}, "
+          f"hybride {sum(bool(l['op'] or l['oa']) for l in fant)}/{len(fant)}")
     # Delai entre la naissance prevue et l'instant ou le serveur ecoute vraiment.
     ecoute = {e["id"]: e.get("t_ecoute") for e in evts if e["type"] == "mort"}
     delais = {s["id"]: round(ecoute[s["id"]] - s["naissance"], 1)

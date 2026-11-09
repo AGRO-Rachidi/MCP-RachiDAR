@@ -1110,3 +1110,17 @@ versionné).
   la sonde active a un rappel de 0 à 3 % et des centaines de fausses alertes par
   heure. Retrait, déclassement ou réglage : choix à faire valider.
 - eBPF : étude écrite (docs/ETUDE_EBPF.md), sources vérifiées, rien implémenté.
+
+### M9.5 Fusion des vues, éphémérité hybride, couverture
+- analyzer/fusion.py (règles d'identité écrites, confiance par source,
+  corroboration par familles indépendantes, authentification contradictoire
+  signalée) ; événement SERVEUR_FUSIONNE dans Neo4j ; 8 tests.
+- Mon erreur : la première règle fusionnait les serveurs publics par adresse
+  (deux noms du labo sur une même adresse devenus un serveur) ; faux dans la
+  réalité (hébergeurs, CDN). Retirée avant publication.
+- Démonstration à trois sources sur un serveur réel du poste simulé : un
+  serveur, corroboré, relu dans Neo4j.
+- Hybride ajouté au simulateur (option, sortie par défaut inchangée) et à
+  l'analyse du passage réel (calcul sur le même passage, dit comme tel).
+- Tableau final de couverture (docs/COUVERTURE.md), mesuré ou raisonné case
+  par case.

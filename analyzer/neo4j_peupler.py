@@ -367,6 +367,31 @@ def traiter_serveur_poste(tx, evt):
          ts=evt["timestamp"])
 
 
+def traiter_serveur_fusionne(tx, evt):
+    """M9.5 : résultat de la fusion des vues (analyzer/fusion.py).
+
+    Serveur interne : propriétés de fusion posées sur le MCPServer (adresse,
+    port). Serveur PUBLIC vu par son nom : nœud distinct ServeurMCPExterne, car
+    plusieurs services publics peuvent partager une adresse (hébergeur, CDN)."""
+    sources = sorted(evt["sources"])
+    if evt["cle"].startswith("nom:"):
+        tx.run("""
+            MERGE (e:ServeurMCPExterne {nom: $nom})
+            SET e.sources = $sources, e.confiance = $confiance,
+                e.corrobore = $corrobore, e.ip_observee = $ip
+        """, nom=evt["cle"][4:], sources=sources, confiance=evt["confiance"],
+             corrobore=evt["corrobore"], ip=evt.get("serveur_ip"))
+        return
+    tx.run("""
+        MERGE (s:MCPServer {ip: $ip, port: $port})
+        SET s.sources = $sources, s.confiance = $confiance,
+            s.corrobore = $corrobore, s.noms = $noms,
+            s.exposition = $exposition, s.authentification_fusion = $auth
+    """, ip=evt["serveur_ip"], port=evt["serveur_port"], sources=sources,
+         confiance=evt["confiance"], corrobore=evt["corrobore"], noms=evt["noms"],
+         exposition=evt["exposition"], auth=evt["authentification"])
+
+
 TRAITEMENTS_GRAPHE = {
     "AGENT_CONNECTE":  traiter_agent_connecte,
     "OUTIL_EXPOSE":    traiter_outil_expose,
@@ -374,6 +399,7 @@ TRAITEMENTS_GRAPHE = {
     "SERVEUR_OBSERVE": traiter_serveur_observe,
     "CONFIG_MCP_POSTE": traiter_config_poste,          # M9.3 (osquery)
     "SERVEUR_POSTE_OBSERVE": traiter_serveur_poste,    # M9.3 (osquery)
+    "SERVEUR_FUSIONNE": traiter_serveur_fusionne,      # M9.5 (fusion des vues)
 }
 
 

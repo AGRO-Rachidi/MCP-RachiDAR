@@ -1003,3 +1003,20 @@ utile : l'heuristique « flux >= 30 s » de la sonde active est inutilisable.
 **eBPF** (`docs/ETUDE_EBPF.md`) : étude écrite seulement (outils vérifiés : BCC
 sslsniff, eCapture, Apache-2.0) ; non recommandé hors dernier recours sur des
 serveurs de l'organisation ; aucune implémentation sans décision d'AGRO.
+
+## M9.5 : fusion des vues, éphémérité hybride, couverture (2026-11-09)
+
+- **Fusion** (`docs/FUSION.md`, preuves `docs/fusion_m9_5/`) : un serveur réel
+  (notes-mcp du poste simulé) vu en même temps par l'agent du poste, la sonde
+  passive et la sonde active devient UN serveur, trois sources, confiance haute,
+  corroboré, exposé, sans authentification, relu dans Neo4j. Erreur corrigée
+  avant publication : deux serveurs PUBLICS sur la même adresse étaient
+  fusionnés (règle retirée : un hébergeur partage ses adresses).
+- **Éphémérité hybride** (`docs/EXP_EPHEMERITE.md`) : en simulation, l'hybride
+  domine passif et actif à tout niveau de trafic ; fantôme : 61,3 % au pas T
+  (composante active seule). Réel (même passage du 2026-11-02) : hybride observé
+  5/8, fantômes 2/4 (les 2 autres invisibles à tout détecteur). Sortie par
+  défaut du simulateur inchangée (score A reproductible).
+- **Couverture** (`docs/COUVERTURE.md`) : huit situations, cinq sources ; restent
+  invisibles le contenu chiffré sans point de terminaison contrôlé et les
+  appareils non gérés parlant à un serveur hors registre.

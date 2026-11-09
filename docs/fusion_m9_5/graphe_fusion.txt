@@ -1,0 +1,2 @@
+sources, confiance, corrobore, exposition, authentification
+["actif", "passif", "poste"], "haute", TRUE, ["reseau"], "absente"
