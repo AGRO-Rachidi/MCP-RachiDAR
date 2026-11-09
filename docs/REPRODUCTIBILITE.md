@@ -27,7 +27,7 @@ lire comme « préparé pour / visé », jamais comme « obtenu ».
 ## Functional, visé (l'artefact tourne et ses résultats se vérifient)
 
 - Prise en main courte (README, section « Reproduire en 5 commandes ») : clone,
-  `pip install -r requirements.txt`, `pytest -q` (175 tests), `evaluer_corpus.py`
+  `pip install -r requirements.txt`, `pytest -q` (178 tests), `evaluer_corpus.py`
   (48/48 flux, PCAP et Zeek, avec et sans politique), `sigma check` (0 erreur).
 - Images Docker FIGÉES par version et par digest (neo4j, zeek, node, python,
   alpine, curl) : voir README et DATASHEET.

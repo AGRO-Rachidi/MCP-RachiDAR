@@ -830,3 +830,36 @@ sur ces 2 lignes.
   démasqué que par une lecture du corps.
 - Le rattachement par fenêtre temporelle suppose des scénarios espacés (1,5 s) ;
   il ne convient pas tel quel à du trafic concurrent.
+
+## M9.0 : proxy durci (refus d'un Host inconnu), scores A et B
+
+Constat de M8.2 : le proxy réécrit le Host vers le nom interne, ce qui
+neutralise la protection anti-rebinding du serveur (P06 accepté, 200). Réponse :
+une configuration nginx durcie (`proxy/nginx/nginx-durci.conf`) dont le bloc
+serveur par défaut refuse (421) tout Host autre que le nom public. Même banc,
+même trafic.
+
+| Mesure | Réponse à P06 (Host usurpé) | Journal du proxy pour P06 | Autres scénarios |
+|---|---|---|---|
+| M8.2, configuration permissive (publié) | 200 (accepté) | REBINDING | (tableau ci-dessus) |
+| M9.0, configuration durcie, parseur v0.9.4 (score A) | **421 (refusé)** | **aucune** : tentative bloquée mais INVISIBLE | identiques à M8.2 |
+| M9.0, configuration durcie, parseur corrigé (score B) | 421 (refusé) | **REBINDING** (`refusee_par_proxy`, résultat ERREUR, sévérité MOYENNE) | identiques à M8.2 |
+
+Lecture : durcir le proxy bloque l'attaque, mais avec le parseur de la mission 8,
+la tentative disparaissait de TOUTES les sondes (le proxy ne la transmet pas,
+et le parseur ignorait les lignes sans serveur en amont). Correction (score B) :
+le journal note l'écouteur du proxy (`$server_addr`, `$server_port`), et
+`proxy_parser.py` rattache une requête refusée par le proxy à cet écouteur en
+n'y appliquant QUE REBINDING_DNS (les autres règles jugent un serveur MCP, qui
+n'a jamais reçu la requête) et en la tenant hors des agrégats de serveur. 3
+tests ajoutés.
+
+Non-régression : avec le parseur corrigé et le nouveau format de journal, la
+configuration permissive redonne EXACTEMENT le tableau de M8.2 (vérifié par
+comparaison). Preuves : `docs/proxy_m9_0/`. Le jeton n'apparaît toujours nulle
+part dans les journaux.
+
+Choix de conception à faire valider (plusieurs options défendables) : une
+requête refusée par le proxy est rattachée à l'adresse réellement contactée
+(l'écouteur du proxy), plutôt qu'au service déclaré derrière lui ou à un type
+d'alerte nouveau. Ce choix ne suppose rien que le journal ne dise.

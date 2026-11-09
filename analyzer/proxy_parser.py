@@ -90,6 +90,17 @@ def _serveur(enreg):
     return ip, int(port) if port.isdigit() else port
 
 
+def _ecouteur(enreg):
+    """(ip, port) de l'écouteur du PROXY ($server_addr:$server_port), journalisé
+    depuis M9.0. Sert de repli quand le proxy a traité la requête lui-même, sans
+    la transmettre (ex. Host inconnu refusé par 421) : c'est l'adresse
+    réellement contactée par le client."""
+    ip, port = enreg.get("server_addr") or "", str(enreg.get("server_port") or "")
+    if not ip:
+        return None
+    return ip, int(port) if port.isdigit() else port
+
+
 def _code(enreg):
     """Code de la réponse du serveur en amont, sinon celui du proxy."""
     code = (enreg.get("upstream_status") or "").split(",")[-1].strip()
@@ -142,12 +153,23 @@ def analyser_journal_proxy(chemin, chemin_log=None, politique=None,
     frequence_par_couple = {}
 
     for enreg in lire_journal(chemin):
-        serveur = _serveur(enreg)
-        if serveur is None or not est_mcp(enreg):
+        if not est_mcp(enreg):
             continue
+        serveur = _serveur(enreg)
+        # Requête refusée par le proxy lui-même, jamais transmise (M9.0) : avant,
+        # elle était ignorée et une tentative de rebinding BLOQUÉE devenait
+        # invisible. On la rattache à l'écouteur du proxy, et on n'y applique
+        # que REBINDING_DNS : les autres règles jugent un serveur MCP, qui n'a
+        # jamais reçu cette requête. Elle reste hors des agrégats de serveur.
+        refusee = serveur is None
+        if refusee:
+            serveur = _ecouteur(enreg)
+            if serveur is None:
+                continue
         client = (enreg.get("client_ip", ""), enreg.get("client_port", ""))
         host = enreg.get("host", "")
-        hosts_par_serveur.setdefault(serveur, set()).add(host)
+        if not refusee:
+            hosts_par_serveur.setdefault(serveur, set()).add(host)
         methode = _methode(enreg)
         code = _code(enreg)
         ts = _iso(enreg.get("ts"))
@@ -163,9 +185,9 @@ def analyser_journal_proxy(chemin, chemin_log=None, politique=None,
         # Même garde que la sonde Zeek : sans méthode MCP connue (époque
         # héritée, méthode dans le corps), on ne juge pas l'authentification
         # du protocole ; seul REBINDING_DNS, qui ne dépend que du Host, reste.
-        if not methode:
+        if not methode or refusee:
             types = [t for t in types if t == "REBINDING_DNS"]
-        else:
+        if methode and not refusee:
             t_req = enreg.get("ts")
             if t_req is not None:
                 frequence_par_couple.setdefault(
@@ -184,9 +206,10 @@ def analyser_journal_proxy(chemin, chemin_log=None, politique=None,
         # Outil appelé : on ne voit que l'en-tête Mcp-Name (le corps, qui fait
         # foi pour le serveur, est invisible ici).
         outil = (enreg.get("mcp_name_header") or None) if methode == "tools/call" else None
-        nouvelles.extend(alertes_politique_requete(
-            politique, serveur, client, methode or enreg.get("method", ""),
-            version, outil, hosts_par_serveur[serveur], ts))
+        if not refusee:
+            nouvelles.extend(alertes_politique_requete(
+                politique, serveur, client, methode or enreg.get("method", ""),
+                version, outil, hosts_par_serveur[serveur], ts))
 
         for a in nouvelles:
             alerte = {
@@ -199,13 +222,15 @@ def analyser_journal_proxy(chemin, chemin_log=None, politique=None,
                 "epoque": version["epoque"],
                 "origine": origine,
             }
+            if refusee:
+                alerte["refusee_par_proxy"] = True
             alerte.update(a)
             alerte["resultat"] = resultat_reponse(code)
             alerte["severite"] = severite_selon_resultat(
                 alerte["type"], alerte["resultat"], alerte["severite"])
             alertes.append(alerte)
 
-        if isinstance(code, int):
+        if isinstance(code, int) and not refusee:
             resultats_serveur.setdefault(serveur, []).append(resultat_reponse(code))
 
     debut_niveau_serveur = len(alertes)

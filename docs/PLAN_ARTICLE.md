@@ -93,6 +93,12 @@ and Shadow MCP Servers for Resource-Constrained SOCs ».
   seulement (pas de MCP tiers réel avant la collecte consentie).
 - Construction : contenu invisible sans TLS déchiffré ; version du LOGICIEL
   serveur non détectée ; identité de serveur par (IP, port).
+- Constat de déploiement à énoncer (M8.2, M9.0) : un proxy inverse qui réécrit
+  le Host vers le nom interne NEUTRALISE la protection du serveur contre le
+  rebinding DNS (Host usurpé accepté, 200, mesuré). Parade testée : le proxy
+  refuse lui-même tout Host inconnu (nginx, bloc serveur par défaut, 421) ; la
+  tentative reste détectée par le journal du proxy après correction du parseur
+  (scores A et B, docs/EVALUATION.md partie 6, docs/DEPLOIEMENT_PROXY.md).
 - Placement de la sonde (TAP/miroir, commuté, est-ouest, Kubernetes, local) :
   ce qui est vu / partiel / invisible (docs/MODELE_DE_MENACE.md).
 - Liste assumée des objections d'un relecteur hostile, classées par traitabilité

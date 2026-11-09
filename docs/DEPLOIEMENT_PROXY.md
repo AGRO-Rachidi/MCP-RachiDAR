@@ -56,27 +56,50 @@ Conséquences à connaître :
 - **Réécrire le Host neutralise la protection anti-rebinding du serveur.** Dans
   le labo, le serveur n'accepte que ses noms internes : le proxy réécrit donc le
   Host. Un Host usurpé a alors été ACCEPTÉ (200), et seul le journal du proxy
-  l'a vu. En production, c'est au proxy de refuser un Host inconnu (voir la
-  configuration ci-dessous).
+  l'a vu. En production, c'est au proxy de refuser un Host inconnu : la
+  configuration durcie ci-dessous le fait, et c'est TESTÉ (M9.0 : Host usurpé
+  refusé par 421 et tentative toujours détectée).
 
-## Configuration nginx (testée dans le labo, nginx 1.27.3)
+## Configuration nginx (TESTÉE dans le labo, nginx 1.27.3)
 
-Configuration du labo : `proxy/nginx/nginx.conf`. Pour la production, les points
-qui comptent :
+Deux configurations testées sur le même banc (`scripts/banc_proxy.sh`) :
+
+- `proxy/nginx/nginx-durci.conf` : **celle à déployer**. Un bloc serveur par
+  défaut refuse (421) toute requête dont le Host n'est pas le nom public, AVANT
+  le serveur MCP, et la journalise. Testée en M9.0 : le Host usurpé, accepté
+  (200) avec la configuration permissive, est refusé (421) et la tentative reste
+  détectée (REBINDING_DNS, `refusee_par_proxy`, sévérité MOYENNE) ; les sept
+  autres scénarios gardent exactement les mêmes alertes (docs/EVALUATION.md,
+  partie 6).
+- `proxy/nginx/nginx.conf` : version PERMISSIVE du banc de M8.2, qui accepte tout
+  Host. Elle sert à observer la détection ; ne pas la déployer telle quelle.
+
+Contenu exact de la configuration durcie testée (extrait sans son en-tête de
+commentaires). Pour un déploiement, adapter seulement le nom public
+(`server_name`, ici `mcp-2026.lab`), les certificats (un vrai certificat ; le
+bloc par défaut peut porter un certificat distinct) et l'adresse du serveur MCP
+(`$amont`). Toute autre modification sort du périmètre testé.
 
 ```nginx
+worker_processes 1;
+events { worker_connections 256; }
+
 http {
-    # Présence d'un en-tête d'authentification, SANS sa valeur. Mêmes en-têtes
-    # que mcp_common.AUTH_HEADERS.
+    # Présence d'un en-tête d'authentification, sans en garder la valeur. On
+    # concatène les quatre en-têtes reconnus par mcp_common.AUTH_HEADERS : vide
+    # = aucun présent. Seul le booléen sort de ce bloc.
     map "$http_authorization$http_x_api_key$http_x_auth_token$http_x_mcp_token"
         $mcp_auth_present {
         ""      "false";
         default "true";
     }
 
+    # Journal JSON, une ligne par requête. escape=json protège contre une
+    # valeur d'en-tête forgée (guillemets, retours à la ligne).
     log_format mcp_json escape=json
         '{"ts":$msec,'
         '"client_ip":"$remote_addr","client_port":"$remote_port",'
+        '"server_addr":"$server_addr","server_port":"$server_port",'
         '"sni":"$ssl_server_name","tls":"$ssl_protocol",'
         '"host":"$host","method":"$request_method","uri":"$request_uri",'
         '"status":"$status","upstream_addr":"$upstream_addr",'
@@ -87,34 +110,60 @@ http {
         '"mcp_protocol_version":"$http_mcp_protocol_version",'
         '"request_length":"$request_length"}';
 
-    # Serveur par défaut : refuse tout Host inconnu AVANT le serveur MCP. C'est
-    # ce qui remplace la protection anti-rebinding du serveur quand le proxy
-    # réécrit le Host. (Non activé dans le banc du labo, volontairement
-    # permissif pour observer la détection.)
+    access_log /var/log/nginx/mcp_access.log mcp_json;
+    error_log  /var/log/nginx/error.log warn;
+
+    # Bloc PAR DÉFAUT : tout Host autre que le nom public. La requête est quand
+    # même JOURNALISÉE (même format), pour que la tentative reste visible.
     server {
         listen 443 ssl default_server;
-        ssl_certificate     /etc/nginx/certs/defaut.crt;
-        ssl_certificate_key /etc/nginx/certs/defaut.key;
-        access_log /var/log/nginx/mcp_access.log mcp_json;
+        server_name _;
+        ssl_certificate     /etc/nginx/certs/lab.crt;
+        ssl_certificate_key /etc/nginx/certs/lab.key;
+        ssl_protocols TLSv1.2 TLSv1.3;
         return 421;
     }
 
     server {
         listen 443 ssl;
-        server_name mcp.exemple.invalid;          # nom public du service
-        ssl_certificate     /etc/nginx/certs/mcp.crt;
-        ssl_certificate_key /etc/nginx/certs/mcp.key;
-        access_log /var/log/nginx/mcp_access.log mcp_json;
+        server_name mcp-2026.lab;
+        ssl_certificate     /etc/nginx/certs/lab.crt;
+        ssl_certificate_key /etc/nginx/certs/lab.key;
+        ssl_protocols TLSv1.2 TLSv1.3;
 
-        location /mcp {
-            proxy_pass http://serveur-mcp-interne:6400;
+        # Résolution du serveur à chaque requête (DNS interne de Docker) : nginx
+        # ne s'arrête pas au démarrage si le serveur n'est pas encore là.
+        resolver 127.0.0.11 valid=10s;
+        set $amont http://sentinel-target-mcp-2026:6400;
+
+        location / {
+            proxy_pass $amont;
+            # Host : nginx le RÉÉCRIT vers le nom interne du service (défaut
+            # $proxy_host), car le serveur n'accepte que ses noms internes
+            # (protection anti-rebinding du SDK). Conséquence : le Host
+            # d'origine, donc un éventuel rebinding, n'est visible QUE dans ce
+            # journal ; une sonde placée derrière le proxy voit le nom interne.
+            # Dans cette variante, un Host inconnu n'arrive jamais ici : il est
+            # refusé par le bloc par défaut ci-dessus.
             proxy_http_version 1.1;
             proxy_set_header Connection "";
-            proxy_buffering off;                  # flux SSE
+            # Flux SSE (réponses longues) : pas de mise en tampon.
+            proxy_buffering off;
         }
     }
 }
 ```
+
+Ce qui compte dans cette configuration :
+
+- `$server_addr` et `$server_port` (ajoutés en M9.0) : adresse de l'écouteur du
+  proxy, journalisée pour qu'une requête refusée sans être transmise (pas de
+  serveur en amont) reste attribuable et détectée.
+- nginx choisit le bloc serveur d'après l'en-tête Host ; le SNI ne sert qu'à
+  choisir le certificat. Un Host inconnu tombe donc dans le bloc par défaut,
+  même si le client a présenté un SNI valide (cas testé : SNI `mcp-2026.lab`,
+  Host `evil.attacker.example`, réponse 421).
+- Le journal (`access_log`, déclaré au niveau `http`) couvre les deux blocs.
 
 Bonnes pratiques :
 

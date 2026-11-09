@@ -17,13 +17,30 @@
 # Garde-fous : mémoire >= 1 Go, une seule cible (mcp-2026) + le proxy, conteneurs
 # jetables, nettoyage dans tous les cas. Tout reste sur mcp-sentinel-net.
 # Usage : bash scripts/banc_proxy.sh   (sorties dans mesures/m8.2/)
+#   NGINX_CONF=proxy/nginx/nginx-durci.conf SORTIE=mesures/m9.0-durci bash scripts/banc_proxy.sh
+#   PROXY=envoy PROXY_CONF=proxy/envoy/envoy.yaml SORTIE=mesures/m9.0-envoy bash scripts/banc_proxy.sh
+#   (M9.0 : même banc, proxy nginx ou Envoy, configuration et sortie au choix)
 # =============================================================================
 set -uo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
-M="$ROOT/mesures/m8.2"
+SORTIE_REL="${SORTIE:-mesures/m8.2}"
+M="$ROOT/$SORTIE_REL"
+# Proxy testé : nginx (défaut) ou envoy. PROXY_CONF remplace NGINX_CONF, qui
+# reste accepté pour compatibilité.
+PROXY_TYPE="${PROXY:-nginx}"
+if [ "$PROXY_TYPE" = envoy ]; then
+    PROXY_CONF="${PROXY_CONF:-proxy/envoy/envoy.yaml}"
+    IMG_PROXY="envoyproxy/envoy:v1.34.1"
+    MONTAGES=(-v "$ROOT/$PROXY_CONF":/etc/envoy/envoy.yaml:ro
+              -v "$M/certs":/etc/envoy/certs:ro -v "$M/logs":/var/log/envoy)
+else
+    PROXY_CONF="${PROXY_CONF:-${NGINX_CONF:-proxy/nginx/nginx.conf}}"
+    IMG_PROXY="nginx:1.27.3-alpine"
+    MONTAGES=(-v "$ROOT/$PROXY_CONF":/etc/nginx/nginx.conf:ro
+              -v "$M/certs":/etc/nginx/certs:ro -v "$M/logs":/var/log/nginx)
+fi
 RESEAU="mcp-sentinel-net"
-IMG_NGINX="nginx:1.27.3-alpine"
 IMG_PY="python:3.12.11-slim"
 IMG_CAPTURE="mcp-sentinel-capture:4.99.4"
 PROXY="sentinel-proxy-mcp"
@@ -73,19 +90,17 @@ for _ in $(seq 1 15); do
 done
 [ "$pret" = 1 ] || { echo "[ARRET] cible injoignable" >&2; exit 4; }
 
-echo "[4/7] Proxy nginx (TLS) devant la cible, alias $NOM_PUBLIC"
+echo "[4/7] Proxy $PROXY_TYPE (TLS, $PROXY_CONF) devant la cible, alias $NOM_PUBLIC"
 docker run -d --rm --name "$PROXY" --network "$RESEAU" --ip 172.20.30.20 \
-    --network-alias "$NOM_PUBLIC" \
-    -v "$ROOT/proxy/nginx/nginx.conf":/etc/nginx/nginx.conf:ro \
-    -v "$M/certs":/etc/nginx/certs:ro -v "$M/logs":/var/log/nginx \
-    "$IMG_NGINX" >/dev/null
-sleep 3
+    --network-alias "$NOM_PUBLIC" "${MONTAGES[@]}" "$IMG_PROXY" >/dev/null
+sleep 4
 # nginx écrit ses erreurs dans son fichier, pas sur la sortie Docker. On
 # vérifie que le conteneur tourne ET que son port TLS répond.
 if [ -z "$(docker ps -q -f name="^${PROXY}$")" ] || ! docker run --rm --network "$RESEAU" \
       "$IMG_PY" python -c "import socket;socket.create_connection(('$NOM_PUBLIC',443),timeout=3)" \
       >/dev/null 2>&1; then
-    echo "[ARRET] proxy nginx indisponible :" >&2; cat "$M/logs/error.log" >&2; exit 3
+    echo "[ARRET] proxy $PROXY_TYPE indisponible :" >&2
+    cat "$M/logs/error.log" 2>/dev/null >&2; docker logs "$PROXY" 2>&1 | tail -20 >&2; exit 3
 fi
 
 echo "[5/7] Captures des deux segments, sur l'espace réseau du proxy"
@@ -116,7 +131,7 @@ for seg in tls clair; do
     mkdir -p "$M/zeek/$seg"
     docker run --rm --user "$(id -u):$(id -g)" -v "$ROOT:/data:ro" \
         -v "$M/zeek/$seg:/out" -w /out zeek/zeek:9.0.0 \
-        zeek -C -r "/data/mesures/m8.2/pcap/$seg.pcap" /data/zeek-mcp-sentinel/scripts \
+        zeek -C -r "/data/$SORTIE_REL/pcap/$seg.pcap" /data/zeek-mcp-sentinel/scripts \
         LogAscii::use_json=T >/dev/null 2>&1
     [ -f "$M/zeek/$seg/http.log" ] || : > "$M/zeek/$seg/http.log"
 done

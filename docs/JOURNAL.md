@@ -985,3 +985,21 @@ versionné).
   non remesurée.
 - Mesure lancée une première fois puis interrompue en fin de séance (fichier
   marqué INCOMPLET), refaite en entier à la séance suivante.
+
+### M9.0c Host inconnu : configuration nginx durcie TESTÉE, défaut du parseur corrigé
+- proxy/nginx/nginx-durci.conf : bloc serveur par défaut qui renvoie 421. Banc
+  M8.2 rejoué (scripts/banc_proxy.sh, désormais paramétrable). P06 (Host
+  usurpé) : 200 en M8.2 -> 421.
+- Score A : la tentative bloquée devenait INVISIBLE (proxy_parser ignorait les
+  lignes sans upstream_addr ; le segment en clair ne la voit pas). Défaut
+  anticipé et confirmé par la mesure avant toute correction.
+- Correction (score B) : $server_addr/$server_port journalisés ; requête
+  refusée par le proxy rattachée à son écouteur, REBINDING_DNS seul, hors
+  agrégats ; 3 tests. Résultat : REBINDING, sévérité MOYENNE (tentative
+  bloquée). Non-régression : configuration permissive identique à M8.2.
+- DEPLOIEMENT_PROXY.md : le bloc nginx publié est désormais l'extrait EXACT de
+  la configuration testée (l'ancien bloc différait du fichier testé et
+  contenait un serveur par défaut marqué « non activé »). PLAN_ARTICLE : constat
+  ajouté.
+- Choix de rattachement (écouteur du proxy) signalé au superviseur comme
+  choix à plusieurs options défendables.
