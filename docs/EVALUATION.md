@@ -981,3 +981,25 @@ Leurres : aucun retenu. Faux secret de test : 0 occurrence dans les événements
 MCP-SENTINEL, présent dans la sortie brute des processus d'osquery. Événements
 versés dans Neo4j et relus. Limites : postes gérés seulement, heuristique de
 ligne de commande, linux seul éprouvé, une seule démonstration.
+
+## M9.4 : pistes expérimentales (2026-11-09)
+
+**Classifieur de forme du trafic chiffré** (`docs/CLASSIFIEUR_TLS.md`, résultats
+`docs/classifieur_m9_4/`) : arbre de profondeur 3 sur la forme des flux
+(conn.log). Apprentissage : 82 flux MCP chiffrés générés par nous et 10 246 flux
+TLS de CTU-Normal-32 ; test : 73 flux et 3 076 flux de CTU-Normal-23.
+
+| Jeu | Précision | Rappel | Fausses alertes par heure |
+|---|---|---|---|
+| apprentissage | 0,271 | 1,000 | 55,9 |
+| test | 0,900 | 0,986 | 3,7 |
+| test, autre outil (contrôle ajouté après coup) | 0,864 | 0,654 | 3,7 |
+| référence « flux >= 30 s », test | 0,002 | 0,027 | 554,8 |
+
+Lecture : biais du générateur démontré (symétrie de l'outil echo), mondes
+différents (labo contre 2017) ; piste NON concluante, non intégrée. Constat
+utile : l'heuristique « flux >= 30 s » de la sonde active est inutilisable.
+
+**eBPF** (`docs/ETUDE_EBPF.md`) : étude écrite seulement (outils vérifiés : BCC
+sslsniff, eCapture, Apache-2.0) ; non recommandé hors dernier recours sur des
+serveurs de l'organisation ; aucune implémentation sans décision d'AGRO.

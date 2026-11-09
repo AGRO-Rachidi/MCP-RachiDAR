@@ -309,6 +309,10 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
   relève les configurations MCP des clients (sans en lire le contenu), les
   processus serveurs MCP et leurs ports ; les serveurs stdio, invisibles à
   toute sonde réseau, entrent dans le même graphe Neo4j. Postes gérés seulement.
+- **Pistes évaluées et non retenues** (M9.4) : un classifieur de forme du trafic
+  chiffré (`docs/CLASSIFIEUR_TLS.md`) dont le bon score cachait un biais de notre
+  générateur, démontré par un contrôle ; une étude eBPF écrite seulement
+  (`docs/ETUDE_EBPF.md`).
 - **Modèle de menace** (`docs/MODELE_DE_MENACE.md`) : biens, attaquants,
   hors-périmètre (TLS, NAT, logique applicative), et surtout l'hypothèse de
   placement de la sonde (TAP/miroir, commuté, est-ouest, pods Kubernetes,

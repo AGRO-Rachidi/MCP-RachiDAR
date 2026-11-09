@@ -1097,3 +1097,16 @@ versionné).
 - Graphe local : trois nœuds erronés du premier passage subsistent ; non
   supprimés sans accord d'AGRO (requête de nettoyage dans le rapport). Montre
   le besoin d'une identité stable de serveur (M9.5).
+
+### M9.4 Pistes expérimentales
+- Classifieur interprétable (arbre de profondeur 3, variables de forme du
+  conn.log). Sessions MCP chiffrées générées par nous (vrai client officiel,
+  trois profils, graines 1, 2, 3) ; négatifs TLS de CTU-Normal-32 et 23.
+- Premier résultat trop beau (test 0,90 / 0,986, mieux qu'à l'apprentissage) :
+  la règle apprise exploitait la symétrie de l'outil echo de NOTRE générateur.
+  Contrôle ajouté après coup et dit comme tel : autre outil, rappel 0,654.
+  Piste déclarée non concluante, non intégrée.
+- Constat sur M9.1 : l'heuristique « flux >= 30 s » qui propose des candidats à
+  la sonde active a un rappel de 0 à 3 % et des centaines de fausses alertes par
+  heure. Retrait, déclassement ou réglage : choix à faire valider.
+- eBPF : étude écrite (docs/ETUDE_EBPF.md), sources vérifiées, rien implémenté.

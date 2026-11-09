@@ -141,6 +141,10 @@ inchangé (48/48 dans les quatre configurations).
   (docs/OBJECTIONS_RESTANTES.md).
 - **Trace chez la cible** : chaque sondage laisse une entrée dans les journaux
   du serveur ; `initialize` crée brièvement une session (fermée par `DELETE`).
+- **Candidats « flux long »** : mesuré en M9.4 (docs/CLASSIFIEUR_TLS.md),
+  l'heuristique « flux >= 30 s » rate presque tous les flux MCP du labo et
+  retient des centaines de flux tiers par heure. Elle ne sert plus qu'à
+  remplir la file de la sonde ; son retrait est soumis au superviseur.
 - **Une seule implémentation serveur** testée (SDK Python officiel) ; d'autres
   SDK et serveurs tiers : M9.6.
 
