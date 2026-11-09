@@ -1079,3 +1079,21 @@ versionné).
   (6) horodatage numérique au lieu d'ISO 8601, corrigé.
 - Pays de destination : NON fait (destinations privées dans le labo, base libre
   non vérifiée).
+
+### M9.3 Inventaire des postes par osquery
+- Pack versionné (osquery/mcp_sentinel_pack.conf), parseur
+  analyzer/osquery_parser.py, deux événements de graphe dans neo4j_peupler.
+  Chemins des clients vérifiés le 2026-11-09 (VS Code : chemin utilisateur
+  DÉDUIT du dossier de profil). Contenu des configurations jamais lu.
+- Poste simulé (targets/poste-simule : osquery officiel copié dans l'image
+  Python du labo, vrais serveurs du SDK officiel, deux leurres).
+- Premier passage réel : 4 défauts invisibles aux tests sur données fabriquées
+  (JOIN ... IN sans résultat, doublons des enveloppes su/bash, ports invisibles
+  sans SYS_PTRACE, osquery qui se trouve lui-même). Corrigés et mesurés à
+  nouveau : 5/5 configurations, 3 serveurs, 2/2 ports, 0 leurre.
+- Minimisation : la colonne cmdline retirée de la requête des ports ; secrets
+  expurgés dans les sorties MCP-SENTINEL (0), présents dans la sortie brute des
+  processus d'osquery (comportement de l'agent, documenté).
+- Graphe local : trois nœuds erronés du premier passage subsistent ; non
+  supprimés sans accord d'AGRO (requête de nettoyage dans le rapport). Montre
+  le besoin d'une identité stable de serveur (M9.5).

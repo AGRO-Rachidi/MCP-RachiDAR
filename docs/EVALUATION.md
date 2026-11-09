@@ -963,3 +963,21 @@ Détail et choix : `docs/REGISTRE_MCP.md` ; instantané : `datasets/registre-mcp
   PCAP ; liste blanche efficace. 0 trame émise par le client hors du labo.
 - Limites : instantané daté, noms génériques (faux positifs structurels),
   ECH et DNS chiffré non mesurés, pays de destination non fait.
+
+## M9.3 : inventaire des postes par osquery (2026-11-09)
+
+Détail : `docs/INVENTAIRE_POSTE.md` ; preuves : `docs/osquery_m9_3/`. osquery
+officiel 5.17.0 (image `osquery/osquery:5.17.0-ubuntu24.04`,
+`sha256:e69a308fd35dc9e2c1cffc4ff5a2ddc1adbfb7cb4dfd6d90bc567554ddd7cebb`) sur
+un poste simulé : cinq configurations, trois vrais serveurs du SDK officiel,
+deux leurres.
+
+| Passage | Configurations | Serveurs | Ports | Faux serveurs |
+|---|---|---|---|---|
+| premier passage réel (A) | 1 sur 5 | 8 lignes avec doublons | 0 sur 2 | 1 (osquery lui-même) |
+| après correction (B) | 5 sur 5 | 3, sans doublon | 2 sur 2 (dont 1 exposé au réseau) | 0 |
+
+Leurres : aucun retenu. Faux secret de test : 0 occurrence dans les événements
+MCP-SENTINEL, présent dans la sortie brute des processus d'osquery. Événements
+versés dans Neo4j et relus. Limites : postes gérés seulement, heuristique de
+ligne de commande, linux seul éprouvé, une seule démonstration.

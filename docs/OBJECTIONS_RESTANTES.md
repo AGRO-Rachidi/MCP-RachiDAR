@@ -74,6 +74,11 @@ non protégé qui filtre le Host reste INDETERMINE sans nom connu. Le transport
 local (stdio, loopback) reste hors de portée de toute sonde réseau (M9.3 : agent
 sur poste).
 
+Mise à jour mission 9 (M9.3) : pour les postes GÉRÉS, le transport local est
+désormais couvert par un agent (osquery) : configurations, serveurs stdio,
+serveurs HTTP locaux et exposition au réseau, mesurés sur un poste simulé.
+Reste hors de portée : l'appareil non géré, et le contenu des échanges stdio.
+
 ## 4. Le trafic 2026-07-28 n'a pas de vrai client
 Gravité : IMPORTANTE. Statut M7.7 : TRAITABLE PLUS TARD. Aucun SDK publié ne
 négocie encore la révision 2026-07-28 (constat M5.5) ; les scénarios de cette

@@ -1,0 +1,12 @@
+relation, noeud, cle, detail, expose_reseau
+"CONFIGURE_MCP", "ConfigMCP", "/home/alice/.claude.json", "claude-code", NULL
+"CONFIGURE_MCP", "ConfigMCP", "/home/alice/.config/Claude/claude_desktop_config.json", "claude-desktop", NULL
+"CONFIGURE_MCP", "ConfigMCP", "/home/alice/.config/Code/User/mcp.json", "vscode", NULL
+"CONFIGURE_MCP", "ConfigMCP", "/home/alice/.cursor/mcp.json", "cursor", NULL
+"CONFIGURE_MCP", "ConfigMCP", "/home/alice/projets/appli/.mcp.json", "claude-code-ou-portable", NULL
+"EXPOSES", "MCPServer", "8765", "http", TRUE
+"EXPOSES", "MCPServer", "8766", "http", FALSE
+"EXPOSES", "MCPServer", "stdio:'%mcp-server%'", "stdio-probable", FALSE
+"EXPOSES", "MCPServer", "stdio:agenda-mcp", "stdio-probable", FALSE
+"EXPOSES", "MCPServer", "stdio:meteo-mcp", "stdio-probable", FALSE
+"EXPOSES", "MCPServer", "stdio:notes-mcp", "stdio-probable", FALSE

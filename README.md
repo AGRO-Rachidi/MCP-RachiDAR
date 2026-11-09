@@ -59,6 +59,7 @@ mcp-sentinel-lab/
 │   │                           # désactivée par défaut (M9.1)
 │   ├── registre_mcp.py         # Usage de serveurs MCP publics : SNI/DNS contre
 │   │                           # le registre officiel (M9.2)
+│   ├── osquery_parser.py       # Inventaire des postes (osquery) vers le graphe (M9.3)
 │   ├── politique.py            # Politique déclarative (gouvernance)
 │   ├── neo4j_peupler.py        # Peuplement du graphe Neo4j (couche 4)
 │   ├── tls_metadata.py         # Métadonnées TLS (SNI + JA3), couverture HTTPS
@@ -78,12 +79,13 @@ mcp-sentinel-lab/
 │   ├── fake-pinot/             # Faux serveur Pinot pour prouver le confused deputy
 │   ├── mcp-2026/               # Révision 2026-07-28 : SDK officiel Python mcp 2.3.0
 │   ├── mcp-2026-nonconforme/   # Cible minimale qui ignore les en-têtes Mcp-*
-│   └── mcp-2026-protege/       # SDK officiel en HTTPS, OAuth exigé (M9.1)
+│   ├── mcp-2026-protege/       # SDK officiel en HTTPS, OAuth exigé (M9.1)
+│   └── poste-simule/           # Poste jetable : osquery + vrais serveurs MCP (M9.3)
 │
 ├── rules/sigma/                # Règles Sigma (7) ; rules/wazuh/ : requêtes Lucene
 ├── scripts/                    # Capture sans sudo, génération de trafic réel,
 │                               # journaux Zeek, comparaison attendu/obtenu, corpus
-├── tests/                      # pytest (231 tests) + fixtures réelles étiquetées
+├── tests/                      # pytest (237 tests) + fixtures réelles étiquetées
 ├── docs/                       # Références, Zeek, désynchronisation, MITRE,
 │                               # état de l'art, proposition d'évaluation, journal
 └── docker-compose.yml          # Orchestration du labo (ports liés à 127.0.0.1)
@@ -115,7 +117,7 @@ Sans Docker, à partir des captures réelles versionnées :
 ```bash
 git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
 pip install -r requirements.txt --break-system-packages
-pytest -q                                          # 231 tests
+pytest -q                                          # 237 tests
 python3 scripts/evaluer_corpus.py                  # validation sur le corpus public
 sigma check rules/sigma/*.yml                      # 0 erreur attendu
 ```
@@ -303,6 +305,10 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
   les requêtes DNS des postes sont comparés aux 30 404 noms d'hôte publiés dans
   le registre MCP officiel (instantané du 2026-11-09, CC0). Mesuré : 1 faux
   positif sur 6 088 noms de trafic tiers antérieur à MCP (nom générique).
+- **Inventaire des postes** (`docs/INVENTAIRE_POSTE.md`, M9.3) : un pack osquery
+  relève les configurations MCP des clients (sans en lire le contenu), les
+  processus serveurs MCP et leurs ports ; les serveurs stdio, invisibles à
+  toute sonde réseau, entrent dans le même graphe Neo4j. Postes gérés seulement.
 - **Modèle de menace** (`docs/MODELE_DE_MENACE.md`) : biens, attaquants,
   hors-périmètre (TLS, NAT, logique applicative), et surtout l'hypothèse de
   placement de la sonde (TAP/miroir, commuté, est-ouest, pods Kubernetes,

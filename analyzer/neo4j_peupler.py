@@ -314,11 +314,66 @@ def traiter_connectivite_sortante(tx, a):
          dport=a.get("destination_port"), ts=a.get("timestamp", ""))
 
 
+def traiter_config_poste(tx, evt):
+    """M9.3 : fichier de configuration MCP vu sur un poste (osquery).
+
+    (Host)-[:CONFIGURE_MCP]->(ConfigMCP). Le contenu n'est jamais lu :
+    seuls le chemin, le client déduit, l'empreinte et l'utilisateur."""
+    tx.run("""
+        MERGE (h:Host {ip: $ip})
+        SET h.nom_poste = $poste
+        MERGE (c:ConfigMCP {poste: $poste, chemin: $chemin})
+        SET c.client = $client, c.portee = $portee, c.sha256 = $sha256,
+            c.utilisateur = $utilisateur, c.vu_le = $ts
+        MERGE (h)-[:CONFIGURE_MCP]->(c)
+    """, ip=evt.get("poste_ip") or evt["poste"], poste=evt["poste"],
+         chemin=evt["chemin"], client=evt["client"], portee=evt.get("portee"),
+         sha256=evt.get("sha256"), utilisateur=evt.get("utilisateur"),
+         ts=evt["timestamp"])
+
+
+def traiter_serveur_poste(tx, evt):
+    """M9.3 : serveur MCP vu comme PROCESSUS sur un poste (osquery).
+
+    Clé (ip du poste, port) : un serveur HTTP qui écoute sur le réseau a la
+    MÊME clé que s'il était vu par une sonde réseau (fusion, M9.5). Un serveur
+    stdio reçoit un port symbolique « stdio:<paquet> ». La liste sources dit
+    qui l'a vu."""
+    tx.run("""
+        MERGE (h:Host {ip: $ip})
+        SET h.nom_poste = $poste
+        MERGE (s:MCPServer {ip: $ip, port: $port})
+        ON CREATE SET
+            s.premiere_detection       = $ts,
+            s.authentifie              = true,
+            s.inventorie               = false,
+            s.vulnerable_dns_rebinding = false,
+            s.outils_exposes_sans_auth = false,
+            s.vulnerabilites           = [],
+            s.statut                   = "actif",
+            s.fenetres                 = [],
+            s.nb_observations          = 0,
+            s.nb_requetes              = 0
+        SET s.transport     = $transport,
+            s.paquet        = $paquet,
+            s.commande      = $commande,
+            s.expose_reseau = $expose,
+            s.derniere_observation_poste = $ts,
+            s.sources = [x IN coalesce(s.sources, []) WHERE x <> "poste"] + ["poste"]
+        MERGE (h)-[:EXPOSES]->(s)
+    """, ip=evt.get("poste_ip") or evt["poste"], poste=evt["poste"],
+         port=evt["serveur_port"], transport=evt["transport"], paquet=evt.get("paquet"),
+         commande=evt.get("commande"), expose=evt.get("expose_reseau", False),
+         ts=evt["timestamp"])
+
+
 TRAITEMENTS_GRAPHE = {
     "AGENT_CONNECTE":  traiter_agent_connecte,
     "OUTIL_EXPOSE":    traiter_outil_expose,
     "OUTIL_INVOQUE":   traiter_outil_invoque,
     "SERVEUR_OBSERVE": traiter_serveur_observe,
+    "CONFIG_MCP_POSTE": traiter_config_poste,          # M9.3 (osquery)
+    "SERVEUR_POSTE_OBSERVE": traiter_serveur_poste,    # M9.3 (osquery)
 }
 
 
