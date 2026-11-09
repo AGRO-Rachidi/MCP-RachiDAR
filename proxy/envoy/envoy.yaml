@@ -1,0 +1,109 @@
+# =============================================================================
+# MCP-SENTINEL : proxy inverse Envoy devant un serveur MCP (M9.0).
+#
+# Même rôle que proxy/nginx/nginx.conf : terminer le TLS et journaliser, SANS
+# lire le corps, les en-têtes que la révision 2026-07-28 de MCP recopie
+# (Mcp-Method, Mcp-Name, MCP-Protocol-Version) et la seule PRÉSENCE d'un
+# en-tête d'authentification (jamais sa valeur). Même format de journal que nginx,
+# pour qu'analyzer/proxy_parser.py le lise sans changement de règles.
+#
+# Configuration du LABORATOIRE, version PERMISSIVE (comme le banc nginx de M8.2) :
+# tout Host est accepté et réécrit vers le nom interne du service. La variante
+# durcie est proxy/envoy/envoy-durci.yaml. Testé avec envoyproxy/envoy:v1.34.1.
+# =============================================================================
+static_resources:
+  listeners:
+  - name: mcp_tls
+    address:
+      socket_address: { address: 0.0.0.0, port_value: 443 }
+    # Lit le SNI de la poignée de main TLS : sans ce filtre d'écoute,
+    # %REQUESTED_SERVER_NAME% reste vide (constaté au banc M9.0, score A).
+    listener_filters:
+    - name: envoy.filters.listener.tls_inspector
+      typed_config:
+        "@type": type.googleapis.com/envoy.extensions.filters.listener.tls_inspector.v3.TlsInspector
+    filter_chains:
+    - transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+          common_tls_context:
+            tls_certificates:
+            - certificate_chain: { filename: /etc/envoy/certs/lab.crt }
+              private_key: { filename: /etc/envoy/certs/lab.key }
+      filters:
+      - name: envoy.filters.network.http_connection_manager
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+          stat_prefix: mcp
+          access_log:
+          - name: envoy.access_loggers.file
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.access_loggers.file.v3.FileAccessLog
+              path: /var/log/envoy/mcp_access.log
+              log_format:
+                json_format:
+                  ts: "%START_TIME(%s.%3f)%"
+                  client_ip: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+                  client_port: "%DOWNSTREAM_REMOTE_PORT%"
+                  # Écouteur du proxy : repli quand la requête n'est pas
+                  # transmise (Host inconnu refusé), voir proxy_parser.py.
+                  server_addr: "%DOWNSTREAM_LOCAL_ADDRESS_WITHOUT_PORT%"
+                  server_port: "%DOWNSTREAM_LOCAL_PORT%"
+                  sni: "%REQUESTED_SERVER_NAME%"
+                  tls: "%DOWNSTREAM_TLS_VERSION%"
+                  # Host REÇU du client, recopié par le filtre header_mutation
+                  # ci-dessous AVANT la réécriture. %REQ(:AUTHORITY)% donnerait le
+                  # Host DÉJÀ RÉÉCRIT (le routeur modifie les en-têtes en place) :
+                  # le rebinding serait effacé du journal (constaté, score A).
+                  host: "%REQ(X-MCP-SENTINEL-HOST-ORIGINE)%"
+                  method: "%REQ(:METHOD)%"
+                  uri: "%REQ(:PATH)%"
+                  status: "%RESPONSE_CODE%"
+                  upstream_addr: "%UPSTREAM_HOST%"
+                  # PRÉSENCE seulement (booléen calculé par CEL), JAMAIS
+                  # %REQ(AUTHORIZATION)%, qui journaliserait la valeur du jeton.
+                  # Mêmes en-têtes que mcp_common.AUTH_HEADERS.
+                  auth_present: "%CEL('authorization' in request.headers || 'x-api-key' in request.headers || 'x-auth-token' in request.headers || 'x-mcp-token' in request.headers)%"
+                  mcp_method_header: "%REQ(MCP-METHOD)%"
+                  mcp_name_header: "%REQ(MCP-NAME)%"
+                  mcp_protocol_version: "%REQ(MCP-PROTOCOL-VERSION)%"
+          route_config:
+            virtual_hosts:
+            - name: mcp
+              domains: ["*"]
+              routes:
+              - match: { prefix: "/" }
+                route:
+                  cluster: mcp_2026
+                  # Le serveur n'accepte que ses noms internes : comme nginx,
+                  # on réécrit le Host (Envoy le TRANSMET tel quel par défaut).
+                  host_rewrite_literal: "sentinel-target-mcp-2026:6400"
+                  timeout: 0s
+          http_filters:
+          # Recopie le Host reçu dans un en-tête interne, en ÉCRASANT toute
+          # valeur envoyée par le client (sinon un attaquant pourrait forger
+          # ce que le journal croit être le Host d'origine). Effet de bord :
+          # l'en-tête est aussi transmis au serveur (sans secret).
+          - name: envoy.filters.http.header_mutation
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.http.header_mutation.v3.HeaderMutation
+              mutations:
+                request_mutations:
+                - append:
+                    header: { key: x-mcp-sentinel-host-origine, value: "%REQ(:AUTHORITY)%" }
+                    append_action: OVERWRITE_IF_EXISTS_OR_ADD
+          - name: envoy.filters.http.router
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+  clusters:
+  - name: mcp_2026
+    type: STRICT_DNS
+    dns_lookup_family: V4_ONLY
+    load_assignment:
+      cluster_name: mcp_2026
+      endpoints:
+      - lb_endpoints:
+        - endpoint:
+            address:
+              socket_address: { address: sentinel-target-mcp-2026, port_value: 6400 }

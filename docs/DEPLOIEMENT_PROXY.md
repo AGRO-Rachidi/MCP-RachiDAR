@@ -184,46 +184,144 @@ python3 analyzer/proxy_parser.py /var/log/nginx/mcp_access.log \
 
 Les alertes ont le même format que celles des autres sondes : elles alimentent
 les mêmes règles Sigma, le graphe Neo4j et le tableau de bord. `origine` vaut
-`proxy-nginx`. Le serveur identifié est celui EN AMONT (`upstream_addr`), c'est
+`proxy-nginx` par défaut (`--origine proxy-envoy` pour un journal Envoy). Le serveur identifié est celui EN AMONT (`upstream_addr`), c'est
 lui que décrit la politique.
 
-## Exemple Envoy (NON testé dans le labo)
+## Configuration Envoy (TESTÉE dans le labo, Envoy 1.34.1, M9.0d)
 
-Seul nginx a été mesuré. L'exemple Envoy ci-dessous transpose la même idée et
-repose sur la documentation officielle des formats de journal
-(https://www.envoyproxy.io/docs/envoy/latest/configuration/advanced/substitution_formatter),
-qui documente `%REQ(...)%` et `%CEL(...)%`. **Point à vérifier sur votre version
-d'Envoy** : la page ne documente pas de moyen direct de journaliser la seule
-présence d'un en-tête ; l'expression ci-dessous utilise l'opérateur `in` standard
-du langage CEL. Ne JAMAIS utiliser `%REQ(AUTHORIZATION)%`, qui journaliserait la
-valeur du jeton. Si la vérification échoue, retirer ce champ plutôt que de
-journaliser la valeur.
+Extrait EXACT de `proxy/envoy/envoy-durci.yaml`, rejoué au même banc que nginx
+(`PROXY=envoy PROXY_CONF=proxy/envoy/envoy-durci.yaml bash scripts/banc_proxy.sh`)
+avec l'image `envoyproxy/envoy:v1.34.1`. Avec le parseur corrigé, le tableau de
+correspondance est IDENTIQUE à celui de nginx durci (docs/EVALUATION.md,
+section M9.0d). La variante permissive (`proxy/envoy/envoy.yaml`) ne diffère que
+par l'absence du refus des Host inconnus.
 
 ```yaml
-access_log:
-- name: envoy.access_loggers.file
-  typed_config:
-    "@type": type.googleapis.com/envoy.extensions.access_loggers.file.v3.FileAccessLog
-    path: /var/log/envoy/mcp_access.log
-    log_format:
-      json_format:
-        ts: "%START_TIME(%s.%3f)%"
-        client_ip: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
-        host: "%REQ(:AUTHORITY)%"
-        method: "%REQ(:METHOD)%"
-        uri: "%REQ(:PATH)%"
-        status: "%RESPONSE_CODE%"
-        upstream_addr: "%UPSTREAM_HOST%"
-        auth_present: "%CEL('authorization' in request.headers)%"
-        mcp_method_header: "%REQ(MCP-METHOD)%"
-        mcp_name_header: "%REQ(MCP-NAME)%"
-        mcp_protocol_version: "%REQ(MCP-PROTOCOL-VERSION)%"
+static_resources:
+  listeners:
+  - name: mcp_tls
+    address:
+      socket_address: { address: 0.0.0.0, port_value: 443 }
+    # Lit le SNI de la poignée de main TLS : sans ce filtre d'écoute,
+    # %REQUESTED_SERVER_NAME% reste vide (constaté au banc M9.0, score A).
+    listener_filters:
+    - name: envoy.filters.listener.tls_inspector
+      typed_config:
+        "@type": type.googleapis.com/envoy.extensions.filters.listener.tls_inspector.v3.TlsInspector
+    filter_chains:
+    - transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+          common_tls_context:
+            tls_certificates:
+            - certificate_chain: { filename: /etc/envoy/certs/lab.crt }
+              private_key: { filename: /etc/envoy/certs/lab.key }
+      filters:
+      - name: envoy.filters.network.http_connection_manager
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+          stat_prefix: mcp
+          access_log:
+          - name: envoy.access_loggers.file
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.access_loggers.file.v3.FileAccessLog
+              path: /var/log/envoy/mcp_access.log
+              log_format:
+                json_format:
+                  ts: "%START_TIME(%s.%3f)%"
+                  client_ip: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+                  client_port: "%DOWNSTREAM_REMOTE_PORT%"
+                  # Écouteur du proxy : repli quand la requête n'est pas
+                  # transmise (Host inconnu refusé), voir proxy_parser.py.
+                  server_addr: "%DOWNSTREAM_LOCAL_ADDRESS_WITHOUT_PORT%"
+                  server_port: "%DOWNSTREAM_LOCAL_PORT%"
+                  sni: "%REQUESTED_SERVER_NAME%"
+                  tls: "%DOWNSTREAM_TLS_VERSION%"
+                  # Host REÇU du client, recopié par le filtre header_mutation
+                  # ci-dessous AVANT la réécriture. %REQ(:AUTHORITY)% donnerait le
+                  # Host DÉJÀ RÉÉCRIT (le routeur modifie les en-têtes en place) :
+                  # le rebinding serait effacé du journal (constaté, score A).
+                  host: "%REQ(X-MCP-SENTINEL-HOST-ORIGINE)%"
+                  method: "%REQ(:METHOD)%"
+                  uri: "%REQ(:PATH)%"
+                  status: "%RESPONSE_CODE%"
+                  upstream_addr: "%UPSTREAM_HOST%"
+                  # PRÉSENCE seulement (booléen calculé par CEL), JAMAIS
+                  # %REQ(AUTHORIZATION)%, qui journaliserait la valeur du jeton.
+                  # Mêmes en-têtes que mcp_common.AUTH_HEADERS.
+                  auth_present: "%CEL('authorization' in request.headers || 'x-api-key' in request.headers || 'x-auth-token' in request.headers || 'x-mcp-token' in request.headers)%"
+                  mcp_method_header: "%REQ(MCP-METHOD)%"
+                  mcp_name_header: "%REQ(MCP-NAME)%"
+                  mcp_protocol_version: "%REQ(MCP-PROTOCOL-VERSION)%"
+          route_config:
+            virtual_hosts:
+            - name: mcp
+              domains: ["mcp-2026.lab", "mcp-2026.lab:443"]
+              routes:
+              - match: { prefix: "/" }
+                route:
+                  cluster: mcp_2026
+                  # Le serveur n'accepte que ses noms internes : comme nginx,
+                  # on réécrit le Host (Envoy le TRANSMET tel quel par défaut).
+                  host_rewrite_literal: "sentinel-target-mcp-2026:6400"
+                  timeout: 0s
+            # Tout autre Host : refus direct, sans contacter le serveur.
+            - name: host_inconnu
+              domains: ["*"]
+              routes:
+              - match: { prefix: "/" }
+                direct_response: { status: 421 }
+          http_filters:
+          # Recopie le Host reçu dans un en-tête interne, en ÉCRASANT toute
+          # valeur envoyée par le client (sinon un attaquant pourrait forger
+          # ce que le journal croit être le Host d'origine). Effet de bord :
+          # l'en-tête est aussi transmis au serveur (sans secret).
+          - name: envoy.filters.http.header_mutation
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.http.header_mutation.v3.HeaderMutation
+              mutations:
+                request_mutations:
+                - append:
+                    header: { key: x-mcp-sentinel-host-origine, value: "%REQ(:AUTHORITY)%" }
+                    append_action: OVERWRITE_IF_EXISTS_OR_ADD
+          - name: envoy.filters.http.router
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+  clusters:
+  - name: mcp_2026
+    type: STRICT_DNS
+    dns_lookup_family: V4_ONLY
+    load_assignment:
+      cluster_name: mcp_2026
+      endpoints:
+      - lb_endpoints:
+        - endpoint:
+            address:
+              socket_address: { address: sentinel-target-mcp-2026, port_value: 6400 }
 ```
 
-Différences avec nginx à prévoir dans `proxy_parser.py` si l'on déploie Envoy :
-un en-tête absent y vaut `"-"` (et non une chaîne vide), le port client n'est pas
-séparé, et `auth_present` peut sortir en texte. Ces adaptations n'ont pas été
-écrites ni testées.
+Trois pièges trouvés en TESTANT (le premier exemple publié, non testé, tombait
+dans les deux premiers) :
+
+- **Le Host journalisé est celui APRÈS réécriture.** Envoy modifie les
+  en-têtes en place ; avec `host_rewrite_literal`, `%REQ(:AUTHORITY)%` donne le
+  nom interne et un Host usurpé (rebinding) disparaît du journal SANS AUCUN
+  SIGNE. D'où le filtre `header_mutation`, avant le routeur, qui recopie le Host
+  reçu en écrasant toute valeur fournie par le client (vérifié avec un en-tête
+  forgé dans les deux sens).
+- **SNI vide** sans le filtre d'écoute `tls_inspector`.
+- **Types du journal** : ports et codes en nombres, en-tête absent à `null`,
+  `auth_present` en CHAÎNE `"true"`/`"false"` (sortie de `%CEL(...)%`).
+  `proxy_parser.py` accepte ces formes depuis M9.0d.
+
+Ne JAMAIS remplacer l'expression CEL par `%REQ(AUTHORIZATION)%`, qui
+journaliserait la valeur du jeton. Vérifié : aucun jeton dans les journaux du
+banc. Analyse : `proxy_parser.py <journal> --origine proxy-envoy`.
+
+Remarque : `envoy --mode validate` plante sur cette version même avec cette
+configuration, qui démarre et fonctionne normalement ; valider par un démarrage
+réel.
 
 ## Limites
 
@@ -233,4 +331,5 @@ séparé, et `auth_present` peut sortir en texte. Ces adaptations n'ont pas ét�
 - `Mcp-Name` et `Mcp-Method` sont DÉCLARATIFS : un client malveillant peut
   mentir, et seul le corps fait foi. Le proxy n'est pas une protection contre la
   désynchronisation ; un serveur conforme, lui, la refuse.
-- Une seule configuration testée (nginx 1.27.3, un serveur, 8 scénarios).
+- Configurations testées : nginx 1.27.3 et Envoy 1.34.1, chacune en version
+  permissive et durcie, un seul serveur, 8 scénarios, un essai par configuration.

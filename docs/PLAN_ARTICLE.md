@@ -96,9 +96,15 @@ and Shadow MCP Servers for Resource-Constrained SOCs ».
 - Constat de déploiement à énoncer (M8.2, M9.0) : un proxy inverse qui réécrit
   le Host vers le nom interne NEUTRALISE la protection du serveur contre le
   rebinding DNS (Host usurpé accepté, 200, mesuré). Parade testée : le proxy
-  refuse lui-même tout Host inconnu (nginx, bloc serveur par défaut, 421) ; la
-  tentative reste détectée par le journal du proxy après correction du parseur
-  (scores A et B, docs/EVALUATION.md partie 6, docs/DEPLOIEMENT_PROXY.md).
+  refuse lui-même tout Host inconnu (nginx, bloc serveur par défaut, 421 ; Envoy,
+  hôte virtuel par défaut en réponse directe 421) ; la tentative reste détectée
+  par le journal du proxy après correction du parseur (scores A et B,
+  docs/EVALUATION.md partie 6 et M9.0d, docs/DEPLOIEMENT_PROXY.md).
+- Corollaire mesuré (M9.0d) : la JOURNALISATION elle-même peut effacer
+  l'attaque. Envoy journalise le Host après réécriture : sans précaution, le
+  rebinding disparaît du journal en silence. Une configuration de sonde non
+  testée est un angle mort potentiel, d'où la règle « aucune configuration
+  publiée sans test ».
 - Placement de la sonde (TAP/miroir, commuté, est-ouest, Kubernetes, local) :
   ce qui est vu / partiel / invisible (docs/MODELE_DE_MENACE.md).
 - Liste assumée des objections d'un relecteur hostile, classées par traitabilité

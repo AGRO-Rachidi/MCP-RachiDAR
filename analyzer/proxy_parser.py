@@ -121,6 +121,18 @@ def est_mcp(enreg):
             or bool(_methode(enreg)))
 
 
+def _auth_presente(valeur):
+    """Présence d'un en-tête d'authentification. nginx écrit un booléen JSON
+    (true/false) ; Envoy écrit une CHAÎNE ("true"/"false"), car la commande
+    %CEL(...)% de son journal JSON sort du texte. Avant M9.0d, seul le booléen
+    était reconnu : un client authentifié derrière Envoy déclenchait à tort
+    AUTH_ABSENTE (faux positif mesuré, score A). Toute autre valeur = absent
+    (choix prudent : mieux vaut une alerte de trop qu'un trou silencieux)."""
+    if valeur is True:
+        return True
+    return isinstance(valeur, str) and valeur.strip().lower() == "true"
+
+
 def _en_tetes(enreg):
     """En-têtes au format attendu par mcp_common. La valeur d'autorisation est
     inconnue (jamais journalisée) et inutile : les règles testent la présence."""
@@ -132,7 +144,7 @@ def _en_tetes(enreg):
                        ("mcp_protocol_version", "mcp-protocol-version")):
         if enreg.get(champ):
             en_tetes[nom] = enreg[champ]
-    if enreg.get("auth_present") is True:
+    if _auth_presente(enreg.get("auth_present")):
         en_tetes["authorization"] = "(présent, valeur non journalisée)"
     return en_tetes
 
@@ -256,10 +268,14 @@ def main():
     ap.add_argument("journal", help="journal JSON du proxy (une ligne par requête)")
     ap.add_argument("-p", "--politique", help="politique déclarative (YAML)")
     ap.add_argument("-l", "--log", help="fichier JSONL où écrire les alertes")
+    # Le format de journal est commun à nginx et Envoy (M9.0d) : seul le champ
+    # origine des alertes dit d'où elles viennent, pour la traçabilité.
+    ap.add_argument("--origine", default="proxy-nginx",
+                    help="étiquette des alertes (proxy-nginx, proxy-envoy...)")
     args = ap.parse_args()
     politique = Politique.charger(args.politique) if args.politique else None
     alertes = analyser_journal_proxy(args.journal, chemin_log=args.log,
-                                     politique=politique)
+                                     politique=politique, origine=args.origine)
     for a in alertes:
         print(f"{a['type']:34} {a.get('serveur_ip')}:{a.get('serveur_port')} "
               f"{a.get('methode', '')} -> {a.get('resultat')} ({a.get('severite')})")

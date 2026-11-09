@@ -157,3 +157,44 @@ def test_refus_proxy_hors_agregats_serveur(tmp_path):
     # HOTES_MULTIPLES pour l'écouteur du proxy.
     alertes = analyser_lignes(tmp_path, [refusee(22), refusee(23, host="autre.example")])
     assert {a["type"] for a in alertes} == {"REBINDING_DNS"}
+
+
+# --- M9.0d : format du journal d'Envoy (proxy/envoy/envoy.yaml) ---------------
+# Envoy type les valeurs autrement que nginx : ports et codes en NOMBRES, champs
+# absents à null, et auth_present en CHAÎNE "true"/"false" (sortie de %CEL%).
+
+def envoy(port_client, **champs):
+    base = {"ts": str(1793700000.0 + port_client), "client_ip": "172.20.30.251",
+            "client_port": port_client, "server_addr": "172.20.30.20",
+            "server_port": 443, "sni": "mcp-2026.lab", "host": HOTE,
+            "method": "POST", "uri": "/mcp", "status": 200,
+            "upstream_addr": AMONT, "auth_present": "false",
+            "mcp_method_header": "tools/list", "mcp_name_header": None,
+            "mcp_protocol_version": "2026-07-28"}
+    base.update(champs)
+    return base
+
+
+def test_envoy_auth_chaine_true_reconnue(tmp_path):
+    # Faux positif du score A : "true" (chaîne) n'était pas lu comme présent.
+    assert analyser_lignes(tmp_path, [envoy(30, auth_present="true")]) == []
+
+
+def test_envoy_auth_chaine_false_alerte(tmp_path):
+    t = types_par_port(analyser_lignes(tmp_path, [envoy(31)]))
+    assert t[31] == {"AUTH_ABSENTE", "INVENTAIRE_OUTILS_EXPOSE"}
+
+
+def test_envoy_valeurs_nulles_et_nombres(tmp_path):
+    # Méthode absente (null), version obsolète : seule la version alerte.
+    c = envoy(32, mcp_method_header=None, mcp_protocol_version="2025-06-18")
+    t = types_par_port(analyser_lignes(tmp_path, [c]))
+    assert t[32] == {"VERSION_PROTOCOLE_OBSOLETE"}
+
+
+def test_envoy_refus_421_rebinding(tmp_path):
+    c = envoy(33, host="evil.attacker.example", status=421,
+              upstream_addr=None, auth_present="true")
+    alertes = analyser_lignes(tmp_path, [c])
+    assert [a["type"] for a in alertes] == ["REBINDING_DNS"]
+    assert alertes[0]["refusee_par_proxy"] is True

@@ -1003,3 +1003,26 @@ versionné).
   ajouté.
 - Choix de rattachement (écouteur du proxy) signalé au superviseur comme
   choix à plusieurs options défendables.
+
+### M9.0d Envoy : exemple enfin TESTÉ au même banc, trois défauts corrigés
+- Image figée envoyproxy/envoy:v1.34.1 (157 Mo décompressés). Même banc que
+  nginx (PROXY=envoy), configurations permissive et durcie (421 sur Host
+  inconnu), 8 scénarios, 5 points d'observation.
+- Score A (configuration initiale, parseur gelé) : faux positif AUTH_ABSENTE sur
+  les clients authentifiés, rebinding P06 INVISIBLE. Trois causes : (1) Envoy
+  journalise le Host APRÈS sa réécriture par le routeur ; (2) SNI vide sans
+  tls_inspector ; (3) %CEL% sort la chaîne "true", le parseur n'attendait que le
+  booléen de nginx.
+- Corrections : filtre header_mutation qui recopie le Host reçu (en écrasant
+  toute valeur forgée, vérifié dans les deux sens), tls_inspector, et
+  _auth_presente dans proxy_parser.py (4 tests). Option --origine ajoutée.
+- Score B : identique cellule par cellule à nginx, permissif comme durci.
+- Leçon pour le constat de déploiement : avec la configuration initiale et le
+  parseur corrigé, le rebinding disparaît EN SILENCE. Une configuration de
+  journalisation non testée peut créer un angle mort sans aucun signe visible.
+  La remarque de M8.2 sur l'expression CEL est levée (elle fonctionne en v1.34.1).
+- Limite : envoy --mode validate plante sur cette version même avec une
+  configuration valide ; cause non analysée, seul le démarrage réel fait foi.
+  Un seul essai par configuration, une seule version d'Envoy.
+- Effet de bord assumé : l'en-tête interne x-mcp-sentinel-host-origine est aussi
+  transmis au serveur en amont (il ne contient que le Host, aucun secret).

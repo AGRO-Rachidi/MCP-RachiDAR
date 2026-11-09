@@ -863,3 +863,56 @@ Choix de conception à faire valider (plusieurs options défendables) : une
 requête refusée par le proxy est rattachée à l'adresse réellement contactée
 (l'écouteur du proxy), plutôt qu'au service déclaré derrière lui ou à un type
 d'alerte nouveau. Ce choix ne suppose rien que le journal ne dise.
+
+## M9.0d : Envoy testé au même banc que nginx, scores A et B (2026-11-09)
+
+L'exemple Envoy publié en M8.2 n'avait jamais été exécuté. Il est désormais
+testé (image figée `envoyproxy/envoy:v1.34.1`,
+`sha256:007da57c2c328a90bd4e6d99b70bd899132f1b4a9426ccafe25437cf84a60c14`),
+même banc (`scripts/banc_proxy.sh`, `PROXY=envoy`), mêmes 8 scénarios, mêmes 5
+points d'observation. Seules les lignes qui diffèrent de nginx sont montrées ;
+toutes les autres cellules sont identiques au tableau nginx correspondant.
+
+| Configuration Envoy | Parseur | P02 (authentifié, sain) | P06 (Host usurpé) | Niveau serveur (proxy) |
+|---|---|---|---|---|
+| initiale (`host` = `%REQ(:AUTHORITY)%`, sans `tls_inspector`) | v0.9.4 (A) | **AUTH, INVENTAIRE** (faux positif) | AUTH, INVENTAIRE ; **rebinding invisible** | aucune |
+| initiale | corrigé (B) | aucune | **aucune : rebinding invisible, en silence** | aucune |
+| permissive corrigée (`proxy/envoy/envoy.yaml`) | v0.9.4 (A) | **AUTH, INVENTAIRE** (faux positif) | AUTH, INVENTAIRE, REBINDING | HOTES_MULTIPLES |
+| permissive corrigée | corrigé (B) | aucune | REBINDING | HOTES_MULTIPLES |
+| durcie (`proxy/envoy/envoy-durci.yaml`) | v0.9.4 (A) | **AUTH, INVENTAIRE** (faux positif) | 421, REBINDING | aucune |
+| durcie | corrigé (B) | aucune | 421, REBINDING (`refusee_par_proxy`, MOYENNE) | aucune |
+
+Les deux lignes B des configurations corrigées sont IDENTIQUES, cellule par
+cellule, aux tableaux nginx correspondants (permissif de M9.0 et durci score B),
+vérifié par `diff`.
+
+Trois défauts trouvés en exécutant enfin l'exemple :
+
+1. **Host réécrit dans le journal** (configuration) : Envoy journalise les
+   en-têtes APRÈS que le routeur les a modifiés en place ; avec
+   `host_rewrite_literal`, `%REQ(:AUTHORITY)%` donne le nom interne et le Host
+   usurpé disparaît. Correction : le filtre `header_mutation`, placé avant le
+   routeur, recopie le Host reçu dans `x-mcp-sentinel-host-origine` en ÉCRASANT
+   toute valeur fournie par le client. Vérifié par un essai d'en-tête forgé dans
+   les deux sens (Host usurpé avec en-tête « légitime », Host légitime avec
+   en-tête « usurpé ») : le journal porte chaque fois le vrai Host
+   (`docs/proxy_m9_0/envoy_entete_forge_mcp_access.log`).
+2. **SNI vide** (configuration) : `%REQUESTED_SERVER_NAME%` reste `null` sans le
+   filtre d'écoute `tls_inspector`. Ajouté.
+3. **`auth_present` en chaîne** (parseur) : la commande `%CEL(...)%` sort `"true"`
+   ou `"false"` (texte), nginx un booléen JSON ; `proxy_parser.py` ne reconnaissait
+   que le booléen, d'où AUTH_ABSENTE à tort sur tout client authentifié. Corrigé
+   (`_auth_presente`), 4 tests ajoutés au format Envoy (nombres, `null`, chaîne).
+
+L'expression CEL de présence (`'authorization' in request.headers || ...`),
+marquée « à vérifier » en M8.2, fonctionne en v1.34.1 : `true` sur P02 et P06 (les deux scénarios
+authentifiés) seulement, et le jeton n'apparaît dans aucun journal. Les prédictions écrites
+en M8.2 sans test étaient en partie fausses : un en-tête absent sort `null` (et non
+`"-"`), et le port client est bien disponible (`%DOWNSTREAM_REMOTE_PORT%`).
+
+Remarque : `envoy --mode validate` plante sur cette version (« ThreadLocalInjectableSingleton
+used prior to initialization ») même avec une configuration qui démarre et
+fonctionne ensuite normalement ; seul le démarrage réel a servi de juge. Cause
+non analysée. Preuves : `docs/proxy_m9_0/correspondance_envoy_*` et
+`envoy_*_mcp_access.log`. Nouvelle option `--origine proxy-envoy` du parseur pour
+étiqueter les alertes.
