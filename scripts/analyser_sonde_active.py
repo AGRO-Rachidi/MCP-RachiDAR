@@ -147,12 +147,19 @@ def alertes_sur_sonde(d):
     """Sonde passive (Zeek) sur la capture de la sonde active, scores A et B."""
     http = os.path.join(d, "zeek/actif/http.log")
     pol_b = os.path.join(RACINE, "policy/mcp_autorises.yml")
-    donnees = yaml.safe_load(open(pol_b, encoding="utf-8"))
-    donnees["sonde_active"].pop("adresses_source", None)
+    sans = yaml.safe_load(open(pol_b, encoding="utf-8"))
+    sans["sonde_active"].pop("adresses_source", None)
+    adresse = yaml.safe_load(open(pol_b, encoding="utf-8"))   # dépôt : journaux vides
+    correle = yaml.safe_load(open(pol_b, encoding="utf-8"))
+    correle["sonde_active"]["journaux"] = [
+        os.path.join(d, f"{n}.jsonl") for n in
+        ("journal_sonde", "journal_balayage", "journal_balayage_sans_noms")]
     print("\n| Politique | Alertes passives sur le trafic de NOTRE sonde | Requêtes écartées |")
     print("|---|---|---|")
-    for nom, pol in (("score A : sans adresses_source", Politique(donnees)),
-                     ("score B : politique du dépôt", Politique.charger(pol_b))):
+    for nom, pol in (("A : aucun filtre", Politique(sans)),
+                     ("adresse déclarée, sans journal (rien n'est écarté)", Politique(adresse)),
+                     ("B : adresse + journal corrélé (port source, cible, instant)",
+                      Politique(correle))):
         with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()), \
                 redirect_stderr(io.StringIO()):
             r = z.analyser_zeek_http(http, os.path.join(tmp, "a.jsonl"), politique=pol)

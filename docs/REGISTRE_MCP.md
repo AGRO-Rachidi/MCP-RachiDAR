@@ -88,3 +88,38 @@ l'IPv4 (`-f ip`) et aucun journal publié ne les contient.
   être évaluée. Base libre candidate (DB-IP Lite) : licence NON VÉRIFIÉE.
 - **Attribution DNS** : derrière un résolveur d'entreprise, la sonde voit le
   résolveur et non le poste, sauf si elle est placée avant lui.
+
+## Domaines mixtes et empoisonnement du registre (décision du superviseur)
+
+Le registre est à publication OUVERTE : n'importe qui peut y déclarer comme
+point d'accès MCP le domaine d'un site très fréquenté. Constaté dans
+l'instantané : `huggingface.co` y figure ; le faux positif `gtmetrix.com` (CTU)
+relevait du même cas (domaine principal d'un éditeur qui sert aussi son site).
+Le registre est donc traité comme une donnée NON FIABLE.
+
+Règle (2026-11-09) : un domaine qui sert à la fois du web et du MCP est MIXTE.
+Critère hors ligne, approximatif et assumé : un nom générique (sans « mcp ») est
+réputé mixte, car vérifier qu'un domaine sert un site exigerait de le contacter.
+
+| Observation sur un domaine mixte | Sortie |
+|---|---|
+| SNI ou DNS seul | `MCP_EXTERNE_INVENTAIRE`, INFO (aucune règle Sigma) |
+| requête vers le chemin MCP déclaré, vue dans un journal de proxy (`--proxy-log`) | `MCP_EXTERNE_UTILISE`, MOYENNE |
+| requête vers un autre chemin (le site web) | rien |
+| chemin MCP déclaré à la racine `/` | aucune preuve de chemin possible : inventaire |
+
+La confirmation active n'est pas proposée : un serveur EXTERNE n'est jamais sondé.
+
+| Données (mêmes fichiers) | Avant | Après |
+|---|---|---|
+| CTU-Normal-32 | 1 alerte BASSE (`gtmetrix.com`) | 0 alerte, 1 inventaire INFO |
+| CTU-Normal-23 | 0 | 0 |
+| Démonstration, Zeek | 3 alertes | 2 alertes, 1 inventaire (le nom générique) |
+| Démonstration, PCAP | 2 alertes | 1 alerte, 1 inventaire |
+
+**Prix de la règle** : 22 366 des 30 404 noms indexés (74 %) sont génériques ;
+leur usage ne produit plus d'alerte sans journal de proxy, y compris pour de
+vrais services MCP sur un nom générique (par exemple `api.githubcopilot.com`,
+point d'accès du serveur MCP de GitHub). On échange du rappel contre de la
+précision ; l'inventaire garde la trace. Preuves :
+`docs/registre_m9_2/domaines_mixtes_scoreB_*.jsonl`.

@@ -31,3 +31,10 @@ jobs:
 
       - name: Validation des règles Sigma
         run: sigma check rules/sigma/*.yml
+
+      # M9 : une capture du labo contenait des données de la machine hôte, et une
+      # fixture la MAC réelle de la carte Wi-Fi. Ce contrôle échoue si un fichier
+      # versionné contient une adresse hors labo, une MAC de vraie carte, le nom
+      # de la machine de développement ou un jeton.
+      - name: Contrôle des fuites dans les fichiers publiés
+        run: python scripts/controle_fuites.py

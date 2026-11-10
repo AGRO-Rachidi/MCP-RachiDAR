@@ -22,6 +22,9 @@ conteneurs) alors que les noms restent.
 Dépendance : PyYAML (déjà requise par les tests des règles Sigma).
 """
 
+import json
+import os
+
 import yaml
 
 TYPES_POLITIQUE = {"SERVEUR_NON_DECLARE", "OUTIL_NON_AUTORISE",
@@ -52,6 +55,15 @@ class Politique:
         sonde = donnees.get("sonde_active") or {}
         self.sources_sonde_active = {str(ip) for ip in
                                      sonde.get("adresses_source") or []}
+        # Décision du superviseur (point d'étape M9) : l'adresse seule est
+        # usurpable (empoisonnement ARP). Un échange n'est écarté que s'il
+        # correspond à une ligne du JOURNAL de la sonde : même adresse ET même
+        # port source, même cible, envoi dans la fenêtre. Sans journal, rien
+        # n'est écarté (par défaut on alerte).
+        self.fenetre_sonde = float(sonde.get("fenetre_correlation_secondes", 10))
+        self.envois_sonde = {}
+        for chemin in sonde.get("journaux") or []:
+            self.charger_journal_sonde(chemin)
         self.serveurs = []
         for s in donnees.get("serveurs") or []:
             sorties = []
@@ -107,9 +119,38 @@ class Politique:
 
     # -- règles ------------------------------------------------------------------
 
-    def est_sonde_active(self, ip):
-        """Vrai si l'adresse est une source déclarée de notre sonde active."""
-        return bool(ip) and str(ip) in self.sources_sonde_active
+    def charger_journal_sonde(self, chemin):
+        """Indexe les requêtes ENVOYÉES par la sonde : (ip, port source) -> liste
+        de (instant d'envoi, cible « ip:port »)."""
+        from datetime import datetime
+        if not os.path.exists(chemin):
+            return
+        with open(chemin, encoding="utf-8") as f:
+            for ligne in f:
+                try:
+                    e = json.loads(ligne)
+                    ip_src, _, p_src = (e.get("source") or "").rpartition(":")
+                    t = datetime.fromisoformat(e["ts_envoi"]).timestamp()
+                except (ValueError, KeyError, TypeError):
+                    continue
+                if e.get("envoyee") and ip_src and p_src.isdigit():
+                    self.envois_sonde.setdefault((ip_src, int(p_src)), []).append(
+                        (t, e.get("cible")))
+
+    def est_sonde_active(self, ip, port=None, ts=None, cible=None):
+        """Vrai si l'échange correspond à une requête JOURNALISÉE de notre sonde :
+        adresse déclarée ET (adresse, port source) dans le journal ET envoi dans
+        la fenêtre ET même cible (si connue). Une adresse usurpée sans port ni
+        instant concordants reste donc détectée."""
+        if not ip or str(ip) not in self.sources_sonde_active:
+            return False
+        try:
+            envois = self.envois_sonde.get((str(ip), int(port)), [])
+            t = float(ts)
+        except (TypeError, ValueError):
+            return False
+        return any(abs(t - te) <= self.fenetre_sonde and (cible is None or c == cible)
+                   for te, c in envois)
 
     def outil_autorise(self, entree, outil):
         return entree is None or outil in entree["outils_autorises"]

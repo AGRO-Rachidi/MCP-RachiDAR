@@ -184,6 +184,17 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
     # pas du protocole). Gardée ACCEPTE : un outil peut échouer après avoir
     # déjà agi. Signalée à titre d'information (docs/SEVERITE.md).
     erreurs_outil = set()
+    # M9.6 / M9.7 : résultat PAR REQUÊTE, plus seulement par flux TCP. Défaut
+    # trouvé sur un serveur tiers : un vrai client garde la connexion ouverte
+    # (keep-alive) et y enchaîne plusieurs requêtes ; une seule réponse en
+    # erreur (ex. 405 au GET du flux SSE) faisait classer en ERREUR un
+    # tools/list réussi du même flux. En HTTP/1.1 sans pipelining, les réponses
+    # suivent l'ordre des requêtes : la n-ième réponse d'un flux répond à sa
+    # n-ième requête (requêtes non MCP comprises, comme ce GET).
+    n_requetes = defaultdict(int)       # flux -> nombre de requêtes HTTP vues
+    n_reponses = defaultdict(int)       # flux -> nombre de réponses vues
+    codes_req = {}                      # (flux, n) -> code HTTP
+    erreurs_req, erreurs_outil_req = set(), set()
 
     # Mémorise, par (ip_serveur, port), le dernier agent identifié. Sert à
     # attribuer les tools/call suivants au bon agent sur l'époque héritée,
@@ -200,9 +211,12 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
     for ts, ip_src, port_src, ip_dst, port_dst, msg in messages_http_en_flux(
             chemin_fichier, statistiques, flux_tcp):
         # M9.1 : tout échange avec NOTRE sonde active (requête qu'elle envoie
-        # ou réponse qu'elle reçoit) est écarté, mais compté.
-        if politique and (politique.est_sonde_active(ip_src)
-                          or politique.est_sonde_active(ip_dst)):
+        # ou réponse qu'elle reçoit) est écarté, mais compté ; seulement s'il
+        # correspond au JOURNAL de la sonde (adresse, port source, instant,
+        # cible) : une adresse usurpée reste détectée.
+        if politique and (
+                politique.est_sonde_active(ip_src, port_src, ts, f"{ip_dst}:{port_dst}")
+                or politique.est_sonde_active(ip_dst, port_dst, ts, f"{ip_src}:{port_src}")):
             statistiques["sonde_active_ecartes"] = \
                 statistiques.get("sonde_active_ecartes", 0) + 1
             continue
@@ -221,6 +235,10 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
 
         # ---- Cas 1 : c'est une REQUÊTE (client -> serveur) ----
         if requete:
+            flux_req = (ip_src, port_src, ip_dst, port_dst)
+            rang = n_requetes[flux_req]          # numéro de cette requête dans le flux
+            n_requetes[flux_req] += 1
+            nb_alertes_avant = len(alertes)
             rpc = extraire_json_rpc(requete["corps"])
             if not rpc or not est_requete_mcp(rpc):
                 continue
@@ -334,7 +352,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
 
             requetes_politique.append((cle, client, methode, version,
                                        params.get("name") if methode == "tools/call"
-                                       else None, ts_iso))
+                                       else None, ts_iso, rang))
 
             # ---- Désynchronisation en-tête / corps (révision 2026-07-28) ----
             # La sévérité définitive dépend de la réponse du serveur : elle
@@ -350,6 +368,8 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
                     f"En-têtes MCP en contradiction avec le corps JSON-RPC : "
                     f"{resume}", desaccords=desaccords))
 
+            for a in alertes[nb_alertes_avant:]:
+                a["_rang"] = rang                # réponse à rattacher : la n-ième
             continue
 
         # ---- Cas 2 : c'est une RÉPONSE (serveur -> client) ----
@@ -358,19 +378,26 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
             # réponse d'un flux compte (une requête par flux dans le labo ;
             # avec keep-alive, ce serait une approximation, voir limites).
             flux = (ip_dst, port_dst, ip_src, port_src)
-            if flux not in codes_flux:
-                try:
-                    codes_flux[flux] = int(premiere.split(" ", 2)[1])
-                except (IndexError, ValueError):
-                    pass
+            rang = n_reponses[flux]
+            n_reponses[flux] += 1
+            try:
+                code = int(premiere.split(" ", 2)[1])
+            except (IndexError, ValueError):
+                code = None
+            if flux not in codes_flux and code is not None:
+                codes_flux[flux] = code
+            if code is not None:
+                codes_req[(flux, rang)] = code
 
             rpc = extraire_json_rpc(msg["corps"])
             if not rpc:
                 continue
             if "error" in rpc:
                 erreurs_flux.add(flux)
+                erreurs_req.add((flux, rang))
             elif isinstance(rpc.get("result"), dict) and rpc["result"].get("isError"):
                 erreurs_outil.add(flux)
+                erreurs_outil_req.add((flux, rang))
 
             resultat = rpc.get("result") or {}
             tools = resultat.get("tools") if isinstance(resultat, dict) else None
@@ -401,25 +428,37 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
           file=sys.stderr)
 
     # ---- Politique déclarative (gouvernance) ----
-    for cle, client, methode, version, outil, ts_iso in requetes_politique:
-        alertes.extend(alertes_politique_requete(
+    for cle, client, methode, version, outil, ts_iso, rang in requetes_politique:
+        nouvelles = alertes_politique_requete(
             politique, cle, client, methode, version, outil,
-            hosts_par_serveur[cle], ts_iso))
+            hosts_par_serveur[cle], ts_iso)
+        for a in nouvelles:
+            a["_rang"] = rang
+        alertes.extend(nouvelles)
 
     # ---- Résultat de la requête (M4.1) et sévérité qui en dépend ----
     resultats_serveur = defaultdict(list)
     for a in alertes:
         flux = (a["client_ip"], a["client_port"], a["serveur_ip"], a["serveur_port"])
-        a["code_http"] = codes_flux.get(flux)
-        a["resultat"] = resultat_reponse(a["code_http"], flux in erreurs_flux)
-        if flux in erreurs_outil:
+        rang = a.pop("_rang", None)
+        if rang is not None and (flux, rang) in codes_req:
+            # Réponse de CETTE requête (appariement par rang dans le flux).
+            a["code_http"] = codes_req[(flux, rang)]
+            a["resultat"] = resultat_reponse(a["code_http"], (flux, rang) in erreurs_req)
+            erreur_outil = (flux, rang) in erreurs_outil_req
+        else:
+            # Repli (réponse absente de la capture) : comportement d'avant.
+            a["code_http"] = codes_flux.get(flux)
+            a["resultat"] = resultat_reponse(a["code_http"], flux in erreurs_flux)
+            erreur_outil = flux in erreurs_outil
+        if erreur_outil:
             a["erreur_outil"] = True
         a["severite"] = severite_selon_resultat(a["type"], a["resultat"], a["severite"])
-    # Résultat de CHAQUE flux vers chaque serveur (pas seulement ceux qui ont
-    # une alerte) pour qualifier les alertes de niveau serveur.
-    for (ip_c, port_c, ip_s, port_s), code in codes_flux.items():
+    # Résultat de CHAQUE requête vers chaque serveur (pas seulement celles qui
+    # ont une alerte) pour qualifier les alertes de niveau serveur.
+    for ((ip_c, port_c, ip_s, port_s), rang), code in codes_req.items():
         resultats_serveur[(ip_s, port_s)].append(
-            resultat_reponse(code, (ip_c, port_c, ip_s, port_s) in erreurs_flux))
+            resultat_reponse(code, ((ip_c, port_c, ip_s, port_s), rang) in erreurs_req))
     debut_niveau_serveur = len(alertes)
 
     # ---- Alerte fréquence anormale ----

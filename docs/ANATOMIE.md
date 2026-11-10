@@ -210,6 +210,36 @@ Depuis la première version de ce document :
   mission 14 ; d'ici là, toute modification d'une mesure publiée donne un score
   A (avant) et un score B (après).
 
+## Mise à jour (mission 9 : découverte hybride et visibilité sous chiffrement)
+
+L'image du gardien : jusqu'ici, MCP-SENTINEL était une caméra (il regarde passer
+le trafic). La mission 9 lui ajoute trois autres sens, et un carnet qui
+rassemble ce qu'ils voient.
+
+- **Frapper à la porte : la sonde active** (`analyzer/sonde_active.py`). Elle
+  pose UNE question en lecture seule à un candidat (« es-tu un serveur MCP ? »),
+  sans jamais entrer ni forcer la serrure : ni appel d'outil, ni jeton. Elle est
+  éteinte par défaut et ne frappe qu'aux portes du bâtiment (plages déclarées).
+  Elle voit ce que la caméra rate : un serveur chiffré, ou un serveur qui dort
+  (docs/SONDE_ACTIVE.md).
+- **Lire les plaques : le registre** (`analyzer/registre_mcp.py`). Le nom écrit
+  sur l'enveloppe TLS (SNI) et les questions DNS sont comparés aux 30 404 noms
+  du registre MCP officiel : un poste qui utilise un service MCP public est
+  signalé, sans rien lire du contenu (docs/REGISTRE_MCP.md).
+- **Regarder dans les bureaux : l'agent de poste** (osquery). Beaucoup de
+  serveurs MCP vivent DANS un poste, sans un seul paquet réseau ; osquery voit
+  les fichiers de configuration et les processus (docs/INVENTAIRE_POSTE.md).
+- **Le carnet : la fusion** (`analyzer/fusion.py`). Un serveur vu par plusieurs
+  sens devient UNE fiche, avec la liste de ceux qui l'ont vu et un niveau de
+  confiance (docs/FUSION.md). Le tableau docs/COUVERTURE.md dit, situation par
+  situation, quel sens voit quoi.
+- **Ce qui n'a pas marché, et qui est écrit** : deviner MCP à la seule FORME du
+  trafic chiffré (docs/CLASSIFIEUR_TLS.md : le bon score cachait un biais de
+  notre générateur) ; lire le texte clair sur l'hôte par eBPF reste une étude
+  (docs/ETUDE_EBPF.md).
+- **Envoy testé** au même banc que nginx, et une configuration qui refuse un Host
+  inconnu (docs/DEPLOIEMENT_PROXY.md).
+
 ## Pour aller plus loin
 
 - `docs/ARCHITECTURE.md` : pourquoi deux sondes (Python pour la recherche

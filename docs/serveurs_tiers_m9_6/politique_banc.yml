@@ -1,0 +1,7 @@
+sonde_active:
+  actif: true
+  plages_autorisees: ['172.31.96.0/24']
+  intervalle_min_secondes: 1.0
+  requetes_max_par_cible: 6
+  delai_secondes: 3.0
+  chemins: ["/mcp", "/", "/v1/mcp"]

@@ -61,6 +61,10 @@ class Faux(BaseHTTPRequestHandler):
         self._noter(corps)
         m, port = corps.get("method"), self.server.server_address[1]
         r = self.role
+        if r == "moderne_sur_mcp":
+            if self.path != "/mcp":
+                return self._envoyer(404, b"<html>accueil</html>", type_="text/html")
+            r = "moderne"
         if r == "moderne" and m == "server/discover":
             res = {"supportedVersions": ["2026-07-28"], "capabilities": {"tools": {}}}
             return self._envoyer(200, json.dumps({"jsonrpc": "2.0", "id": 1,
@@ -295,7 +299,12 @@ def test_candidats_depuis_zeek(tmp_path):
     assert set(c) == {("172.20.10.41", 6400), ("172.20.10.43", 6402), ("172.20.10.60", 7000)}
     assert c[("172.20.10.43", 6402)]["tls"] is True
     assert c[("172.20.10.43", 6402)]["hote"] == "mcp-protege.lab"
-    assert any("flux long" in r for r in c[("172.20.10.60", 7000)]["raisons"])
+    # Critère « flux long » retiré par défaut (M9.4, décision du superviseur) :
+    # ce flux reste candidat pour une autre raison (service non identifié).
+    assert not any("flux long" in r for r in c[("172.20.10.60", 7000)]["raisons"])
+    avec = {(x["ip"], x["port"]): x for x in
+            sa.candidats_depuis_zeek(str(conn), str(ssl_), duree_longue=30)}
+    assert any("flux long" in r for r in avec[("172.20.10.60", 7000)]["raisons"])
 
 
 def test_balayage_plafonne():
@@ -305,14 +314,29 @@ def test_balayage_plafonne():
 
 
 # --- sondes passives : NOTRE trafic de sondage est écarté et compté (M9.1) ------
+# Décision du superviseur : l'adresse seule ne suffit pas (usurpable par
+# empoisonnement ARP). Un échange n'est écarté que s'il correspond à une ligne
+# du JOURNAL de la sonde : adresse ET port source, cible, instant d'envoi.
 
-def _politique(sources):
+SONDE, PORT_SONDE, T_ENVOI = "172.20.30.252", 55742, 1794229651.0
+CIBLE = "172.20.10.50:8080"
+
+
+def _politique(tmp_path, sources, journal=True):
+    from datetime import datetime, timezone
     from politique import Politique
-    return Politique({"sonde_active": {"actif": False, "adresses_source": sources}})
+    conf = {"actif": False, "adresses_source": sources}
+    if journal:
+        j = tmp_path / "journal_sonde.jsonl"
+        j.write_text(json.dumps({
+            "ts_envoi": datetime.fromtimestamp(T_ENVOI, timezone.utc).isoformat(),
+            "cible": CIBLE, "envoyee": True, "source": f"{SONDE}:{PORT_SONDE}"}) + "\n")
+        conf["journaux"] = [str(j)]
+    return Politique({"sonde_active": conf})
 
 
-def _http_log(tmp_path, client):
-    e = {"ts": 1794229651.1, "id.orig_h": client, "id.orig_p": 5000,
+def _http_log(tmp_path, client, port=PORT_SONDE, ts=T_ENVOI + 0.1):
+    e = {"ts": ts, "id.orig_h": client, "id.orig_p": port,
          "id.resp_h": "172.20.10.50", "id.resp_p": 8080, "method": "POST",
          "host": "172.20.10.50:8080", "uri": "/mcp", "status_code": 501,
          "auth_present": False, "mcp_method_header": "server/discover",
@@ -322,32 +346,52 @@ def _http_log(tmp_path, client):
     return str(f)
 
 
-def test_zeek_ecarte_la_sonde_active(tmp_path):
+def test_zeek_ecarte_la_requete_journalisee(tmp_path):
     import zeek_parser as z
-    log = _http_log(tmp_path, "172.20.30.252")
-    a = z.analyser_zeek_http(log, politique=_politique([]))
+    log = _http_log(tmp_path, SONDE)
+    a = z.analyser_zeek_http(log, politique=_politique(tmp_path, []))
     assert a["alertes"]                         # score A : la sonde s'alerte elle-même
-    b = z.analyser_zeek_http(log, politique=_politique(["172.20.30.252"]))
+    b = z.analyser_zeek_http(log, politique=_politique(tmp_path, [SONDE]))
     assert b["alertes"] == [] and b["requetes_sonde_active_ecartees"] == 1
+
+
+def test_usurpation_ip_sonde_reste_detectee(tmp_path):
+    # Attaquant qui usurpe l'adresse de la sonde : autre port source, ou autre
+    # instant. Il ne correspond à aucune ligne du journal : il reste détecté.
+    import zeek_parser as z
+    pol = _politique(tmp_path, [SONDE])
+    for port, ts in ((40001, T_ENVOI + 0.1), (PORT_SONDE, T_ENVOI + 3600)):
+        r = z.analyser_zeek_http(_http_log(tmp_path, SONDE, port, ts), politique=pol)
+        assert r["alertes"] and r["requetes_sonde_active_ecartees"] == 0
+
+
+def test_adresse_declaree_sans_journal_rien_n_est_ecarte(tmp_path):
+    import zeek_parser as z
+    r = z.analyser_zeek_http(_http_log(tmp_path, SONDE),
+                             politique=_politique(tmp_path, [SONDE], journal=False))
+    assert r["alertes"] and r["requetes_sonde_active_ecartees"] == 0
 
 
 def test_zeek_garde_le_trafic_tiers(tmp_path):
     import zeek_parser as z
     log = _http_log(tmp_path, "172.20.30.99")    # autre client : rien d'écarté
-    b = z.analyser_zeek_http(log, politique=_politique(["172.20.30.252"]))
+    b = z.analyser_zeek_http(log, politique=_politique(tmp_path, [SONDE]))
     assert b["alertes"] and b["requetes_sonde_active_ecartees"] == 0
 
 
-def test_proxy_ecarte_la_sonde_active(tmp_path):
+def test_proxy_ecarte_la_requete_journalisee_seulement(tmp_path):
     import proxy_parser as pp
-    ligne = {"ts": 1.0, "client_ip": "172.20.30.252", "client_port": "1",
+    ligne = {"ts": T_ENVOI + 0.1, "client_ip": SONDE, "client_port": str(PORT_SONDE),
+             "server_addr": "172.20.10.50", "server_port": "8080",
              "host": "x", "method": "POST", "uri": "/mcp", "status": "200",
              "upstream_addr": "172.20.10.41:6400", "auth_present": False,
              "mcp_method_header": "tools/list", "mcp_protocol_version": "2026-07-28"}
     f = tmp_path / "p.log"
     f.write_text(json.dumps(ligne) + "\n")
-    assert pp.analyser_journal_proxy(str(f), politique=_politique([]))
-    assert pp.analyser_journal_proxy(str(f), politique=_politique(["172.20.30.252"])) == []
+    pol = _politique(tmp_path, [SONDE])
+    assert pp.analyser_journal_proxy(str(f), politique=pol) == []
+    f.write_text(json.dumps({**ligne, "client_port": "40001"}) + "\n")   # usurpation
+    assert pp.analyser_journal_proxy(str(f), politique=pol)
 
 
 def test_resource_concorde_signale(serveur, tmp_path):
@@ -355,3 +399,18 @@ def test_resource_concorde_signale(serveur, tmp_path):
     # l'adresse sondée ; sondé sous un autre nom, l'écart doit être signalé.
     r, _ = lancer(serveur, "protege", tmp_path)
     assert r["metadonnees"]["resource_concorde"] is True
+
+
+def test_chemin_sans_preuve_ne_fait_pas_conclure(serveur, tmp_path):
+    # Défaut M9.6 : « / » renvoie une page (404 ici), le vrai serveur est sur
+    # « /mcp ». La sonde doit essayer le chemin suivant au lieu de conclure.
+    Faux.role = "moderne_sur_mcp"
+    g = garde(chemins=["/", "/mcp"])
+    j = sa.Journal(str(tmp_path / "j.jsonl"))
+    r = sa.sonder(g, j, {"ip": "127.0.0.1", "port": serveur.server_address[1], "tls": False})
+    assert r["classe"] == "MCP_CONFIRME" and r["chemin"] == "/mcp"
+
+
+def test_non_mcp_seulement_apres_tous_les_chemins(serveur, tmp_path):
+    r, _ = lancer(serveur, "non_mcp", tmp_path, g=garde(chemins=["/", "/mcp"]))
+    assert r["classe"] == "NON_MCP" and r["chemins_essayes"] == ["/", "/mcp"]

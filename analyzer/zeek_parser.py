@@ -485,12 +485,16 @@ def analyser_zeek_http(chemin, chemin_log=None, politique=None,
         enregs = [e for e in lire_http_log(f)
                   if (t_min is None or (ts_epoch(e) or 0) >= t_min)
                   and (t_max is None or (ts_epoch(e) or 0) <= t_max)]
-        # M9.1 : requêtes de NOTRE sonde active (adresse source déclarée dans
-        # la politique) écartées avant toute règle et du graphe, mais comptées.
+        # M9.1 : requêtes de NOTRE sonde active écartées avant toute règle et du
+        # graphe, mais comptées ; seulement si elles correspondent au JOURNAL de
+        # la sonde (adresse, port source, instant, cible), pas à la seule adresse.
         if politique and politique.sources_sonde_active:
             n = len(enregs)
             enregs = [e for e in enregs if not politique.est_sonde_active(
-                _val(e, "id.orig_h") or _val(e, "id_orig_h"))]
+                _val(e, "id.orig_h") or _val(e, "id_orig_h"),
+                _val(e, "id.orig_p") or _val(e, "id_orig_p"), ts_epoch(e),
+                f"{_val(e, 'id.resp_h') or _val(e, 'id_resp_h')}:"
+                f"{_val(e, 'id.resp_p') or _val(e, 'id_resp_p')}")]
             ecartes_sonde += n - len(enregs)
         for evt in evenements_observation(enregs, f, politique):
             ecrire_jsonl(evt, chemin_graphlog)

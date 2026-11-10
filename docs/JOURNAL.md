@@ -1124,3 +1124,63 @@ versionné).
   l'analyse du passage réel (calcul sur le même passage, dit comme tel).
 - Tableau final de couverture (docs/COUVERTURE.md), mesuré ou raisonné case
   par case.
+
+### Décisions du superviseur et d'AGRO (point d'étape de la mission 9)
+- M9.0c (rattachement au proxy d'une requête qu'il refuse) et classe
+  INDETERMINE : validés.
+- Filtre de notre propre sondage : l'adresse source seule est usurpable
+  (empoisonnement ARP). Désormais, un échange n'est écarté que s'il correspond
+  à une ligne du journal de la sonde (adresse ET port source, cible, envoi dans
+  une fenêtre de 10 s) ; la sonde journalise son port source ; sans journal,
+  rien n'est écarté. Test d'usurpation : l'attaquant reste détecté.
+- Heuristique « flux >= 30 s » : retirée des critères par défaut (activable
+  explicitement), mesure de son inutilité conservée.
+- Registre traité comme donnée NON FIABLE : domaine mixte (nom générique) vu
+  par son seul nom = inventaire INFO (MCP_EXTERNE_INVENTAIRE) ; alerte sur
+  preuve de chemin (journal de proxy). Le faux positif gtmetrix.com relevait de
+  ce cas : avant 1 alerte BASSE, après 0 alerte et 1 inventaire. Prix : 74 % des
+  noms du registre n'alertent plus sur leur seul nom.
+- Neo4j (décision d'AGRO) : les 3 nœuds erronés du premier passage osquery
+  exportés en JSON (mesures/m9.5/neo4j_noeuds_errones_export.json, non
+  versionné), puis supprimés par :
+  `MATCH (s:MCPServer {ip: '172.20.10.70'}) WHERE s.port IN
+  ["stdio:'%mcp-server%'", 'stdio:notes-mcp', 'stdio:agenda-mcp'] DETACH DELETE s`
+  (3 supprimés ; restent stdio:meteo-mcp, 8765 et 8766).
+- Contrôle des fuites ajouté à la CI (scripts/controle_fuites.py, 4 tests). Son
+  premier passage a trouvé une VRAIE FUITE PUBLIÉE : la fixture
+  tests/fixtures/negatif_synthetique.pcap (M4.4, commit c6ba8b8) contenait
+  l'adresse MAC réelle de la carte Wi-Fi de la machine de développement (Scapy
+  la prend par défaut quand la source n'est pas précisée). Fixture réécrite
+  (MAC administrée localement, adresses inventées ramenées dans une plage du
+  labo), tests inchangés. L'historique Git garde cette MAC (blob 40600193) et un
+  fichier __pycache__ retiré le 2026-10-15 qui contient le chemin du dossier
+  personnel : seule une réécriture de l'historique et une poussée forcée
+  (décision d'AGRO) les effaceraient. Mon erreur : ma première vérification
+  locale de l'adresse avait conclu à tort « pas une interface de la machine »
+  (commande mal écrite) ; vérifiée correctement ensuite.
+
+### M9.6 (suite, 2026-11-10) : deux défauts trouvés dans NOS outils
+- Script d'analyse du banc : la colonne Zeek affichait « non reconnu » pour tous
+  les serveurs. Cause : chemin RELATIF passé à `docker run -v`, que Docker prend
+  pour un nom de volume et refuse (code 125) ; l'erreur était avalée. Zeek
+  n'avait donc jamais tourné. Corrigé (chemins absolus, échec de l'outil rendu
+  visible au lieu d'être compté comme un résultat). Leçon : un échec d'outil ne
+  doit jamais pouvoir ressembler à un résultat négatif.
+- Sonde active (M9.1) : elle concluait NON_MCP dès le premier chemin déclaré
+  (« / ») qui répondait sans preuve, sans essayer « /mcp ». Deux serveurs tiers
+  (aem-mcp-server, rn-devtools-hub) mal classés : score A publié tel quel.
+  Corrigé (NON_MCP seulement après tous les chemins ; INDETERMINE si le plafond
+  coupe avant) ; 2 tests. Score B mesuré en rejouant les mêmes serveurs.
+- Sonde PCAP (code de détection gelé) : DÉFAUT trouvé grâce aux serveurs tiers.
+  Le résultat était attribué par FLUX TCP : avec un vrai client qui garde la
+  connexion ouverte (keep-alive), une seule réponse en erreur (405 au GET du
+  flux SSE) faisait classer en ERREUR un tools/list réussi du même flux
+  (aem-mcp-server : 35 outils servis sans jeton, classé ERREUR). Corrigé :
+  appariement de la n-ième réponse à la n-ième requête du flux (HTTP/1.1 sans
+  pipelining) ; l'ancien comportement reste en repli. Score A/B : jeux publiés
+  (corpus, clients réels, aveugle, négatifs, CTU) IDENTIQUES, corpus 48/48 ; seul
+  le trafic keep-alive change (serveurs tiers).
+- Erreur de lecture corrigée avant publication : j'avais pris cloakbrowser-mcp
+  pour un serveur protégé (client refusé) ; il répond 400 puis 500, sans
+  authentification. Et l'« authentification incohérente » de domshell était
+  l'artefact par flux ci-dessus : il refuse seulement server/discover (401).

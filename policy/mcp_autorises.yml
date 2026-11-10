@@ -114,11 +114,16 @@ sonde_active:
   actif: false                     # true seulement après accord explicite
   plages_autorisees:
     - 172.20.10.0/24               # cibles du labo (mcp-sentinel-net)
-  # Adresses d'où la sonde active émet : les sondes PASSIVES écartent (en les
-  # comptant) les échanges avec ces adresses, pour ne pas s'alerter sur notre
-  # propre trafic. Pris en compte même si actif vaut false.
+  # Adresses d'où la sonde active émet. Les sondes PASSIVES n'écartent un
+  # échange (en le comptant) que s'il correspond à une ligne d'un journal de la
+  # sonde : même adresse ET même port source, même cible, envoi dans la
+  # fenêtre. L'adresse seule ne suffit pas : elle est usurpable (empoisonnement
+  # ARP). Sans journal listé, rien n'est écarté. Pris en compte même si actif
+  # vaut false.
   adresses_source:
     - 172.20.30.252                # conteneur de la sonde (scripts/demo_sonde_active.sh)
+  journaux: []                     # fichiers -j de la sonde (produits à l'exécution)
+  fenetre_correlation_secondes: 10
   intervalle_min_secondes: 1.0     # débit : au plus une requête par seconde
   requetes_max_par_cible: 6        # plafond par (adresse, port) et par cycle
   delai_secondes: 3.0              # délai de connexion et de lecture

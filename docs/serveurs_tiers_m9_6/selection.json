@@ -1,0 +1,1281 @@
+[
+ {
+  "nom": "io.github.storybookjs/addon-mcp",
+  "registre": "npm",
+  "paquet": "@storybook/addon-mcp",
+  "version": "0.6.0",
+  "depot": "https://github.com/storybookjs/mcp",
+  "telechargements_mois": 11009140,
+  "auteur": "storybookjs",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:{--port}/mcp"
+  },
+  "packageArguments": [
+   {
+    "description": "Port of the Storybook dev server exposing the MCP endpoint.",
+    "format": "number",
+    "default": "6006",
+    "type": "named",
+    "name": "--port"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "MIT",
+  "etoiles": 271,
+  "archive": true
+ },
+ {
+  "nom": "io.github.cyanheads/mcp-ts-core",
+  "registre": "npm",
+  "paquet": "@cyanheads/mcp-ts-core",
+  "version": "0.13.22",
+  "depot": "https://github.com/cyanheads/mcp-ts-core",
+  "telechargements_mois": 74223,
+  "auteur": "cyanheads",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:3010/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "MCP_TRANSPORT_TYPE",
+   "MCP_HTTP_HOST",
+   "MCP_HTTP_PORT",
+   "MCP_HTTP_ENDPOINT_PATH",
+   "MCP_AUTH_MODE",
+   "MCP_LOG_LEVEL"
+  ],
+  "licence": "Apache-2.0",
+  "etoiles": 153,
+  "archive": false
+ },
+ {
+  "nom": "io.github.aventurevc/aventure-mcp",
+  "registre": "npm",
+  "paquet": "@aventurevc/mcp-server",
+  "version": "0.8.408",
+  "depot": "https://github.com/aventurevc/aventure-mcp",
+  "telechargements_mois": 58062,
+  "auteur": "aventurevc",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:3333/mcp",
+   "headers": [
+    {
+     "description": "Bearer <aVenture API key>",
+     "isRequired": true,
+     "isSecret": true,
+     "name": "Authorization"
+    }
+   ]
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "Apache-2.0",
+  "etoiles": 0,
+  "archive": false
+ },
+ {
+  "nom": "io.github.dcc-mcp/dcc-mcp-core",
+  "registre": "pypi",
+  "paquet": "dcc-mcp-server",
+  "version": "0.20.51",
+  "depot": "https://github.com/dcc-mcp/dcc-mcp-core",
+  "telechargements_mois": 44802,
+  "auteur": "dcc-mcp",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:{DCC_MCP_GATEWAY_PORT}/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "DCC_MCP_GATEWAY_PORT"
+  ],
+  "licence": "MIT",
+  "etoiles": 73,
+  "archive": false
+ },
+ {
+  "nom": "io.github.CTRLRun/ctrlrun-mcp-operator",
+  "registre": "pypi",
+  "paquet": "ctrlrun",
+  "version": "0.12.2",
+  "depot": "https://github.com/CTRLRun/ctrlrun",
+  "telechargements_mois": 12563,
+  "auteur": "ctrlrun",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:8901/mcp"
+  },
+  "packageArguments": [
+   {
+    "description": "Serve the operator's own commands as MCP tools, over loopback.",
+    "type": "positional",
+    "value": "mcp-operator"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "Apache-2.0",
+  "etoiles": 27,
+  "archive": false
+ },
+ {
+  "nom": "io.github.n24q02m/mnemo",
+  "registre": "pypi",
+  "paquet": "mnemo-mcp",
+  "version": "2.21.0",
+  "depot": "https://github.com/n24q02m/mnemo.git",
+  "telechargements_mois": 7888,
+  "auteur": "n24q02m",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:8000/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "API_KEYS"
+  ],
+  "licence": "Apache-2.0",
+  "etoiles": 12,
+  "archive": false
+ },
+ {
+  "nom": "io.github.IBazylchuk/paparats-mcp",
+  "registre": "npm",
+  "paquet": "@paparats/cli",
+  "version": "2.18.2",
+  "depot": "https://github.com/IBazylchuk/paparats-mcp",
+  "telechargements_mois": 7773,
+  "auteur": "ibazylchuk",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:9876/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "MIT",
+  "etoiles": 34,
+  "archive": false
+ },
+ {
+  "nom": "io.github.bekirdag/docdex",
+  "registre": "npm",
+  "paquet": "docdex",
+  "version": "0.2.101",
+  "depot": "https://github.com/bekirdag/docdex",
+  "telechargements_mois": 5807,
+  "auteur": "bekirdag",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:28491/v1/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "MIT",
+  "etoiles": 16,
+  "archive": false
+ },
+ {
+  "nom": "io.github.UI5/webcomponents-react-mcp-server",
+  "registre": "npm",
+  "paquet": "@ui5/webcomponents-react-mcp",
+  "version": "2.25.1",
+  "depot": "https://github.com/UI5/webcomponents-react",
+  "telechargements_mois": 5073,
+  "auteur": "ui5",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:{port}/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": [
+   {
+    "description": "Serve over the Streamable HTTP transport instead of stdio.",
+    "type": "named",
+    "name": "--http"
+   },
+   {
+    "description": "Port the local HTTP server listens on.",
+    "format": "number",
+    "default": "7427",
+    "variables": {
+     "port": {
+      "description": "Port the local HTTP server listens on.",
+      "format": "number",
+      "default": "7427"
+     }
+    },
+    "type": "named",
+    "name": "--port",
+    "value": "{port}",
+    "valueHint": "port"
+   }
+  ],
+  "env_optionnelles": [],
+  "licence": "Apache-2.0",
+  "etoiles": 542,
+  "archive": false
+ },
+ {
+  "nom": "io.github.bytedance/mcp-server-browser",
+  "registre": "npm",
+  "paquet": "@agent-infra/mcp-server-browser",
+  "version": "latest",
+  "depot": "https://github.com/bytedance/UI-TARS-desktop",
+  "telechargements_mois": 2957,
+  "auteur": "bytedance",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:{port}/mcp"
+  },
+  "packageArguments": [
+   {
+    "description": "Server port number",
+    "isRequired": true,
+    "format": "number",
+    "default": "8089",
+    "type": "named",
+    "name": "port"
+   },
+   {
+    "description": "browser or chrome channel to use, possible values: chrome, edge, firefox.",
+    "format": "string",
+    "type": "named",
+    "name": "browser"
+   },
+   {
+    "description": "Chrome DevTools Protocol endpoint URL",
+    "format": "string",
+    "type": "named",
+    "name": "cdp-endpoint"
+   },
+   {
+    "description": "WebSocket endpoint to connect to, for example",
+    "format": "string",
+    "type": "named",
+    "name": "ws-endpoint"
+   },
+   {
+    "description": "Path to the browser executable",
+    "format": "string",
+    "type": "named",
+    "name": "executable-path"
+   },
+   {
+    "description": "Path to the output directory",
+    "format": "string",
+    "type": "named",
+    "name": "output-dir"
+   },
+   {
+    "description": "Comma-separated list of patterns to bypass the proxy",
+    "format": "string",
+    "type": "named",
+    "name": "proxy-bypass"
+   },
+   {
+    "description": "Proxy server address",
+    "format": "string",
+    "type": "named",
+    "name": "proxy-server"
+   },
+   {
+    "description": "Run server that uses screenshots (Aria snapshots are used by default)",
+    "format": "boolean",
+    "type": "named",
+    "name": "vision"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "DISPLAY"
+  ],
+  "licence": "Apache-2.0",
+  "etoiles": 39587,
+  "archive": true
+ },
+ {
+  "nom": "io.github.cookyecat/starmux",
+  "registre": "npm",
+  "paquet": "starmux",
+  "version": "0.16.2",
+  "depot": "https://github.com/cookyecat/starmux",
+  "telechargements_mois": 2360,
+  "auteur": "cookyecat",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:18893/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "MIT",
+  "etoiles": 0,
+  "archive": false
+ },
+ {
+  "nom": "io.github.svnscha/mcp-windbg",
+  "registre": "pypi",
+  "paquet": "mcp-windbg",
+  "version": "1.6.0",
+  "depot": "https://github.com/svnscha/mcp-windbg",
+  "telechargements_mois": 2308,
+  "auteur": "svnscha",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:{port}/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": [
+   {
+    "type": "named",
+    "name": "--transport",
+    "value": "streamable-http"
+   },
+   {
+    "description": "Port for HTTP transport",
+    "default": "8000",
+    "type": "named",
+    "name": "--port",
+    "valueHint": "port"
+   }
+  ],
+  "env_optionnelles": [
+   "CDB_PATH",
+   "_NT_SYMBOL_PATH"
+  ],
+  "licence": "MIT",
+  "etoiles": 1665,
+  "archive": false
+ },
+ {
+  "nom": "io.github.knaisoma/data-olympus",
+  "registre": "pypi",
+  "paquet": "data-olympus",
+  "version": "0.11.4",
+  "depot": "https://github.com/knaisoma/data-olympus",
+  "telechargements_mois": 2283,
+  "auteur": "knaisoma",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:8080/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "KB_MAIN_PATH",
+   "KB_INDEX_PATH",
+   "KB_HTTP_PORT"
+  ],
+  "licence": "Apache-2.0",
+  "etoiles": 30,
+  "archive": false
+ },
+ {
+  "nom": "io.github.swimmwatch/cloakbrowser-mcp",
+  "registre": "npm",
+  "paquet": "cloakbrowser-mcp",
+  "version": "1.15.1",
+  "depot": "https://github.com/swimmwatch/cloakbrowser-mcp",
+  "telechargements_mois": 2148,
+  "auteur": "swimmwatch",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:3000/mcp"
+  },
+  "packageArguments": [
+   {
+    "type": "named",
+    "name": "--transport",
+    "value": "streamable-http"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "CLOAK_PLAYWRIGHT_MCP_HTTP_HOST",
+   "CLOAK_PLAYWRIGHT_MCP_HTTP_PORT",
+   "CLOAK_PLAYWRIGHT_MCP_HTTP_ENDPOINT",
+   "CLOAK_PLAYWRIGHT_MCP_HTTP_AUTH_TOKEN",
+   "CLOAK_PLAYWRIGHT_MCP_HTTP_SESSION_BACKEND",
+   "CLOAK_PLAYWRIGHT_MCP_HTTP_SESSION_IDLE_TTL_MS",
+   "CLOAK_PLAYWRIGHT_MCP_HTTP_SESSION_MAX",
+   "PLAYWRIGHT_MCP_BROWSER_ENGINE",
+   "PLAYWRIGHT_MCP_HEADLESS",
+   "PLAYWRIGHT_MCP_OUTPUT_DIR",
+   "PLAYWRIGHT_MCP_CODEGEN",
+   "PLAYWRIGHT_MCP_SNAPSHOT_BOXES",
+   "PLAYWRIGHT_MCP_TIMEOUT_SETTLE",
+   "PLAYWRIGHT_MCP_USER_DATA_DIR",
+   "CLOAK_PLAYWRIGHT_MCP_CONTEXT_OPTIONS",
+   "CLOAK_PLAYWRIGHT_MCP_EXTENSION_PATHS",
+   "CLOAK_PLAYWRIGHT_MCP_CONSOLE_FALLBACK",
+   "CLOAK_PLAYWRIGHT_MCP_GEOIP_PROXY_MATCH",
+   "CLOAK_PLAYWRIGHT_MCP_EXTRA_ARGS"
+  ],
+  "licence": "MIT",
+  "etoiles": 177,
+  "archive": false
+ },
+ {
+  "nom": "io.github.SidneyBissoli/medical-terminologies-mcp",
+  "registre": "npm",
+  "paquet": "medical-terminologies-mcp",
+  "version": "2.4.0",
+  "depot": "https://github.com/SidneyBissoli/medical-terminologies-mcp",
+  "telechargements_mois": 1654,
+  "auteur": "sidneybissoli",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:3000/mcp"
+  },
+  "packageArguments": [
+   {
+    "type": "named",
+    "name": "--http"
+   },
+   {
+    "description": "TCP port to listen on. Update the transport URL above if you change this.",
+    "type": "named",
+    "name": "--port",
+    "value": "3000"
+   },
+   {
+    "description": "Bind address. Defaults to 127.0.0.1 in CLI; 0.0.0.0 here so containers can route in.",
+    "type": "named",
+    "name": "--host",
+    "value": "0.0.0.0"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "WHO_CLIENT_ID",
+   "WHO_CLIENT_SECRET",
+   "WHO_ICD11_RELEASE_ID",
+   "LOG_LEVEL"
+  ],
+  "licence": "MIT",
+  "etoiles": 16,
+  "archive": false
+ },
+ {
+  "nom": "io.github.asqi-carter/ftx-mcp",
+  "registre": "pypi",
+  "paquet": "ftx-mcp",
+  "version": "1.0.9",
+  "depot": "https://github.com/asqi-carter/ftx-mcp",
+  "telechargements_mois": 1600,
+  "auteur": "asqi-carter",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:8766/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "NOASSERTION",
+  "etoiles": 18,
+  "archive": false
+ },
+ {
+  "nom": "ai.taasky/common-ground",
+  "registre": "npm",
+  "paquet": "@taasky/taasky",
+  "version": "0.1.2",
+  "depot": "https://github.com/taasky/taasky",
+  "telechargements_mois": 1438,
+  "auteur": "taasky",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:8790/mcp"
+  },
+  "packageArguments": [
+   {
+    "description": "Run Taasky on this machine, localhost only: rooms stay local",
+    "type": "positional",
+    "value": "local"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "NOASSERTION",
+  "etoiles": 0,
+  "archive": false
+ },
+ {
+  "nom": "me.decoys/decoy",
+  "registre": "npm",
+  "paquet": "decoy-mcp-server",
+  "version": "1.4.0",
+  "depot": "https://github.com/decoy-identity/decoy-mcp-server",
+  "telechargements_mois": 1382,
+  "auteur": "decoy-identity",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:{PORT}/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "PORT"
+  ],
+  "licence": "MIT",
+  "etoiles": 0,
+  "archive": false
+ },
+ {
+  "nom": "io.github.ShekharBhardwaj/agentic-ledger",
+  "registre": "pypi",
+  "paquet": "agentic-ledger",
+  "version": "0.16.0",
+  "depot": "https://github.com/ShekharBhardwaj/AgenticLedger",
+  "telechargements_mois": 1321,
+  "auteur": "shekharbhardwaj",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:8000/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "MIT",
+  "etoiles": 7
+ },
+ {
+  "nom": "io.github.easingthemes/aem-mcp-server",
+  "registre": "npm",
+  "paquet": "aem-mcp-server",
+  "version": "1.3.9",
+  "depot": "https://github.com/easingthemes/aem-mcp-server",
+  "telechargements_mois": 1131,
+  "auteur": "easingthemes",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:8502/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "AGPL-3.0",
+  "etoiles": 4
+ },
+ {
+  "nom": "io.github.rn-devtools-hub/rn-devtools-hub",
+  "registre": "npm",
+  "paquet": "rn-devtools-hub",
+  "version": "0.22.0",
+  "depot": "https://github.com/rn-devtools-hub/rn-devtools-hub",
+  "telechargements_mois": 1117,
+  "auteur": "rn-devtools-hub",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:8973/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "MIT",
+  "etoiles": 4
+ },
+ {
+  "nom": "com.maplith/bridge",
+  "registre": "npm",
+  "paquet": "maplith",
+  "version": "1.2.0",
+  "depot": "https://github.com/Maplith/agents",
+  "telechargements_mois": 1019,
+  "auteur": "maplith",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:{--port}/mcp",
+   "headers": [
+    {
+     "description": "Bearer, then the token from the token file.",
+     "isRequired": true,
+     "value": "Bearer {token}",
+     "isSecret": true,
+     "variables": {
+      "token": {
+       "description": "The token from the token file: 64 hexadecimal characters.",
+       "isRequired": true,
+       "isSecret": true
+      }
+     },
+     "name": "Authorization"
+    }
+   ]
+  },
+  "packageArguments": [
+   {
+    "type": "positional",
+    "value": "bridge"
+   },
+   {
+    "type": "positional",
+    "value": "serve"
+   },
+   {
+    "description": "The folder of data files to share, read-only.",
+    "isRequired": true,
+    "format": "filepath",
+    "type": "named",
+    "name": "--dir"
+   },
+   {
+    "description": "The token file that maplith bridge rotate-token wrote, readable by its owner only.",
+    "format": "filepath",
+    "default": "maplith-bridge.token",
+    "type": "named",
+    "name": "--token-file"
+   },
+   {
+    "description": "The port on 127.0.0.1 to listen on.",
+    "format": "number",
+    "default": "8787",
+    "type": "named",
+    "name": "--port"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "Apache-2.0",
+  "etoiles": 1
+ },
+ {
+  "nom": "io.github.TsukumoHQ/trovex",
+  "registre": "pypi",
+  "paquet": "trovex",
+  "version": "0.16.1",
+  "depot": "https://github.com/TsukumoHQ/trovex",
+  "telechargements_mois": 869,
+  "auteur": "tsukumohq",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:8765/mcp"
+  },
+  "packageArguments": [
+   {
+    "description": "Start the trovex MCP HTTP server (exposes the streamable-http endpoint at /mcp and the local web UI at /).",
+    "type": "positional",
+    "value": "serve"
+   },
+   {
+    "description": "Port for the MCP HTTP server (default 8765). If you change it, update the transport URL to match.",
+    "type": "named",
+    "name": "--port",
+    "value": "8765"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "AGPL-3.0",
+  "etoiles": 11
+ },
+ {
+  "nom": "io.github.Mesteriis/tg-account-mcp",
+  "registre": "pypi",
+  "paquet": "tg-account-mcp",
+  "version": "0.5.2",
+  "depot": "https://github.com/Mesteriis/tg-account-mcp",
+  "telechargements_mois": 824,
+  "auteur": "mesteriis",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:8000/mcp",
+   "headers": [
+    {
+     "value": "Bearer {mcp_token}",
+     "variables": {
+      "mcp_token": {
+       "description": "Token returned by tg-mcp show-token",
+       "isRequired": true,
+       "format": "string",
+       "isSecret": true
+      }
+     },
+     "name": "Authorization"
+    }
+   ]
+  },
+  "packageArguments": [
+   {
+    "type": "positional",
+    "value": "serve"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "TG_MCP_STATE_DIR"
+  ],
+  "licence": "Apache-2.0",
+  "etoiles": 1
+ },
+ {
+  "nom": "io.github.oaslananka/ssh-mcp-pro",
+  "registre": "npm",
+  "paquet": "ssh-mcp-pro",
+  "version": "1.4.0",
+  "depot": "https://github.com/oaslananka/ssh-mcp-pro",
+  "telechargements_mois": 782,
+  "auteur": "oaslananka",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:{--port}/mcp"
+  },
+  "packageArguments": [
+   {
+    "type": "positional",
+    "value": "--transport=http"
+   },
+   {
+    "type": "named",
+    "name": "--host",
+    "value": "127.0.0.1"
+   },
+   {
+    "default": "3000",
+    "type": "named",
+    "name": "--port",
+    "valueHint": "port"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "SSH_MCP_HTTP_ALLOWED_ORIGINS",
+   "SSH_MCP_HTTP_BEARER_TOKEN_FILE",
+   "SSH_MCP_HTTP_PUBLIC_URL",
+   "SSH_MCP_HTTP_TRUST_PROXY"
+  ],
+  "licence": "MIT",
+  "etoiles": 2
+ },
+ {
+  "nom": "io.github.es617/obsidian-sync-mcp",
+  "registre": "npm",
+  "paquet": "obsidian-sync-mcp",
+  "version": "0.5.2",
+  "depot": "https://github.com/es617/obsidian-sync-mcp.git",
+  "telechargements_mois": 737,
+  "auteur": "es617",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:8787/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "VAULT_PATH",
+   "COUCHDB_URL",
+   "COUCHDB_USER",
+   "COUCHDB_PASSWORD",
+   "COUCHDB_DATABASE",
+   "COUCHDB_PASSPHRASE",
+   "COUCHDB_OBFUSCATE_PROPERTIES",
+   "VAULT_NAME",
+   "MCP_AUTH_TOKEN",
+   "BASE_URL",
+   "PORT"
+  ],
+  "licence": "MIT",
+  "etoiles": 72
+ },
+ {
+  "nom": "io.github.jsirp-dev/nestjs-mcp",
+  "registre": "npm",
+  "paquet": "@jsirp/nestjs-mcp",
+  "version": "0.1.0",
+  "depot": "https://github.com/jsirp-dev/nestjs-mcp",
+  "telechargements_mois": 726,
+  "auteur": "jsirp-dev",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:7777/"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "MIT",
+  "etoiles": 0
+ },
+ {
+  "nom": "io.github.unmodeled-tyler/vessel-browser",
+  "registre": "npm",
+  "paquet": "@quanta-intellect/vessel-browser",
+  "version": "0.1.10",
+  "depot": "https://github.com/unmodeled-tyler/vessel-browser",
+  "telechargements_mois": 690,
+  "auteur": "unmodeled-tyler",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:3100/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "MIT",
+  "etoiles": 138
+ },
+ {
+  "nom": "io.github.apireno/domshell",
+  "registre": "npm",
+  "paquet": "@apireno/domshell",
+  "version": "2.0.10",
+  "depot": "https://github.com/apireno/DOMShell",
+  "telechargements_mois": 660,
+  "auteur": "apireno",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:3001/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "MIT",
+  "etoiles": 59
+ },
+ {
+  "nom": "io.github.peacprotocol/peac",
+  "registre": "npm",
+  "paquet": "@peac/mcp-server",
+  "version": "0.15.0",
+  "depot": "https://github.com/peacprotocol/peac",
+  "telechargements_mois": 614,
+  "auteur": "peacprotocol",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:3000/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "Apache-2.0",
+  "etoiles": 14
+ },
+ {
+  "nom": "io.github.Open-Cosmic-Software/nyxmix",
+  "registre": "npm",
+  "paquet": "nyxmix",
+  "version": "0.1.0",
+  "depot": "https://github.com/Open-Cosmic-Software/nyxmix",
+  "telechargements_mois": 507,
+  "auteur": "open-cosmic-software",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:3950/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "NYXMIX_TOKEN",
+   "NYXMIX_DATA"
+  ],
+  "licence": "NOASSERTION",
+  "etoiles": 1
+ },
+ {
+  "nom": "io.github.sena-labs/warp-ozbridge",
+  "registre": "npm",
+  "paquet": "@sena-labs/oz-mcp-server",
+  "version": "2.0.0",
+  "depot": "https://github.com/sena-labs/OzBridge",
+  "telechargements_mois": 484,
+  "auteur": "sena-labs",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:3847/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "MIT",
+  "etoiles": 3
+ },
+ {
+  "nom": "io.github.Shalimov04/mcp-airlock",
+  "registre": "pypi",
+  "paquet": "mcp-airlock",
+  "version": "0.2.0",
+  "depot": "https://github.com/Shalimov04/mcp-airlock",
+  "telechargements_mois": 442,
+  "auteur": "shalimov04",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:9000/mcp",
+   "headers": [
+    {
+     "description": "Bearer JWT identifying the caller; the proxy refuses calls without a principal",
+     "isRequired": true,
+     "isSecret": true,
+     "name": "Authorization"
+    }
+   ]
+  },
+  "packageArguments": [
+   {
+    "description": "Policy YAML: which tools are allowed and at which tier per environment",
+    "isRequired": true,
+    "format": "filepath",
+    "type": "named",
+    "name": "--policy",
+    "valueHint": "policy.yaml"
+   },
+   {
+    "description": "The MCP server being proxied",
+    "isRequired": true,
+    "type": "named",
+    "name": "--upstream",
+    "valueHint": "http://127.0.0.1:8080/mcp"
+   },
+   {
+    "description": "Environment name, selects the tier column in the policy",
+    "default": "prod",
+    "type": "named",
+    "name": "--env"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "AIRLOCK_JWT_SECRET",
+   "AIRLOCK_SECRET"
+  ],
+  "licence": "MIT",
+  "etoiles": 15
+ },
+ {
+  "nom": "io.github.swapnanil/vectr",
+  "registre": "pypi",
+  "paquet": "vectr",
+  "version": "1.12.0",
+  "depot": "https://github.com/swapnanil/vectr",
+  "telechargements_mois": 410,
+  "auteur": "swapnanil",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:{VECTR_PORT}/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "VECTR_PORT"
+  ],
+  "licence": "MIT",
+  "etoiles": 2
+ },
+ {
+  "nom": "io.github.miller-joe/comfyui-mcp",
+  "registre": "npm",
+  "paquet": "@miller-joe/comfyui-mcp",
+  "version": "0.2.1",
+  "depot": "https://github.com/miller-joe/comfyui-mcp",
+  "telechargements_mois": 394,
+  "auteur": "miller-joe",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:9100/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "COMFYUI_URL",
+   "COMFYUI_PUBLIC_URL",
+   "COMFYUI_DEFAULT_CKPT"
+  ],
+  "licence": "MIT",
+  "etoiles": 2
+ },
+ {
+  "nom": "io.github.Blacksp1d3r/runner-mcp",
+  "registre": "pypi",
+  "paquet": "aifordable-runner-mcp",
+  "version": "0.1.3",
+  "depot": "https://github.com/Blacksp1d3r/runner-mcp",
+  "telechargements_mois": 388,
+  "auteur": "blacksp1d3r",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:8000/mcp",
+   "headers": [
+    {
+     "description": "Bearer token from the private Runner MCP setup. Keep this token in client secret storage.",
+     "isRequired": true,
+     "value": "Bearer {token}",
+     "isSecret": true,
+     "variables": {
+      "token": {
+       "description": "Runner MCP bearer token generated by local setup.",
+       "isRequired": true,
+       "isSecret": true
+      }
+     },
+     "name": "Authorization"
+    }
+   ]
+  },
+  "packageArguments": [
+   {
+    "type": "positional",
+    "value": "serve"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "MIT",
+  "etoiles": 0
+ },
+ {
+  "nom": "io.github.Battam1111/omniseek",
+  "registre": "pypi",
+  "paquet": "omniseek",
+  "version": "0.2.1",
+  "depot": "https://github.com/Battam1111/omniseek",
+  "telechargements_mois": 345,
+  "auteur": "battam1111",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:8765/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "Apache-2.0",
+  "etoiles": 98
+ },
+ {
+  "nom": "io.github.chuofringer/placeroot",
+  "registre": "pypi",
+  "paquet": "placeroot",
+  "version": "0.12.0",
+  "depot": "https://github.com/chuofringer/placeroot",
+  "telechargements_mois": 341,
+  "auteur": "chuofringer",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:8321/mcp"
+  },
+  "packageArguments": [
+   {
+    "description": "Serve streamable-HTTP on 127.0.0.1:8321/mcp instead of stdio.",
+    "isRequired": true,
+    "type": "named",
+    "name": "--http"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "PLACEROOT_CACHE"
+  ],
+  "licence": "MIT",
+  "etoiles": 3
+ },
+ {
+  "nom": "io.github.haomingkoo/japan-seasons",
+  "registre": "npm",
+  "paquet": "japan-seasons-mcp",
+  "version": "0.5.0",
+  "depot": "https://github.com/haomingkoo/japan-seasons-mcp",
+  "telechargements_mois": 336,
+  "auteur": "haomingkoo",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:{PORT}/mcp"
+  },
+  "packageArguments": [
+   {
+    "type": "positional",
+    "value": "--http"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "PORT",
+   "JAPAN_SEASONS_DATE_STYLE",
+   "JAPAN_SEASONS_TEMPERATURE_UNIT",
+   "JAPAN_SEASONS_INCLUDE_COORDINATES",
+   "JAPAN_SEASONS_MAP_LANGUAGE"
+  ],
+  "licence": "MIT",
+  "etoiles": 1
+ },
+ {
+  "nom": "io.github.Antonytm/mcp-all",
+  "registre": "npm",
+  "paquet": "@antonytm/mcp-all",
+  "version": "0.1.20",
+  "depot": "https://github.com/Antonytm/mcp-all",
+  "telechargements_mois": 334,
+  "auteur": "antonytm",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:3001/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "TRANSPORT"
+  ],
+  "licence": null,
+  "etoiles": 1
+ },
+ {
+  "nom": "so.helio/helio",
+  "registre": "npm",
+  "paquet": "@gethelio/proxy",
+  "version": "0.16.0",
+  "depot": "https://github.com/gethelio/helio",
+  "telechargements_mois": 247,
+  "auteur": "gethelio",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:3000/mcp"
+  },
+  "packageArguments": [
+   {
+    "description": "Start the proxy; it reads helio.yaml from the working directory",
+    "type": "positional",
+    "value": "start"
+   },
+   {
+    "description": "Path to helio.yaml (default: helio.yaml in the working directory)",
+    "format": "filepath",
+    "placeholder": "helio.yaml",
+    "type": "named",
+    "name": "--config"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "Apache-2.0",
+  "etoiles": 14
+ },
+ {
+  "nom": "io.github.phatngoit/mcp-db-connect",
+  "registre": "npm",
+  "paquet": "mcp-db-connect",
+  "version": "0.1.21",
+  "depot": "https://github.com/phatngoit/MCP-DB",
+  "telechargements_mois": 243,
+  "auteur": "phatngoit",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:3000/mcp"
+  },
+  "packageArguments": [
+   {
+    "type": "positional",
+    "value": "serve-http"
+   },
+   {
+    "default": "127.0.0.1",
+    "type": "named",
+    "name": "--host"
+   },
+   {
+    "format": "number",
+    "default": "3000",
+    "type": "named",
+    "name": "--port"
+   },
+   {
+    "default": "/mcp",
+    "type": "named",
+    "name": "--path"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [
+   "MCP_DB_CONFIG"
+  ],
+  "licence": "MIT",
+  "etoiles": 1
+ },
+ {
+  "nom": "io.github.rfdez/pvpc-mcp-server",
+  "registre": "npm",
+  "paquet": "@rfdez/pvpc-mcp-server",
+  "version": "3.2.3",
+  "depot": "https://github.com/rfdez/pvpc-mcp-server",
+  "telechargements_mois": 236,
+  "auteur": "rfdez",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://127.0.0.1:8080/mcp",
+   "headers": [
+    {
+     "description": "ESIOS API key for authentication",
+     "isRequired": true,
+     "isSecret": true,
+     "name": "X-API-Key"
+    }
+   ]
+  },
+  "packageArguments": [
+   {
+    "description": "Use HTTP transport type for MCP server",
+    "type": "named",
+    "name": "--transport",
+    "value": "http"
+   },
+   {
+    "description": "Port for HTTP transport",
+    "default": "8080",
+    "type": "named",
+    "name": "--port"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "MIT",
+  "etoiles": 0
+ },
+ {
+  "nom": "io.github.gattjoe/ACMS",
+  "registre": "pypi",
+  "paquet": "ACMS",
+  "version": "0.1.0",
+  "depot": "https://github.com/gattjoe/ACMS",
+  "telechargements_mois": 235,
+  "auteur": "gattjoe",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:8765/mcp"
+  },
+  "packageArguments": null,
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "Apache-2.0",
+  "etoiles": 3
+ },
+ {
+  "nom": "io.github.EOX-A/EOxElements",
+  "registre": "npm",
+  "paquet": "@eox/elements-mcp-server",
+  "version": "1.2.1",
+  "depot": "https://github.com/EOX-A/EOxElements",
+  "telechargements_mois": 218,
+  "auteur": "eox-a",
+  "transport": {
+   "type": "streamable-http",
+   "url": "http://localhost:{port}"
+  },
+  "packageArguments": [
+   {
+    "description": "Port for the server to listen on",
+    "default": "3000",
+    "type": "named",
+    "name": "port"
+   }
+  ],
+  "runtimeArguments": null,
+  "env_optionnelles": [],
+  "licence": "MIT",
+  "etoiles": 36
+ }
+]

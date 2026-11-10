@@ -104,6 +104,14 @@ preuve de robustesse sur la diversité réelle des serveurs MCP du monde.
 
 Mise à jour 7-bis : inchangée.
 
+Mise à jour mission 9 (M9.6) : TRAITÉE EN PARTIE. Dix serveurs MCP écrits par
+d'autres, pris dans le registre officiel (licences vérifiées), pilotés par le
+client officiel : 10 sur 10 reconnus par PCAP et Zeek, inventaire des outils
+complet (docs/SERVEURS_TIERS.md). Ils ont révélé deux défauts de nos sondes,
+corrigés (résultat par flux TCP au lieu de par requête ; sonde active qui
+concluait sur le premier chemin). Reste : trafic généré par nous, un seul
+client, échantillon biaisé vers les serveurs simples à lancer.
+
 ## 6. L'expérience d'éphémérité est une simulation
 Gravité : IMPORTANTE. Statut M7.7 : TRAITABLE PLUS TARD. M7.3 modélise les deux
 paradigmes de collecte ; il ne mesure pas de vrais serveurs éphémères réseau. Le
@@ -224,13 +232,47 @@ requêtes peut devenir un scanner si elle est mal réglée, ou servir de relais
 (SSRF) si elle suit des URL fournies par un serveur hostile. Garde-fous en place
 et testés : désactivée par défaut, plages, débit, plafond, journal, lecture
 bornée, URL de métadonnées suivie seulement vers la cible elle-même. Reste
-ouvert : les sondes passives écartent le trafic venant de `adresses_source`
-pour ne pas s'alerter elles-mêmes ; un attaquant installé sur la machine de la
-sonde, ou capable d'usurper son adresse, deviendrait invisible. Plan : rapprocher
-chaque requête vue de cette adresse du journal de la sonde (toute requête
-absente du journal devient une alerte) ; à traiter avec la sécurité de l'outil
-lui-même (mission 10). Cadre juridique d'un sondage actif hors laboratoire :
+ouvert : les sondes passives n'écartent plus que les échanges qui correspondent
+au journal de la sonde (adresse ET port source, cible, instant ; décision du
+superviseur, mesuré : 12 alertes sans filtre, 0 avec, usurpation d'adresse
+détectée). Restent un attaquant installé SUR la machine de la sonde, ou qui
+reprend exactement le port et l'instant d'une requête journalisée, et
+l'intégrité du journal (mission 10). Cadre juridique d'un sondage actif hors laboratoire :
 NON VÉRIFIÉ par un juriste.
+
+## 15. Le registre MCP est à publication ouverte : empoisonnement et noms génériques
+Gravité : MODÉRÉE. Statut : OUVERTE (posture pentesteur, mission 9). N'importe
+qui peut publier dans le registre un serveur dont l'URL distante est celle d'un
+domaine très fréquenté ; MCP-SENTINEL signalerait alors chaque visite de ce
+domaine. Constaté dans l'instantané du 2026-11-09 : `huggingface.co` (site visité
+quotidiennement par les développeurs) y figure comme point d'accès MCP ; 74 % des
+noms indexés sont génériques ; certains hôtes servent des milliers d'entrées.
+Mesuré : 1 faux positif sur 4 878 noms tiers. Atténuation en place : sévérité
+BASSE pour un nom générique, liste blanche. Plan (choix à faire valider, plusieurs
+options défendables) : ignorer les domaines nus génériques, ou une liste de
+domaines populaires, ou regrouper les alertes par nom et par jour.
+
+## 16. Faux positifs du registre mesurés sur du trafic de 2017
+Gravité : MODÉRÉE. Statut : OUVERTE (posture relecteur, mission 9). Le trafic
+tiers CTU date de 2017 : beaucoup de noms du registre (sous-domaines récents
+d'hébergeurs) n'existaient pas encore, et les usages ont changé. Le taux mesuré
+(1 sur 4 878) est donc probablement une SOUS-estimation. Plan : refaire la mesure
+sur du trafic récent recueilli avec consentement (docs/PROTOCOLE_TRAFIC_CONSENTI.md).
+
+## 17. Les nouvelles sources touchent davantage aux personnes
+Gravité : MODÉRÉE. Statut : TRAITÉE EN PARTIE (posture juriste ou DPO, mission 9).
+L'agent de poste voit des noms d'utilisateur et des lignes de commande ; les noms
+publics révèlent quels services d'IA chaque salarié utilise. Minimisation en
+place et inventaire écrit (docs/DONNEES_PERSONNELLES.md). Reste : analyse d'impact,
+information des salariés, durées de conservation, relecture par un juriste (NON
+VÉRIFIÉ).
+
+## 18. Cinq sources, mais une seule restitution qui les ignore
+Gravité : MODÉRÉE. Statut : TRAITÉE EN PARTIE (posture analyste SOC de niveau 1,
+mission 9). Les sorties de la mission 9 (sonde active, poste, registre, fusion)
+arrivent dans Neo4j mais le tableau de bord ne les affiche pas encore. Fait :
+fiches réflexes (docs/FICHES_ANALYSTE.md). Reste : afficher sources, confiance et
+corroboration dans le tableau de bord (mission dédiée à l'ergonomie).
 
 ## Synthèse pour l'article
 
@@ -244,3 +286,9 @@ non remesuré) est levée ; objection 7 outillée (kit) mais non résolue. Les
 objections 2, 5, 7, 11, 12 et 13 restent du travail futur honnête. Aucune n'est
 traitée par un artifice de rédaction : elles vivent noir sur blanc dans les
 documents cités.
+
+Bilan après la mission 9 : objection 3 TRAITÉE EN PARTIE (serveurs inactifs par la
+sonde active, transport local par l'agent de poste, sur postes gérés) ;
+objection 1 atténuée pour l'EXISTENCE des serveurs HTTPS (sonde active), pas pour
+leur usage ; objection 5 traitée en partie par dix serveurs tiers (M9.6, 39 essais, 10 serveurs, docs/SERVEURS_TIERS.md) ;
+objections 14 à 18 nouvelles, issues des quatre postures de la règle 10.

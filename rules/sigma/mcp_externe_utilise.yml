@@ -35,6 +35,8 @@ fields:
     - detail
 falsepositives:
     - Service MCP externe autorisé mais pas encore listé dans la politique
-    - Nom d'hôte générique (nom_evocateur_mcp faux) qui sert aussi d'autres API
+    - Domaine mixte avec preuve de chemin vers un usage légitime
+    # Un domaine mixte (nom générique) vu par son seul nom produit
+    # MCP_EXTERNE_INVENTAIRE (INFO), que cette règle ne retient pas.
     - Résolution DNS sans usage (préchargement du navigateur, preuve dns)
 level: low

@@ -54,10 +54,46 @@ def test_nom_insensible_casse_et_point_final():
     assert rm.detecter([obs("MCP.Meteo.Example.")], registre())
 
 
-def test_nom_generique_basse_et_partage():
+def test_domaine_mixte_nom_seul_inventaire_info():
+    # Décision du superviseur : registre ouvert = donnée non fiable ; un domaine
+    # mixte (nom générique) vu par son seul nom n'est qu'une entrée d'inventaire.
     a = rm.detecter([obs("api.generique.example")], registre())[0]
-    assert a["severite"] == "BASSE" and a["nom_evocateur_mcp"] is False
-    assert a["nb_entrees_registre"] == 2
+    assert a["type"] == "MCP_EXTERNE_INVENTAIRE" and a["severite"] == "INFO"
+    assert a["domaine_mixte"] is True and a["nb_entrees_registre"] == 2
+    d = rm.detecter([obs("api.generique.example", preuve="dns")], registre())[0]
+    assert d["type"] == "MCP_EXTERNE_INVENTAIRE"
+
+
+def obs_proxy(uri, nom="api.generique.example"):
+    return {"ts": 2.0, "client": "172.20.30.240", "serveur_ip": None,
+            "serveur_port": None, "nom": nom, "uri": uri, "preuve": "chemin"}
+
+
+def test_domaine_mixte_preuve_de_chemin_alerte():
+    a = rm.detecter([obs("api.generique.example"), obs_proxy("/mcp")], registre())
+    assert len(a) == 1 and a[0]["type"] == "MCP_EXTERNE_UTILISE"
+    assert a[0]["preuve"] == "chemin" and a[0]["severite"] == "MOYENNE"
+    assert rm.detecter([obs_proxy("/sse?session=1")], registre())        # autre chemin déclaré
+
+
+def test_domaine_mixte_visite_du_site_rien():
+    # Une page web du même domaine n'est pas un usage MCP.
+    assert rm.detecter([obs_proxy("/"), obs_proxy("/blog/article")], registre()) == []
+    assert rm.detecter([obs_proxy("/mcpx")], registre()) == []        # préfixe trompeur
+
+
+def test_chemin_racine_ne_prouve_rien():
+    inst = {"serveurs": [{"name": "io.example/racine", "status": "active",
+                          "remotes": [{"type": "sse", "url": "https://site.example/"}]}]}
+    assert rm.detecter([obs_proxy("/", "site.example")], rm.Registre(inst)) == []
+
+
+def test_observations_proxy(tmp_path):
+    f = tmp_path / "proxy.log"
+    f.write_text(json.dumps({"ts": 3, "client_ip": "10.0.0.8",
+                             "host": "api.generique.example:443", "uri": "/mcp"}) + "\n")
+    o = rm.observations_proxy(str(f))
+    assert o[0]["nom"] == "api.generique.example" and o[0]["preuve"] == "chemin"
 
 
 def test_dns_seul_basse():

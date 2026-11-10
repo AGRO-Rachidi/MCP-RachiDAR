@@ -17,6 +17,12 @@ and Shadow MCP Servers for Resource-Constrained SOCs ».
   la désynchronisation en-tête/corps ; politique déclarative ; corpus public.
 - Sources : README.md, docs/ETAT_DE_L_ART.md (section 3).
 
+- Mission 9 : déploiement HYBRIDE (passif, sonde active en lecture seule, agent
+  de poste, noms publics contre le registre MCP officiel) et fusion des vues ;
+  tableau de couverture par situation (docs/COUVERTURE.md). Formuler comme une
+  architecture de découverte complète, chaque source ayant ses angles morts
+  mesurés.
+
 ## II. État de l'art
 - Établir : approches existantes (passerelle cloud, scanners actifs,
   apprentissage sur descriptions, mesures Internet) et leur angle mort.
@@ -79,10 +85,19 @@ and Shadow MCP Servers for Resource-Constrained SOCs ».
 - Sources : docs/EVALUATION.md (M4.4, parties 4 et 5), docs/PERFORMANCES.md
   (M4.3), docs/COMPARAISON.md, docs/EXP_EPHEMERITE.md, docs/BANC_EVASION.md.
 
+- Mission 9 : couverture par situation (docs/COUVERTURE.md) ; sonde active
+  (HTTPS protégé identifié sans contournement, limite sans nom mesurée) ;
+  registre (1 faux positif sur 4 878 noms tiers, sans doute sous-estimé :
+  trafic de 2017) ; éphémérité hybride (domine à tout trafic ; fantôme 61,3 %
+  au pas T) ; fusion à trois sources. Résultat NÉGATIF à publier : classifieur de
+  forme du trafic chiffré, biais du générateur démontré (docs/CLASSIFIEUR_TLS.md).
+
 ## VIII. Conformité d'implémentations tierces
 - Établir : quelles implémentations rejettent la désynchronisation, exigent
   MCP-Protocol-Version, exposent server/discover ; justesse des sondes sur
   chacune.
+- Mission 9 (M9.6) : serveurs MCP tiers du registre, écrits par d'autres,
+  pilotés par le client officiel (docs/SERVEURS_TIERS.md).
 - Sources : docs/CONFORMITE.md (M4.5). Tout cas « à divulguer » reste hors
   de l'article tant que la divulgation responsable n'est pas close.
 

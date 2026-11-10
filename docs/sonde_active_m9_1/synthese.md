@@ -11,7 +11,7 @@
 
 ## Balayages périodiques (un cycle, plage 172.20.10.40/29, ports 6400 à 6402)
 
-Avec les noms déclarés dans la politique : 18 couples (adresse, port), 29 requêtes, 50 s du premier au dernier envoi. Classes : {'MCP_CONFIRME': 1, 'INJOIGNABLE': 16, 'MCP_PROTEGE': 1}.
+Avec les noms déclarés dans la politique : 18 couples (adresse, port), 29 requêtes, 51 s du premier au dernier envoi. Classes : {'MCP_CONFIRME': 1, 'INJOIGNABLE': 16, 'MCP_PROTEGE': 1}.
 
 | Cible | Classe | Preuve ou motif |
 |---|---|---|
@@ -38,5 +38,6 @@ Sans aucun nom connu : 18 couples (adresse, port), 29 requêtes, 50 s du premier
 
 | Politique | Alertes passives sur le trafic de NOTRE sonde | Requêtes écartées |
 |---|---|---|
-| score A : sans adresses_source | 12 : {'AUTH_ABSENTE': 9, 'HOTES_MULTIPLES': 1, 'SERVEUR_NON_DECLARE': 2} | 0 |
-| score B : politique du dépôt | 0 : aucune | 9 |
+| A : aucun filtre | 12 : {'AUTH_ABSENTE': 9, 'HOTES_MULTIPLES': 1, 'SERVEUR_NON_DECLARE': 2} | 0 |
+| adresse déclarée, sans journal (rien n'est écarté) | 12 : {'AUTH_ABSENTE': 9, 'HOTES_MULTIPLES': 1, 'SERVEUR_NON_DECLARE': 2} | 0 |
+| B : adresse + journal corrélé (port source, cible, instant) | 0 : aucune | 9 |

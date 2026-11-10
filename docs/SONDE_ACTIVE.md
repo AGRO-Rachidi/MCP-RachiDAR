@@ -74,7 +74,7 @@ fois un test échoue).
 | Traçabilité | une ligne JSON par requête envoyée ou refusée, avec heure d'envoi | journaux publiés |
 | Lecture bornée | 64 Ko lus au plus par réponse | test (réponse de 256 Ko) |
 | Anti-SSRF | une URL `resource_metadata` n'est suivie que si elle désigne la cible elle-même | test (URL vers 169.254.169.254 non suivie) |
-| Pas d'auto-alerte | les sondes passives écartent, en les comptant, les échanges avec `adresses_source` | score A 12 alertes, score B 0 (ci-dessous) |
+| Pas d'auto-alerte, sans angle mort | les sondes passives n'écartent (en les comptant) QUE les échanges qui correspondent à une ligne du journal de la sonde : adresse ET port source, cible, envoi dans une fenêtre de 10 s | 12 alertes sans filtre, 0 avec le journal ; adresse usurpée : toujours détectée (test) |
 
 Certificats : non vérifiés (serveurs internes souvent auto-signés). Acceptable
 parce que la sonde n'envoie aucun secret : un intercepteur pourrait fausser la
@@ -125,6 +125,25 @@ politique déclare les adresses sources de la sonde, que les trois sondes
 passives (PCAP, Zeek, proxy) écartent en les comptant. Corpus de développement
 inchangé (48/48 dans les quatre configurations).
 
+**Révision demandée par le superviseur (point d'étape)** : écarter sur la seule
+ADRESSE est contournable (un attaquant du réseau local usurpe l'adresse de la
+sonde par empoisonnement ARP et devient invisible). Désormais, la sonde note le
+port source de chaque requête (connexion ouverte AVANT la requête, pour qu'un
+échec n'efface pas le port), et un échange n'est écarté que s'il correspond à
+une ligne de son journal (`journaux` dans la politique). Nouvelle démonstration
+(2026-11-10), même capture pour les trois lignes :
+
+| Politique | Zeek | PCAP |
+|---|---|---|
+| aucun filtre | 12 alertes | 12 |
+| adresse déclarée, sans journal | 12 (rien n'est écarté) | 12 |
+| adresse + journal corrélé | **0** (9 requêtes écartées) | **0** |
+
+Un premier passage avec le journal laissait 3 alertes : les essais en HTTP clair
+vers le port TLS, coupés par le serveur, n'avaient pas de port source noté
+(défaut de la sonde, corrigé). Test d'usurpation (même adresse, autre port
+source ou autre instant) : l'attaquant reste détecté.
+
 ## Limites et risques
 
 - **Existence, pas usage** : la sonde active ne voit ni les appelants ni les
@@ -134,17 +153,17 @@ inchangé (48/48 dans les quatre configurations).
   un serveur exposé ailleurs est `NON_MCP` tant que le chemin n'est pas déclaré
   (`chemins` dans la politique).
 - **`MCP_PROTEGE` n'est pas spécifique** : une API OAuth quelconque y tomberait.
-- **Masquage** : un attaquant installé sur la machine de la sonde, ou capable
-  d'usurper son adresse, échapperait aux sondes passives (`adresses_source`).
-  Parade prévue, non implémentée : rapprocher les requêtes vues de cette adresse
-  du journal de la sonde ; toute requête absente du journal est suspecte
-  (docs/OBJECTIONS_RESTANTES.md).
+- **Masquage** : une simple usurpation d'adresse ne suffit plus (filtre corrélé
+  au journal). Reste : un attaquant installé SUR la machine de la sonde, ou qui
+  reprend exactement le port source et l'instant d'une requête journalisée
+  (fenêtre de 10 s) ; et l'intégrité du journal lui-même (mission 10).
 - **Trace chez la cible** : chaque sondage laisse une entrée dans les journaux
   du serveur ; `initialize` crée brièvement une session (fermée par `DELETE`).
 - **Candidats « flux long »** : mesuré en M9.4 (docs/CLASSIFIEUR_TLS.md),
   l'heuristique « flux >= 30 s » rate presque tous les flux MCP du labo et
-  retient des centaines de flux tiers par heure. Elle ne sert plus qu'à
-  remplir la file de la sonde ; son retrait est soumis au superviseur.
+  retient des centaines de flux tiers par heure. RETIRÉE des critères par
+  défaut (décision du superviseur), activable explicitement
+  (`duree_longue`) ; la mesure reste publiée.
 - **Une seule implémentation serveur** testée (SDK Python officiel) ; d'autres
   SDK et serveurs tiers : M9.6.
 

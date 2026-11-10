@@ -1020,3 +1020,26 @@ serveurs de l'organisation ; aucune implémentation sans décision d'AGRO.
 - **Couverture** (`docs/COUVERTURE.md`) : huit situations, cinq sources ; restent
   invisibles le contenu chiffré sans point de terminaison contrôlé et les
   appareils non gérés parlant à un serveur hors registre.
+
+## Décisions du point d'étape de la mission 9 : scores A et B
+
+**Domaines mixtes** (registre traité comme donnée non fiable, docs/REGISTRE_MCP.md) :
+
+| Données (mêmes fichiers) | A (règle M9.2) | B (domaines mixtes) |
+|---|---|---|
+| CTU-Normal-32 | 1 alerte BASSE (`gtmetrix.com`) | 0 alerte, 1 inventaire INFO |
+| CTU-Normal-23 | 0 | 0 |
+| Démonstration M9.2, Zeek | 3 alertes | 2 alertes, 1 inventaire |
+| Démonstration M9.2, PCAP | 2 alertes | 1 alerte, 1 inventaire |
+
+Prix : 74 % des noms du registre (génériques) n'alertent plus sur leur seul nom.
+
+**Fixture négative réécrite** (`tests/fixtures/negatif_synthetique.pcap`, fuite de
+la MAC réelle trouvée par le contrôle des fuites) : avant et après, 0 serveur MCP,
+0 alerte (3 tests inchangés). Contrôle des fuites sur l'arbre versionné : avant
+2 constats (MAC universelle, adresses hors labo, même fichier), après 0.
+
+**Filtre de notre propre sondage corrélé au journal** (décision du superviseur,
+docs/SONDE_ACTIVE.md) : même capture, sans filtre 12 alertes (Zeek et PCAP),
+adresse seule sans journal 12, adresse + journal corrélé 0 (9 requêtes écartées).
+Usurpation de l'adresse de la sonde : détectée (test).

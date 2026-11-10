@@ -94,6 +94,14 @@ Conséquences honnêtes :
   surveillé en clair ; il peut seulement déformer la requête (évasions, M7.4) ou
   chiffrer/changer de transport (hors-périmètre ci-dessus).
 
+## Attaques contre MCP-SENTINEL lui-même (mission 9)
+
+| Attaque | Effet sans parade | Parade en place | Reste |
+|---|---|---|---|
+| **Empoisonnement du registre MCP** : publier dans le registre (ouvert) un serveur dont l'URL est celle d'un domaine très fréquenté | une alerte à chaque visite de ce domaine : SOC noyé (constaté : `huggingface.co` y figure ; faux positif `gtmetrix.com` sur CTU) | registre traité comme donnée NON FIABLE ; domaine mixte (nom générique) : le nom seul ne donne qu'un inventaire INFO, l'alerte exige une preuve de chemin (docs/REGISTRE_MCP.md) | un nom ÉVOCATEUR empoisonné (« mcp » dans le nom) alerte encore ; perte de rappel sur les vrais services à nom générique |
+| **Usurpation de l'adresse de la sonde active** (empoisonnement ARP sur le réseau local) pour que les sondes passives écartent le trafic de l'attaquant | trafic de l'attaquant invisible | un échange n'est écarté que s'il correspond à une ligne du journal de la sonde (adresse ET port source, cible, instant) ; sans journal, rien n'est écarté ; test d'usurpation | un attaquant qui reprend exactement le port source et l'instant d'une requête journalisée (fenêtre de 10 s) ; intégrité du journal (mission 10) |
+| **Sonde active détournée** (politique modifiée pour élargir les plages) | scanner du réseau | désactivée par défaut, plages déclarées, journal de chaque requête | intégrité de la politique (mission 10) |
+
 ## Renvois
 
 - Voies de déploiement et débit soutenable : `docs/ARCHITECTURE.md`,

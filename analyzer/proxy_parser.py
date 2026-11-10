@@ -168,8 +168,12 @@ def analyser_journal_proxy(chemin, chemin_log=None, politique=None,
     for enreg in lire_journal(chemin):
         if not est_mcp(enreg):
             continue
-        # M9.1 : requêtes de NOTRE sonde active écartées, mais comptées.
-        if politique and politique.est_sonde_active(enreg.get("client_ip")):
+        # M9.1 : requêtes de NOTRE sonde active écartées, mais comptées, si elles
+        # correspondent au JOURNAL de la sonde (cible = écouteur du proxy).
+        ecouteur = (f"{enreg['server_addr']}:{enreg['server_port']}"
+                    if enreg.get("server_addr") else None)
+        if politique and politique.est_sonde_active(
+                enreg.get("client_ip"), enreg.get("client_port"), enreg.get("ts"), ecouteur):
             ecartes_sonde += 1
             continue
         serveur = _serveur(enreg)

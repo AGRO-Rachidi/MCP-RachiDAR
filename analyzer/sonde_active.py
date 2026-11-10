@@ -195,17 +195,33 @@ def requete(garde, journal, cible, methode, chemin, corps=None, entetes=None,
     # vérifier le débit réel, même quand une requête attend son délai.
     base["ts_envoi"] = _maintenant()
     conn = _connexion(ip, port, tls, hote if tls else None, garde.delai)
+
+    def source():
+        # Adresse ET port SOURCE de la connexion : les sondes passives n'écartent
+        # un échange que s'il correspond à cette ligne du journal (décision du
+        # superviseur, M9.1 : l'adresse seule est usurpable par empoisonnement ARP).
+        try:
+            a, p = conn.sock.getsockname()[:2]
+            return f"{a}:{p}"
+        except (AttributeError, OSError):
+            return None
+    src = None
     try:
+        # Connexion ouverte AVANT la requête : le port source est noté même si
+        # le serveur coupe ensuite (défaut constaté : HTTP clair vers un port
+        # TLS, source perdue, requête non appariée au journal, donc alertée).
+        conn.connect()
+        src = source()
         donnees = json.dumps(corps).encode() if corps is not None else None
         conn.request(methode, chemin, body=donnees, headers=e)
         r = conn.getresponse()
         brut = r.read(LIMITE_CORPS)
         rep = {"statut": r.status, "entetes": {k.lower(): v for k, v in r.getheaders()},
                "corps": brut}
-        journal.noter(**base, envoyee=True, statut=r.status, octets_lus=len(brut))
+        journal.noter(**base, envoyee=True, source=src, statut=r.status, octets_lus=len(brut))
         return rep
     except (OSError, http.client.HTTPException) as exc:
-        journal.noter(**base, envoyee=True, erreur=type(exc).__name__)
+        journal.noter(**base, envoyee=True, source=src or source(), erreur=type(exc).__name__)
         return {"erreur": type(exc).__name__, "detail": str(exc)[:200]}
     finally:
         conn.close()
@@ -363,8 +379,15 @@ def sonder(garde, journal, cible, noms_connus=()):
     noms = [n for n in [cible.get("hote"), *noms_connus] if n]
     essai_hotes = [cible.get("hote")] + [n for n in noms if n != cible.get("hote")]
     vu_421 = False
+    # M9.6 : un chemin SANS preuve MCP ne fait plus conclure. Défaut constaté sur
+    # deux serveurs tiers : la sonde essayait « / » (404 ou page web), concluait
+    # NON_MCP et n'essayait jamais « /mcp », où le serveur répondait. On garde ce
+    # résultat négatif et on passe au chemin suivant ; NON_MCP seulement après
+    # tous les chemins déclarés (dans la limite du plafond par cible).
+    non_mcp, essayes = None, []
     try:
         for chemin in garde.chemins:
+            essayes.append(chemin)
             for hote in essai_hotes[:2]:      # au plus un nom de repli
                 c = dict(cible, hote=hote)
                 rep = requete(garde, journal, c, "POST", chemin,
@@ -378,10 +401,24 @@ def sonder(garde, journal, cible, noms_connus=()):
                 if rep["statut"] == 421:
                     vu_421 = True
                     continue                  # Host refusé : essayer un nom connu
-                return _classer(garde, journal, c, chemin, rep, res)
+                r = _classer(garde, journal, c, chemin, rep, dict(res, notes=list(res["notes"])))
+                if r["classe"] != "NON_MCP":
+                    return r
+                non_mcp = r                   # pas de preuve ici : chemin suivant
+                break
     except Refus as exc:
-        res.update(classe="INDETERMINE", motif=f"garde-fou : {exc}")
+        if non_mcp:
+            # Plafond atteint AVANT d'avoir essayé tous les chemins : on ne peut
+            # pas conclure « non MCP ».
+            res.update(classe="INDETERMINE", chemins_essayes=essayes,
+                       motif=f"aucune preuve sur {essayes}, plafond atteint avant "
+                             f"les autres chemins ({exc})")
+        else:
+            res.update(classe="INDETERMINE", motif=f"garde-fou : {exc}")
         return res
+    if non_mcp:
+        non_mcp["chemins_essayes"] = essayes
+        return non_mcp
     res.update(classe="INDETERMINE",
                motif="421 Invalid Host : protection anti-rebinding probable, "
                      "aucun nom connu accepté" if vu_421 else "aucune réponse exploitable")
@@ -450,9 +487,15 @@ def _protege(garde, journal, cible, chemin, rep, res):
 
 # --- Candidats ----------------------------------------------------------------
 
-def candidats_depuis_zeek(conn_log, ssl_log=None, garde=None, duree_longue=30.0):
+def candidats_depuis_zeek(conn_log, ssl_log=None, garde=None, duree_longue=None):
     """Extrait des candidats (ip, port) du conn.log, et du ssl.log s'il existe.
-    Volontairement LARGE : c'est la sonde active qui tranche. Raisons notées."""
+    Volontairement LARGE : c'est la sonde active qui tranche. Raisons notées.
+
+    duree_longue : critère « flux long » (secondes), DÉSACTIVÉ par défaut depuis
+    M9.4 : mesuré (docs/CLASSIFIEUR_TLS.md), il rate presque tous les flux MCP du
+    labo (rappel 0 à 3 %) et retient des centaines de flux tiers par heure.
+    Retiré des critères par défaut sur décision du superviseur ; la mesure reste
+    publiée. Activable explicitement pour une expérience."""
     ports_exclus = garde.ports_exclus if garde else set(PORTS_EXCLUS_DEFAUT)
     noms_tls = {}
     if ssl_log and os.path.exists(ssl_log):
@@ -476,7 +519,7 @@ def candidats_depuis_zeek(conn_log, ssl_log=None, garde=None, duree_longue=30.0)
         if "ssl" in service:
             raisons.append("TLS sur port non standard" if port != "443" else "TLS")
         try:
-            if float(e.get("duration") or 0) >= duree_longue:
+            if duree_longue is not None and float(e.get("duration") or 0) >= duree_longue:
                 raisons.append(f"flux long (>= {duree_longue:.0f} s, SSE possible)")
         except ValueError:
             pass
