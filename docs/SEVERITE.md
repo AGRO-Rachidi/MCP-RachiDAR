@@ -298,8 +298,11 @@ Ce que cela veut dire, et ne veut pas dire :
 - côté détection, HTTPS rend l'en-tête Host INVISIBLE à la sonde passive : les
   tentatives ne sont plus classées. Elles laissent pourtant une trace mesurée :
   la poignée de main vers le serveur interne porte le nom de l'attaquant (SNI
-  `mcp-rebind.attaquant.invalid`, 2 poignées de main sur 3). Une règle « nom TLS
-  inconnu vers un serveur déclaré » est une PISTE, non implémentée.
+  `mcp-rebind.attaquant.invalid`, 2 poignées de main sur 3). Depuis 9B.6, la règle
+  « nom TLS inconnu vers un serveur déclaré » (événement REBINDING_SNI, sondes PCAP
+  et Zeek, même jugement de légitimité que REBINDING_DNS) donne l'alerte client
+  TENTATIVE_REBINDING (MOYENNE) : le navigateur refuse le certificat, le serveur est
+  sain, le poste est à vérifier. Elle exige une politique (serveurs déclarés).
 
 ### Paires redondantes traitées (avec justification)
 

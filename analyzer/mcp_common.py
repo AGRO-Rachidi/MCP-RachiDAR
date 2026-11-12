@@ -803,6 +803,78 @@ def _identite_hote(nom, ip_serveur):
     return n
 
 
+def extraire_sni(octets):
+    """9B.6 : nom demandé (SNI) dans un enregistrement TLS ClientHello, ou None.
+
+    Structure fixée par la norme (RFC 8446, section 4.1.2 ; extension
+    server_name, RFC 6066). Lecture bornée : toute incohérence de longueur rend
+    None (jamais d'exception sur des octets arbitraires)."""
+    try:
+        d = bytes(octets)
+        if len(d) < 44 or d[0] != 0x16 or d[5] != 0x01:     # handshake, ClientHello
+            return None
+        i = 5 + 4 + 2 + 32                                    # en-têtes, version, aléa
+        i += 1 + d[i]                                         # identifiant de session
+        i += 2 + int.from_bytes(d[i:i + 2], "big")            # suites de chiffrement
+        i += 1 + d[i]                                         # compression
+        fin = min(len(d), i + 2 + int.from_bytes(d[i:i + 2], "big"))
+        i += 2
+        while i + 4 <= fin:
+            typ, lg = int.from_bytes(d[i:i + 2], "big"), int.from_bytes(d[i + 2:i + 4], "big")
+            i += 4
+            if typ == 0 and i + 5 <= fin:                     # server_name
+                n = int.from_bytes(d[i + 3:i + 5], "big")
+                nom = d[i + 5:i + 5 + n].decode("ascii")
+                return nom.rstrip(".").lower() or None
+            i += lg
+    except (IndexError, UnicodeDecodeError):
+        return None
+    return None
+
+
+def alertes_sni_rebinding(observations, politique):
+    """9B.6 : nom TLS (SNI) inconnu vers un serveur DÉCLARÉ (rebinding en HTTPS).
+
+    En HTTPS, l'en-tête Host est chiffré ; mais le navigateur d'une victime de
+    rebinding demande, dans la poignée de main, le nom de l'ATTAQUANT à
+    l'adresse d'un serveur interne (mesuré en M9.7, point j). Il refuse ensuite
+    le certificat (nom légitime) : le serveur n'est pas compromis, le POSTE est à
+    vérifier. Même jugement de légitimité que REBINDING_DNS
+    (verifier_incoherence_host : noms déclarés, domaines internes, noms courts).
+
+    observations : [(ts, ip_client, port_client, ip_serveur, port_serveur, sni)].
+    Serveur déclaré = IP déclarée dans la politique, ou nom déclaré déjà vu en
+    SNI vers la même adresse et le même port. Sans politique : rien (on ne sait
+    pas quels serveurs sont les nôtres)."""
+    if politique is None:
+        return []
+    from datetime import datetime, timezone
+    declares = set()
+    for _ts, _ci, _cp, si, sp, sni in observations:
+        if politique.entree_pour(si, sp, [sni] if sni else []):
+            declares.add((si, int(sp)))
+    alertes = []
+    for ts, ci, cp, si, sp, sni in observations:
+        if not sni or (si, int(sp)) not in declares:
+            continue
+        incoherent, nom = verifier_incoherence_host(
+            {"host": sni}, si, politique.hotes_declares(sp),
+            politique.domaines_internes, politique.noms_courts_internes)
+        if not incoherent:
+            continue
+        alertes.append({
+            "timestamp": datetime.fromtimestamp(float(ts), tz=timezone.utc).isoformat(),
+            "source": "mcp-sentinel", "type": "REBINDING_SNI", "cve": None,
+            "severite": "MOYENNE", "resultat": "INCONNU",
+            "serveur_ip": si, "serveur_port": int(sp), "client_ip": ci, "client_port": cp,
+            "methode": None, "sni": nom,
+            "detail": (f"Poignée de main TLS vers le serveur déclaré {si}:{sp} avec le nom "
+                       f"« {nom} », absent de ses noms légitimes : rebinding probable en "
+                       "HTTPS ; poste à vérifier, souvent victime d'une page piégée"),
+        })
+    return alertes
+
+
 def alertes_hotes_multiples(hosts_par_serveur, ts_iso=""):
     """HOTES_MULTIPLES : un (IP, port) vu sous plusieurs identités d'hôte.
 

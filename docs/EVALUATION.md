@@ -1178,6 +1178,29 @@ SNI (2 sur 3 poignées de main), sans règle qui l'exploite (piste).
 
 ## Mission 9-bis : consolidation des constats, scores A et B
 
+### 9B.2 Fenêtre glissante entre les fragments en direct (objection 20)
+
+En direct, chaque fragment de 5 s du http.log est désormais analysé AVEC les lignes
+déjà lues des 60 dernières secondes (`scripts/fragment_glissant.py`, appelé par
+`scripts/lib_demo_pipeline.sh`) ; un registre des alertes émises empêche toute
+recopie. Banc `scripts/banc_rafale.sh` : rafale RÉELLE de 30 requêtes tools/list en
+0,21 s vers la cible mcp-2026 (trafic GÉNÉRÉ PAR NOUS), capturée, passée dans Zeek,
+puis rejouée en deux fragments de 15 lignes (seuil de la démo : 18 en 10 s).
+
+| Score | FREQUENCE_ANORMALE | Lignes du journal | Uniques |
+|---|---|---|---|
+| A (fonction de la démo avant 9B.2, lue dans Git) | 0 | 60 | 60 |
+| B (fenêtre glissante) | 1 (30 appels en 10 s) | 61 | 61 |
+
+B contient exactement les 60 alertes de A, plus l'alerte de fréquence (vérifié ligne
+à ligne) : le recouvrement ne recopie rien. En direct (démonstration de 5 minutes,
+trafic GÉNÉRÉ PAR NOUS, 2026-11-12) : 30 lignes pour 30 événements uniques ; et
+HOTES_MULTIPLES réapparaît (6 événements, preuves du constat REBINDING_CONFIRME),
+absent de la démonstration de 30 minutes corrigée de M9.7, où chaque fragment était
+analysé seul. Limites : la fenêtre (60 s) borne ce que
+voient les règles sans fenêtre propre (HOTES_MULTIPLES) ; sur une capture ou un
+journal complet (évaluations publiées), la limite ne s'appliquait déjà pas.
+
 ### 9B.4 Lecture des refus 400/422 et 403 : SDK TypeScript officiels et serveur tiers
 
 Bancs `scripts/banc_ordre_barrieres.sh` (cible `targets/ts-ordre-barrieres`, montée
@@ -1251,6 +1274,26 @@ MÊME nom ; client officiel ; preuves `docs/identite_9b5/`.
   inventaire seulement, aucune décision de sécurité) ; Zeek ne lit pas le corps des
   réponses (ni nom ni outils) ; deux composantes jamais vues ensemble ne se contredisent
   pas (un serveur sans identité visible reste confondu avec son successeur).
+
+### 9B.6 Rebinding en HTTPS : nom TLS (SNI) inconnu vers un serveur déclaré
+
+Nouvel événement REBINDING_SNI (règle commune `alertes_sni_rebinding`, mcp_common.py ;
+nom lu dans le ClientHello par la sonde PCAP, dans ssl.log par Zeek). Serveur déclaré =
+IP déclarée, ou nom déclaré déjà vu en SNI vers la même adresse. Constat : alerte
+client TENTATIVE_REBINDING (MOYENNE), serveur sain.
+
+| Données (trafic) | Sonde | Score A (avant 9B.6) | Score B |
+|---|---|---|---|
+| Capture HTTPS du point j de M9.7 (GÉNÉRÉE PAR NOUS : 2 poignées de main au nom de l'attaquant, 1 au nom légitime) | PCAP | 0 | 2 REBINDING_SNI, 1 alerte client |
+| idem | Zeek | 0 | 2 REBINDING_SNI, 1 alerte client |
+| Banc de M4.4 : CTU-Normal-32 (TIERS, 2017, échantillon de 133 Mo ; Zeek : 10 247 noms TLS, 1 739 distincts) | PCAP et Zeek | 0 | 0 |
+
+Lecture honnête du banc tiers : 0 par construction, la règle ne visant que les serveurs
+DÉCLARÉS (aucune adresse de CTU n'est la nôtre) ; elle mesure seulement l'absence
+d'effet de bord. Le nom légitime ne déclenche rien (vérifié). Limites : exige une
+politique ; un nom interne légitime non déclaré déclenche (faux positif de la famille
+L08) ; un client qui n'envoie pas de SNI (connexion par adresse IP) n'est pas vu ;
+ECH (ClientHello chiffré) le rendrait invisible.
 
 ### 9B.7 Formulation des alertes client
 

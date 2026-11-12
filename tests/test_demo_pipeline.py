@@ -13,6 +13,7 @@ du journal cumulatif, ni plus, ni moins.
 import os
 import stat
 import subprocess
+import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -23,13 +24,13 @@ frag="$2"; shift 2
 while [ $# -gt 0 ]; do
   case "$1" in -l) sortie="$2"; shift 2;; -g) graphe="$2"; shift 2;; *) shift;; esac
 done
-while IFS= read -r l; do echo "{\\"ligne\\":\\"$l\\"}" >> "$sortie"; done < "$frag"
+while IFS= read -r l; do echo "{\\"ligne\\":\\"$l\\",\\"uid_zeek\\":\\"$l\\"}" >> "$sortie"; done < "$frag"
 : >> "$graphe"
 """
 
 
 def _cycle(tmp, faux_py, cumul):
-    env = dict(os.environ, LOGS_ZEEK=str(tmp), PY=str(faux_py), POL="x",
+    env = dict(os.environ, LOGS_ZEEK=str(tmp), PY=str(faux_py), POL="x", PY_GLISSANT=sys.executable,
                ALERTES=str(cumul), GRAPHE=str(tmp / "graphe.jsonl"), PEUPLER="0")
     subprocess.run(["bash", "-c", ". scripts/lib_demo_pipeline.sh && traiter_fragment"],
                    cwd=RACINE, env=env, check=True)
@@ -55,7 +56,7 @@ def test_chaque_ligne_entre_une_seule_fois(tmp_path):
         f.write("d\ne\n")
     _cycle(tmp_path, faux, cumul)          # comme le passage final : le reste seulement
     lignes = cumul.read_text().splitlines()
-    assert lignes == ['{"ligne":"%s"}' % x for x in "abcde"]
+    assert lignes == ['{"ligne":"%s","uid_zeek":"%s"}' % (x, x) for x in "abcde"]
 
 
 def test_rotation_du_journal(tmp_path):
@@ -65,4 +66,4 @@ def test_rotation_du_journal(tmp_path):
     http.write_text("x\n")                 # journal tourné (plus court) : on repart du début
     _cycle(tmp_path, faux, cumul)
     assert [l for l in cumul.read_text().splitlines()] == \
-        ['{"ligne":"%s"}' % x for x in "abcx"]
+        ['{"ligne":"%s","uid_zeek":"%s"}' % (x, x) for x in "abcx"]

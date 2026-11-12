@@ -44,6 +44,7 @@ from mcp_common import (
     evenement_serveur_observe, reassembler_flux, decouper_messages_http,
     alertes_frequence, FREQUENCE_FENETRE_DEFAUT, FREQUENCE_SEUIL_DEFAUT,
     alertes_connectivite_sortante, alertes_hotes_multiples,
+    extraire_sni, alertes_sni_rebinding,
 )
 from politique import (
     Politique, alertes_politique_requete, alertes_serveurs_non_declares,
@@ -115,6 +116,13 @@ def messages_http_en_flux(chemin_fichier, statistiques=None, flux_tcp=None):
             charge = bytes(tcp.payload)
             if charge:
                 c["sens"][(ip_s, tcp.sport, ip_d, tcp.dport)].append((tcp.seq, ts, charge))
+                # 9B.6 : nom TLS (SNI) relevé au passage, sans seconde lecture :
+                # le ClientHello tient dans le premier segment du client.
+                if statistiques is not None and charge[:1] == b"\x16":
+                    sni = extraire_sni(charge)
+                    if sni:
+                        statistiques.setdefault("sni", []).append(
+                            (ts, ip_s, tcp.sport, ip_d, tcp.dport, sni))
             drapeaux = int(tcp.flags)
             if flux_tcp is not None and (drapeaux & 0x02) and not (drapeaux & 0x10):
                 # SYN sans ACK : ce paquet ouvre la connexion, src = initiateur.
@@ -524,6 +532,10 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
         a["resultat"] = resultat_serveur(
             resultats_serveur.get((a["serveur_ip"], a["serveur_port"]), []))
         a["severite"] = severite_selon_resultat(a["type"], a["resultat"], a["severite"])
+
+    # 9B.6 : nom TLS inconnu vers un serveur déclaré (résultat fixé : INCONNU,
+    # la poignée de main ne dit pas ce que fait le navigateur ensuite).
+    alertes.extend(alertes_sni_rebinding(statistiques.get("sni", []), politique))
 
     for a in alertes:
         ecrire_jsonl(a, chemin_log)

@@ -166,6 +166,12 @@ def classer(e):
             return "REBINDING_CONFIRME", "MOYENNE", ("Host usurpé franchi (400 : refus du contenu "
                                                      "après le contrôle du Host, vérifié : SDK Python et TypeScript, 9B.4)")
         return "TENTATIVE_REBINDING", "MOYENNE", f"Host usurpé, résultat {r} non conclusif pour le serveur"
+    if t == "REBINDING_SNI":
+        # 9B.6 : nom TLS de l'attaquant vers un serveur déclaré. En HTTPS, le
+        # navigateur refuse le certificat (nom légitime) : serveur sain.
+        return "TENTATIVE_REBINDING", "MOYENNE", ("nom TLS inconnu vers un serveur déclaré (HTTPS) : "
+                                                  "serveur sain ; poste à vérifier, souvent "
+                                                  "victime d'une page piégée")
     if t == "DESYNC_EN_TETE_CORPS":
         if r == "ACCEPTE" or (r == "ERREUR" and _traite_par_mcp(e)):
             return "DESYNC_ACCEPTEE", "HAUTE", "le serveur a traité une requête contradictoire"

@@ -13,29 +13,35 @@
 # fichier, pour que le passage final ne traite que les lignes jamais lues.
 #
 # Variables attendues : LOGS_ZEEK (dossier du http.log de Zeek), PY, POL,
-# ALERTES, GRAPHE ; PEUPLER=0 pour ne pas appeler Neo4j (tests).
+# ALERTES, GRAPHE ; PEUPLER=0 pour ne pas appeler Neo4j (tests) ; PY_GLISSANT
+# (Python de scripts/fragment_glissant.py, défaut $PY) ; FENETRE_GLISSANTE (s).
 # =============================================================================
 
 traiter_fragment() {
-    local http="$LOGS_ZEEK/http.log" pos="$LOGS_ZEEK/position_lecture"
+    local http="$LOGS_ZEEK/http.log" etat="$LOGS_ZEEK/etat_glissant.json"
+    local outil="${PY_GLISSANT:-$PY}"
     [ -f "$http" ] || return 0
-    local lu tot
-    lu=$(cat "$pos" 2>/dev/null || echo 0)
-    tot=$(wc -l < "$http" 2>/dev/null || echo 0)
-    [ "$tot" -lt "$lu" ] && lu=0              # rotation ou troncature : on repart du début
-    [ "$tot" -gt "$lu" ] || return 0          # rien de nouveau
-    tail -n +"$((lu+1))" "$http" | head -n "$((tot-lu))" > "$LOGS_ZEEK/frag.log" 2>/dev/null || true
-    echo "$tot" > "$pos"
+    # 9B.2 : fragment = nouvelles lignes + lignes déjà lues des W dernières
+    # secondes (recouvrement, FENETRE_GLISSANTE, défaut 60 s), pour que les règles
+    # sur plusieurs requêtes (fréquence, hôtes multiples) voient par-dessus la
+    # frontière du fragment. Code 1 : rien de nouveau.
+    "$outil" scripts/fragment_glissant.py decouper "$http" "$etat" "$LOGS_ZEEK/frag.log" \
+        "${FENETRE_GLISSANTE:-60}" || return 0
     # Page neuve : zeek_parser AJOUTE à ces fichiers, il faut donc les vider
-    # avant, sinon le fragment contiendrait aussi les cycles précédents.
+    # avant (défaut de M6.7.1, corrigé en M9.7).
     : > "$LOGS_ZEEK/frag-alertes.jsonl"
     : > "$LOGS_ZEEK/frag-graphe.jsonl"
+    : > "$LOGS_ZEEK/frag-nouvelles.jsonl"
     "$PY" analyzer/zeek_parser.py "$LOGS_ZEEK/frag.log" -p "$POL" \
         -l "$LOGS_ZEEK/frag-alertes.jsonl" -g "$LOGS_ZEEK/frag-graphe.jsonl" >/dev/null 2>&1 || true
-    cat "$LOGS_ZEEK/frag-alertes.jsonl" >> "$ALERTES" 2>/dev/null || true
+    # Le recouvrement fait recalculer des alertes déjà émises : seules les
+    # alertes JAMAIS émises entrent dans le journal (registre dans l'état).
+    "$outil" scripts/fragment_glissant.py filtrer "$LOGS_ZEEK/frag-alertes.jsonl" "$etat" \
+        "$LOGS_ZEEK/frag-nouvelles.jsonl" >/dev/null
+    cat "$LOGS_ZEEK/frag-nouvelles.jsonl" >> "$ALERTES" 2>/dev/null || true
     cat "$LOGS_ZEEK/frag-graphe.jsonl"  >> "$GRAPHE"  2>/dev/null || true
     if [ "${PEUPLER:-1}" != "0" ]; then
-        "$PY" analyzer/neo4j_peupler.py "$LOGS_ZEEK/frag-alertes.jsonl" \
+        "$PY" analyzer/neo4j_peupler.py "$LOGS_ZEEK/frag-nouvelles.jsonl" \
             "$LOGS_ZEEK/frag-graphe.jsonl" >/dev/null 2>&1 || true
     fi
 }

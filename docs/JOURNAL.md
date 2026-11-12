@@ -1302,3 +1302,18 @@ réécriture de l'historique Git (nettoyage par un nouveau dépôt public en Mis
 - Note pour 9B.1 : la capture de MCP Inspector du corpus ne contient aucune
   identité annoncée.
 
+### 9B.2 Fenêtre glissante en direct
+- scripts/fragment_glissant.py (recouvrement de 60 s, registre des alertes émises,
+  état écrit de façon atomique), branché dans lib_demo_pipeline.sh ; 2 tests ; le
+  test de non-duplication de M9.7 adapté (son faux analyseur produit désormais des
+  alertes distinctes, comme le vrai).
+- Banc de la rafale réelle coupée en deux : A 0 alerte, B 1, aucune recopie.
+
+### 9B.6 Rebinding en HTTPS
+- extraire_sni et alertes_sni_rebinding dans mcp_common.py (source unique) ; SNI
+  relevé au passage dans la boucle de paquets de la sonde PCAP (pas de seconde
+  lecture) et dans ssl.log par Zeek ; constat TENTATIVE_REBINDING ; 6 tests (dont un
+  vrai ClientHello du labo en fixture).
+- Score A 0, score B 2 (deux sondes) sur la capture HTTPS du point j ; CTU-32 : 0
+  (par construction, dit comme tel).
+

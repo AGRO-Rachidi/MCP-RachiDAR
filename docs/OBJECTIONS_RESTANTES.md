@@ -307,8 +307,9 @@ confondus. Piste : ajouter l'identité annoncée par le serveur (serverInfo) à 
 clé quand elle est visible.
 
 ## 20. En direct, les règles sur plusieurs requêtes ne voient que 5 secondes
-Gravité : MODÉRÉE. Statut : OUVERTE, choix d'architecture soumis au superviseur
-(M9.7). La démo en continu analyse le http.log par fragments de 5 s (lecture
+Gravité : MODÉRÉE. Statut : TRAITÉE (9B.2, décision 2 du superviseur) : fenêtre
+glissante de 60 s entre fragments, rafale coupée détectée (A 0, B 1), aucune
+recopie. Reste : HOTES_MULTIPLES limité à 60 s en direct. Texte d'origine (M9.7) : La démo en continu analyse le http.log par fragments de 5 s (lecture
 incrémentale, M6.7.1). Les règles qui comparent plusieurs requêtes
 (FREQUENCE_ANORMALE, HOTES_MULTIPLES) ne voient donc qu'un fragment : une rafale
 coupée par une frontière peut passer sous le seuil. Mesuré pour HOTES_MULTIPLES :

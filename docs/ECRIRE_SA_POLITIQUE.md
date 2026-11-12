@@ -21,6 +21,7 @@ s'écrivent dans la politique, un fichier lisible, versionné et relu comme du c
 | Rafale de requêtes (FREQUENCE_ANORMALE) | oui, seuil par défaut de 18 requêtes en 10 s par couple (poste, serveur), calibré sur 5 séquences d'agent du laboratoire (`analyzer/mcp_common.py`) | oui, seuil `frequence` à calibrer chez vous |
 | Usage d'un MCP public (MCP_EXTERNE_UTILISE) | oui | oui, plus la liste blanche `mcp_externes_autorises` |
 | Rebinding DNS (REBINDING_CONFIRME, TENTATIVE_REBINDING) | **fonctionne mais inutilisable** : tout nom interne qui n'est ni une adresse IP ni localhost est pris pour un rebinding (faux positif L08, mesuré) | oui, avec `domaines_internes` et `noms_dns` |
+| Rebinding en HTTPS : nom TLS inconnu vers un serveur déclaré (TENTATIVE_REBINDING, 9B.6) | **non** | oui (`serveurs` avec `ip` ou `noms_dns`, `domaines_internes`) |
 | Serveur fantôme (SERVEUR_NON_DECLARE) | **non** | oui (`serveurs`) |
 | Outil hors politique (OUTIL_INTERDIT_EXECUTE) | **non** | oui (`outils_autorises` du serveur) |
 | Version obsolète (VERSION_OBSOLETE_ACCEPTEE) | **non** | oui (`versions_protocole_autorisees`) |

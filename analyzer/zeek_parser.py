@@ -52,7 +52,7 @@ from mcp_common import (                      # noqa: E402
     detecter_version_protocole, verifier_desync,
     resultat_reponse, severite_selon_resultat, resultat_serveur,
     motif_rebinding, alertes_frequence, FREQUENCE_FENETRE_DEFAUT,
-    FREQUENCE_SEUIL_DEFAUT, alertes_connectivite_sortante,
+    FREQUENCE_SEUIL_DEFAUT, alertes_connectivite_sortante, alertes_sni_rebinding,
     alertes_hotes_multiples, evenement_serveur_observe,
 )
 from politique import (                       # noqa: E402
@@ -469,6 +469,24 @@ def identites_certificat(chemin_http):
     return sortie
 
 
+def observations_sni(chemin_http):
+    """9B.6 : (ts, poste, port, serveur, port, nom TLS) depuis le ssl.log voisin
+    (champ server_name), pour alertes_sni_rebinding. [] sans ssl.log."""
+    ssl = os.path.join(os.path.dirname(chemin_http), "ssl.log")
+    if not os.path.exists(ssl):
+        return []
+    sortie = []
+    for e in lire_http_log(ssl):
+        nom = _val(e, "server_name")
+        if nom:
+            sortie.append((ts_epoch(e), _val(e, "id.orig_h") or _val(e, "id_orig_h"),
+                           _val(e, "id.orig_p") or _val(e, "id_orig_p"),
+                           _val(e, "id.resp_h") or _val(e, "id_resp_h"),
+                           _val(e, "id.resp_p") or _val(e, "id_resp_p"),
+                           str(nom).rstrip(".").lower()))
+    return sortie
+
+
 def evenements_observation(enregistrements, source, politique=None):
     """SERVEUR_OBSERVE par serveur pour une fenêtre (un fichier de journal)."""
     par_serveur = {}
@@ -546,6 +564,12 @@ def analyser_zeek_http(chemin, chemin_log=None, politique=None,
         for a in sortantes:
             ecrire_jsonl(a, chemin_log)
         alertes = alertes + sortantes
+    # 9B.6 : nom TLS (SNI) inconnu vers un serveur déclaré (ssl.log voisin).
+    if not os.path.isdir(chemin):
+        sni = alertes_sni_rebinding(observations_sni(chemin), politique)
+        for a in sni:
+            ecrire_jsonl(a, chemin_log)
+        alertes = alertes + sni
     paquet = _paquet_charge(tous)
     return {
         "fichier": chemin,
