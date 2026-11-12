@@ -740,7 +740,8 @@ présentés comme tels dans l'article.
 - M6.7.2 AGRÉGATION par (serveur, type, fenêtre 60 s) avec compteur, première et
   dernière occurrence (analyzer/agregation.py ; noeud Alerte agrégé dans Neo4j ;
   endpoint dashboard /api/alertes_agregees ; détail brut conservé). Sur la démo :
-  2949 alertes brutes -> 83 groupes (environ -97 %).
+  2949 alertes brutes -> 83 groupes (environ -97 %). [CHIFFRE FAUX, découvert en
+  M9.7 : voir l'entrée « M9.7 chiffre publié faux » plus bas.]
 - M6.7.3 test CI important TOUS les modules Python (aurait attrapé le NameError
   de neo4j_peupler).
 - Correctif : le script de démo passait un mauvais nom de variable au dashboard
@@ -1184,3 +1185,50 @@ versionné).
   pour un serveur protégé (client refusé) ; il répond 400 puis 500, sans
   authentification. Et l'« authentification incohérente » de domshell était
   l'artefact par flux ci-dessus : il refuse seulement server/discover (401).
+
+### M9.7 CHIFFRE PUBLIÉ FAUX (règle 8) : la démo en continu dupliquait ses événements
+- Découvert le 2026-11-10 en mesurant le volume de la démo de 30 minutes : le
+  journal cumulatif contenait 5 677 lignes pour 152 événements uniques.
+- Cause (script de démo, PAS les sondes) : depuis M6.7.1 (commit 002ea1b), la
+  boucle recopiait à chaque cycle le fragment ENTIER dans le journal cumulatif,
+  alors que zeek_parser.py AJOUTE au fichier -l sans le vider ; chaque événement
+  était recopié à tous les cycles suivants, puis une fois de plus par le passage
+  final, qui réanalysait tout le http.log.
+- Chiffre publié faux : « 2949 alertes brutes -> 83 groupes (environ -97 %) »
+  (docs/demo/README.md, ce journal en M6.7). Le journal brut de M6.7 (non
+  versionné) a été écrasé par la démo de M9.7 : vrai nombre NON recalculable.
+  Les 83 groupes sont probablement justes (mêmes horodatages, même groupe), leurs
+  compteurs sont faux. Correction écrite dans docs/demo/README.md, anciens
+  chiffres barrés et gardés.
+- Latences : d'abord jugées « non touchées » (elles mesurent la première
+  apparition) ; FAUX en pratique, probablement : le fragment cumulé était aussi
+  renvoyé en entier à Neo4j à chaque cycle. Médianes : 28,8 s (M6.7), 22,8 s
+  (M9.7 avant correction), 9,0 s (après). Lien de cause non démontré.
+- Correctif : scripts/lib_demo_pipeline.sh (fragment vidé avant chaque analyse,
+  position de lecture mémorisée, passage final limité aux lignes jamais lues) ;
+  tests/test_demo_pipeline.py (2 tests, qui ÉCHOUENT sur l'ancien code).
+- Deuxième défaut du même script, trouvé en cherchant pourquoi la cible non
+  conforme répondait 404 : depuis M6.5, la démo lui demandait l'outil « echo »,
+  qu'elle ne possède pas ; elle répondait 404 avant toute désynchronisation, et
+  le scénario « serveur éphémère qui accepte une requête contradictoire » ne
+  testait donc rien (les sondes classaient, à juste titre, la requête refusée).
+  Aucun chiffre publié ne portait sur ce scénario. Corrigé : corps
+  « tools/call lire_capteur », comme les requêtes M05 et M06 du corpus.
+- Leçon : un journal cumulatif doit être vérifié par un compte d'événements
+  UNIQUES avant toute publication de volume.
+- Démo refaite avec le script corrigé (2026-11-12, 30 min) : 179 lignes pour 179
+  événements uniques ; la désynchronisation est enfin ACCEPTÉE par la cible non
+  conforme (22 fois) ; 6 constats, 0 alerte client.
+- LIMITE découverte (présente depuis M6.7.1, masquée jusqu'ici par le passage
+  final qui réanalysait tout le journal) : en mode direct, chaque fragment de
+  5 s est analysé SEUL. Les règles qui raisonnent sur plusieurs requêtes
+  (HOTES_MULTIPLES, FREQUENCE_ANORMALE, SERVEUR_NON_DECLARE agrégé) ne voient que
+  ce fragment. Mesuré : HOTES_MULTIPLES présent dans le run du 2026-11-10 quand un
+  fragment contenait par hasard une requête légitime ET une requête au Host
+  usurpé, absent du run du 2026-11-12. Le constat REBINDING_CONFIRME reste ; seul
+  l'indice secondaire dépend du hasard. Plus grave en théorie : une rafale coupée
+  par une frontière de fragment peut passer sous le seuil de fréquence (aucun
+  chiffre publié n'en dépend : la démo ne contient pas de rafale). Correction =
+  garder un état entre fragments : choix d'architecture soumis au superviseur
+  (objection 20).
+

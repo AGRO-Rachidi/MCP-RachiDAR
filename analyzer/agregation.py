@@ -14,7 +14,7 @@ La fenêtre est CONFIGURABLE (secondes). Deux alertes du même (serveur, type)
 tombant dans la même tranche [k*fenetre, (k+1)*fenetre[ sont regroupées.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 # Ordre de sévérité, pour retenir la plus grave d'un groupe.
 _RANG = {"CRITIQUE": 4, "HAUTE": 3, "MOYENNE": 2, "BASSE": 1, "": 0}
@@ -77,4 +77,30 @@ def agreger(alertes, fenetre_s=FENETRE_DEFAUT):
         g.pop("_e_min", None); g.pop("_e_max", None)
         sortie.append(g)
     sortie.sort(key=lambda g: g.get("derniere_occurrence") or "", reverse=True)
+    return sortie
+
+
+def agreger_constats(evenements, graphe=(), fenetre_s=FENETRE_DEFAUT):
+    """M9.7 : l'agrégation présente des CONSTATS, plus des événements bruts.
+    Les événements sont répartis par tranche de temps [k*fenetre, (k+1)*fenetre[,
+    puis chaque tranche est transformée en constats (constats.construire) :
+    on voit, fenêtre par fenêtre, quels problèmes existaient et sur quelle
+    cible. L'inventaire (INFO) est laissé de côté : ce n'est pas une alerte.
+    Les événements sans horodatage lisible forment une tranche à part."""
+    import constats as cst
+    tranches = {}
+    for e in evenements:
+        t = _epoch(e.get("timestamp"))
+        tranches.setdefault(int(t // fenetre_s) if t is not None else None, []).append(e)
+    sortie = []
+    for k, evs in tranches.items():
+        for c in cst.construire(evs, graphe):
+            if c["categorie"] == "inventaire":
+                continue
+            c.pop("preuves", None)
+            c["fenetre_s"] = fenetre_s
+            c["tranche_debut"] = (datetime.fromtimestamp(k * fenetre_s, tz=timezone.utc).isoformat()
+                                  if k is not None else None)
+            sortie.append(c)
+    sortie.sort(key=lambda c: c.get("derniere") or "", reverse=True)
     return sortie

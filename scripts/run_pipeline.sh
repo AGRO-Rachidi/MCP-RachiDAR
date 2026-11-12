@@ -46,7 +46,15 @@ mkdir -p logs
     --graphlog "$LOG_GRAPHE" \
     --politique "$POLITIQUE" \
     --output logs/mcp-sentinel-rapport.json
-echo "      Alertes -> $LOG_ALERTES ; graphe -> $LOG_GRAPHE"
+echo "      Événements bruts -> $LOG_ALERTES ; graphe -> $LOG_GRAPHE"
+# M9.7 : les CONSTATS (un par serveur et problème, ou par poste client pour une
+# intention malveillante refusée) sont ce que l'analyste, Wazuh et les règles
+# Sigma (catégorie mcp-constat) consomment ; les événements bruts restent pour
+# l'enquête.
+LOG_CONSTATS="${LOG_CONSTATS:-logs/mcp-sentinel-constats.log}"
+: > "$LOG_CONSTATS"
+"$PY" analyzer/constats.py "$LOG_ALERTES" -g "$LOG_GRAPHE" -o "$LOG_CONSTATS"
+echo "      Constats -> $LOG_CONSTATS"
 
 echo "[2/4] Validation fonctionnelle (corpus interne) + règles Sigma"
 "$PY" tests/validation_detection.py || true

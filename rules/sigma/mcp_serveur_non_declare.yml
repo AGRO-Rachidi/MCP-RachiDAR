@@ -1,0 +1,36 @@
+title: Serveur MCP absent de la politique (serveur fantôme, OWASP MCP09)
+id: 5b8c2e1d-9f4a-4d7b-a3e6-0c1f7b9d2a85
+status: experimental
+description: >
+    Constat de gouvernance : un serveur MCP a été observé alors qu'il ne figure
+    pas dans la politique. Gravité HAUTE s'il a servi des requêtes, MOYENNE sinon.
+references:
+    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-SENTINEL)
+date: 2026-11-10
+modified: 2026-11-10
+tags:
+    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
+    - attack.persistence
+    - attack.t1133
+logsource:
+    product: mcp-sentinel
+    category: mcp-constat
+detection:
+    selection:
+        source: mcp-sentinel
+        categorie: constat
+        probleme: SERVEUR_NON_DECLARE
+    condition: selection
+fields:
+    - derniere
+    - cible
+    - severite
+    - libelle
+    - appelants
+    - outils_appeles
+    - nb_evenements
+    - justification
+falsepositives:
+    - Serveur légitime pas encore déclaré
+level: medium

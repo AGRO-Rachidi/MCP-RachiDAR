@@ -12,6 +12,8 @@ ne délivre donc rien, quelle que soit la requête ; seul son comportement de
 refus, conforme à la spécification, est observable.
 """
 
+import os
+
 import uvicorn
 from mcp.server import MCPServer
 from mcp.server.auth.provider import AccessToken
@@ -30,14 +32,39 @@ class AucunJetonValide:
         return None
 
 
+# --- Mode « parcours OAuth complet » (M9.7), activé SEULEMENT par variables
+# d'environnement. Sans elles, comportement de M9.1 strictement inchangé :
+# aucun jeton valide, TLS, émetteur fictif. ---------------------------------
+CLE_JWT = os.environ.get("LABO_CLE_JWT")            # clé HS256 partagée avec as_labo.py
+EMETTEUR = os.environ.get("LABO_EMETTEUR", "https://auth.lab.invalid")
+TLS = os.environ.get("LABO_TLS", "1") != "0"        # "0" : en clair, visible par la sonde passive
+RESSOURCE = f"{'https' if TLS else 'http'}://{NOM}:{PORT}/mcp"
+
+
+class JetonLabo:
+    """Vérifie un JWT HS256 du serveur d'autorisation du labo : signature,
+    émetteur, audience (= cette ressource, RFC 8707) et expiration."""
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        import jwt                                   # PyJWT, dépendance du SDK mcp
+        try:
+            c = jwt.decode(token, CLE_JWT, algorithms=["HS256"], audience=RESSOURCE,
+                           issuer=EMETTEUR.rstrip("/"))
+        except jwt.PyJWTError:
+            return None
+        return AccessToken(token=token, client_id=c.get("client_id", c.get("sub", "?")),
+                           scopes=str(c.get("scope", "")).split(), expires_at=c.get("exp"),
+                           resource=RESSOURCE)
+
+
 mcp = MCPServer(
     NOM,
-    token_verifier=AucunJetonValide(),
+    token_verifier=JetonLabo() if CLE_JWT else AucunJetonValide(),
     auth=AuthSettings(
-        # Serveur d'autorisation FICTIF (domaine réservé .invalid, RFC 2606) :
-        # il n'est jamais contacté, il figure seulement dans les métadonnées.
-        issuer_url="https://auth.lab.invalid",
-        resource_server_url=f"https://{NOM}:{PORT}/mcp",
+        # Par défaut : serveur d'autorisation FICTIF (domaine réservé .invalid,
+        # RFC 2606), jamais contacté. En mode labo : as_labo.py.
+        issuer_url=EMETTEUR,
+        resource_server_url=RESSOURCE,
         required_scopes=["mcp:lire"],
         validate_token_resource=True,
     ),
@@ -59,5 +86,8 @@ if __name__ == "__main__":
     app = mcp.streamable_http_app(transport_security=securite, host="0.0.0.0")
     # TLS servi directement par le serveur (aucun proxy) : c'est le cas
     # « HTTPS sans point de terminaison contrôlé » de la feuille de route.
-    uvicorn.run(app, host="0.0.0.0", port=PORT, log_level="warning",
-                ssl_certfile="/certs/lab.crt", ssl_keyfile="/certs/lab.key")
+    if TLS:
+        uvicorn.run(app, host="0.0.0.0", port=PORT, log_level="warning",
+                    ssl_certfile="/certs/lab.crt", ssl_keyfile="/certs/lab.key")
+    else:
+        uvicorn.run(app, host="0.0.0.0", port=PORT, log_level="warning")

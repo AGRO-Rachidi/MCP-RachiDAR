@@ -111,7 +111,7 @@
 </header>
 <nav>
   <div class="tab active" data-s="inventaire">&#128203; Inventaire</div>
-  <div class="tab" data-s="alertes">&#128276; Alertes</div>
+  <div class="tab" data-s="alertes">&#128276; Constats</div>
   <div class="tab" data-s="graphe">&#128376; Graphe</div>
   <div class="tab" data-s="soar">&#9889; Actions SOAR</div>
   <div class="tab" data-s="apropos">&#8505;&#65039; &#192; propos</div>
@@ -281,16 +281,20 @@ async function chargerAlertes(filtre){
   const c=document.getElementById("alertes-body");
   c.innerHTML='<div class="empty"><span class="spinner"></span> Chargement&#8230;</div>';
   try{
-    const url=filtreActif?"/api/alertes?severite="+filtreActif:"/api/alertes";
+    // M9.7 : on affiche les CONSTATS (un par serveur et problème) et les
+    // ALERTES CLIENT ; les événements bruts restent sur /api/alertes.
+    const url=filtreActif?"/api/constats?severite="+filtreActif:"/api/constats";
     const d=await(await fetch(url)).json();
-    if(!d.alertes.length){c.innerHTML='<div class="empty">Aucune alerte.\</div>';return;}
+    if(!d.constats.length){c.innerHTML='<div class="empty">Aucun constat ('+esc(d.evenements_bruts)+' \u00e9v\u00e9nements bruts, consultables sur /api/alertes).</div>';return;}
     const col={CRITIQUE:"var(--critique)",HAUTE:"var(--haute)",MOYENNE:"var(--moyenne)",BASSE:"var(--text-dim)"};
-    c.innerHTML=d.alertes.map(a=>{
-      const ts=esc(String(a.timestamp||"").slice(11,19));
-      const sev=esc(a.severite||"\u2014");
+    c.innerHTML=d.constats.map(k=>{
+      const ts=esc(String(k.derniere||"").slice(11,19));
+      const sev=esc(k.severite||"\u2014");
       const cl=col[sev]||"var(--text-dim)";
-      const cveLink=a.cve?'<a href="https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(a.cve)+'" target="_blank" rel="noopener" style="color:'+cl+';font-family:monospace;font-size:.78rem">'+esc(a.cve)+' &#8599;</a>':"&#8212;";
-      return'<div class="alerte-row"><div class="ts">'+ts+'</div><div><strong style="color:var(--text)">'+esc(a.type||"?")+'</strong><span style="font-size:.76rem;color:var(--text-dim);margin-left:7px">'+esc(a.serveur_ip)+':'+esc(a.serveur_port)+(a.methode?" &middot; "+esc(a.methode):"")+(a.resultat?' &middot; <span class="badge '+(a.resultat==="ACCEPTE"?"b-rouge":a.resultat==="REFUS_AUTH"?"b-vert":a.resultat==="ERREUR"?"b-orange":"b-grey")+'">'+esc(a.resultat)+(a.code_http?" "+esc(a.code_http):"")+'</span>':"")+'</span><br><span style="font-size:.76rem;color:var(--text-dim)">'+esc(a.detail)+'</span></div><div>'+cveLink+'</div><div><span class="badge" style="color:'+cl+';border:1px solid '+cl+';background:rgba(0,0,0,.2)">'+sev+'</span></div></div>';
+      const cveLink=k.cve?'<a href="https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(k.cve)+'" target="_blank" rel="noopener" style="color:'+cl+';font-family:monospace;font-size:.78rem">'+esc(k.cve)+' &#8599;</a>':"&#8212;";
+      const nature=k.categorie==="alerte_client"?'<span class="badge b-orange">poste client</span>':'<span class="badge b-rouge">serveur</span>';
+      const outils=(k.outils_appeles.length?" &middot; appel\u00e9s : "+esc(k.outils_appeles.join(", ")):"")+(k.outils_listes.length?" &middot; list\u00e9s : "+esc(String(k.outils_listes.length)):"");
+      return'<div class="alerte-row"><div class="ts">'+ts+'</div><div>'+nature+' <strong style="color:var(--text)">'+esc(k.libelle)+'</strong><span style="font-size:.76rem;color:var(--text-dim);margin-left:7px">'+esc(k.cible)+' &middot; '+esc(String(k.nb_evenements))+' \u00e9v\u00e9nement(s) &middot; appelants : '+esc(k.appelants.join(", ")||"\u2014")+outils+'</span><br><span style="font-size:.76rem;color:var(--text-dim)">'+esc(k.justification.join(" ; "))+'</span></div><div>'+cveLink+'</div><div><span class="badge" style="color:'+cl+';border:1px solid '+cl+';background:rgba(0,0,0,.2)">'+sev+'</span></div></div>';
     }).join("");
   }catch(e){c.innerHTML='<div class="empty">Erreur : '+esc(e.message)+'</div>';}
 }

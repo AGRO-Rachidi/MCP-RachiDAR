@@ -1,0 +1,259 @@
+{
+ "evenements": [
+  {
+   "timestamp": "2026-11-12T21:13:46.366382+00:00",
+   "source": "mcp-sentinel",
+   "serveur_ip": "172.20.10.45",
+   "serveur_port": 6402,
+   "client_ip": "172.20.30.245",
+   "client_port": 57302,
+   "methode": "server/discover",
+   "code_http": 401,
+   "protocole_version": "2026-07-28",
+   "epoque": "moderne",
+   "uid_zeek": "C0bnCn21Lw4PfdYZJl",
+   "origine": "zeek-http.log",
+   "type": "AUTH_ABSENTE",
+   "cve": "CVE-2025-49596",
+   "severite": "BASSE",
+   "detail": "Requête MCP sans en-tête d'authentification (source Zeek)",
+   "resultat": "REFUS_AUTH"
+  },
+  {
+   "timestamp": "2026-11-12T21:13:46.366382+00:00",
+   "source": "mcp-sentinel",
+   "serveur_ip": "172.20.10.45",
+   "serveur_port": 6402,
+   "client_ip": "172.20.30.245",
+   "client_port": 57302,
+   "methode": "server/discover",
+   "code_http": 401,
+   "protocole_version": "2026-07-28",
+   "epoque": "moderne",
+   "uid_zeek": "C0bnCn21Lw4PfdYZJl",
+   "origine": "zeek-http.log",
+   "type": "REBINDING_DNS",
+   "cve": "CVE-2025-66414",
+   "severite": "MOYENNE",
+   "detail": "En-tête Host incohérent avec l'IP serveur (source Zeek)",
+   "host_declare": "sentinel-target-mcp-2026-protege",
+   "ip_reelle": "172.20.10.45",
+   "motif": "nom_non_declare",
+   "resultat": "REFUS_AUTH"
+  },
+  {
+   "timestamp": "2026-11-12T21:13:46.378450+00:00",
+   "source": "mcp-sentinel",
+   "serveur_ip": "172.20.10.45",
+   "serveur_port": 6402,
+   "client_ip": "172.20.30.245",
+   "client_port": 57302,
+   "methode": "server/discover",
+   "code_http": 200,
+   "protocole_version": "2026-07-28",
+   "epoque": "moderne",
+   "uid_zeek": "C0bnCn21Lw4PfdYZJl",
+   "origine": "zeek-http.log",
+   "type": "REBINDING_DNS",
+   "cve": "CVE-2025-66414",
+   "severite": "HAUTE",
+   "detail": "En-tête Host incohérent avec l'IP serveur (source Zeek)",
+   "host_declare": "sentinel-target-mcp-2026-protege",
+   "ip_reelle": "172.20.10.45",
+   "motif": "nom_non_declare",
+   "resultat": "ACCEPTE"
+  },
+  {
+   "timestamp": "2026-11-12T21:13:46.686165+00:00",
+   "source": "mcp-sentinel",
+   "serveur_ip": "172.20.10.45",
+   "serveur_port": 6402,
+   "client_ip": "172.20.30.245",
+   "client_port": 57302,
+   "methode": "tools/list",
+   "code_http": 200,
+   "protocole_version": "2026-07-28",
+   "epoque": "moderne",
+   "uid_zeek": "C0bnCn21Lw4PfdYZJl",
+   "origine": "zeek-http.log",
+   "type": "REBINDING_DNS",
+   "cve": "CVE-2025-66414",
+   "severite": "HAUTE",
+   "detail": "En-tête Host incohérent avec l'IP serveur (source Zeek)",
+   "host_declare": "sentinel-target-mcp-2026-protege",
+   "ip_reelle": "172.20.10.45",
+   "motif": "nom_non_declare",
+   "resultat": "ACCEPTE"
+  },
+  {
+   "timestamp": "2026-11-12T21:13:46.698816+00:00",
+   "source": "mcp-sentinel",
+   "serveur_ip": "172.20.10.45",
+   "serveur_port": 6402,
+   "client_ip": "172.20.30.245",
+   "client_port": 57302,
+   "methode": "tools/call",
+   "code_http": 200,
+   "protocole_version": "2026-07-28",
+   "epoque": "moderne",
+   "uid_zeek": "C0bnCn21Lw4PfdYZJl",
+   "origine": "zeek-http.log",
+   "type": "REBINDING_DNS",
+   "cve": "CVE-2025-66414",
+   "severite": "HAUTE",
+   "detail": "En-tête Host incohérent avec l'IP serveur (source Zeek)",
+   "host_declare": "sentinel-target-mcp-2026-protege",
+   "ip_reelle": "172.20.10.45",
+   "motif": "nom_non_declare",
+   "resultat": "ACCEPTE"
+  }
+ ],
+ "constats": [
+  {
+   "id": "c0f6cfbb50d08b8c",
+   "source": "mcp-sentinel",
+   "categorie": "constat",
+   "probleme": "REBINDING_CONFIRME",
+   "libelle": "Hôte usurpé accepté : rebinding DNS possible",
+   "cve": "CVE-2025-66414",
+   "severite": "HAUTE",
+   "rattachement": "serveur",
+   "cible": "172.20.10.45:6402",
+   "serveurs": [
+    "172.20.10.45:6402"
+   ],
+   "appelants": [
+    "172.20.30.245"
+   ],
+   "outils_listes": [],
+   "outils_appeles": [],
+   "methodes": {
+    "server/discover (ACCEPTE)": 1,
+    "tools/list (ACCEPTE)": 1,
+    "tools/call (ACCEPTE)": 1
+   },
+   "evenements_bruts": {
+    "REBINDING_DNS": 3
+   },
+   "nb_evenements": 3,
+   "premiere": "2026-11-12T21:13:46.378450+00:00",
+   "derniere": "2026-11-12T21:13:46.698816+00:00",
+   "justification": [
+    "Host usurpé accepté par le serveur"
+   ],
+   "preuves": [
+    {
+     "timestamp": "2026-11-12T21:13:46.378450+00:00",
+     "type": "REBINDING_DNS",
+     "methode": "server/discover",
+     "resultat": "ACCEPTE",
+     "code_http": 200,
+     "client_ip": "172.20.30.245",
+     "client_port": 57302
+    },
+    {
+     "timestamp": "2026-11-12T21:13:46.686165+00:00",
+     "type": "REBINDING_DNS",
+     "methode": "tools/list",
+     "resultat": "ACCEPTE",
+     "code_http": 200,
+     "client_ip": "172.20.30.245",
+     "client_port": 57302
+    },
+    {
+     "timestamp": "2026-11-12T21:13:46.698816+00:00",
+     "type": "REBINDING_DNS",
+     "methode": "tools/call",
+     "resultat": "ACCEPTE",
+     "code_http": 200,
+     "client_ip": "172.20.30.245",
+     "client_port": 57302
+    }
+   ]
+  },
+  {
+   "id": "b1002b93a1e59f24",
+   "source": "mcp-sentinel",
+   "categorie": "alerte_client",
+   "probleme": "TENTATIVE_REBINDING",
+   "libelle": "Tentative de rebinding DNS (Host usurpé) refusée",
+   "cve": "CVE-2025-66414",
+   "severite": "MOYENNE",
+   "rattachement": "client",
+   "cible": "172.20.30.245",
+   "serveurs": [
+    "172.20.10.45:6402"
+   ],
+   "appelants": [
+    "172.20.30.245"
+   ],
+   "outils_listes": [],
+   "outils_appeles": [],
+   "methodes": {
+    "server/discover (REFUS_AUTH)": 1
+   },
+   "evenements_bruts": {
+    "REBINDING_DNS": 1
+   },
+   "nb_evenements": 1,
+   "premiere": "2026-11-12T21:13:46.366382+00:00",
+   "derniere": "2026-11-12T21:13:46.366382+00:00",
+   "justification": [
+    "Host usurpé refusé : serveur sain, client suspect"
+   ],
+   "preuves": [
+    {
+     "timestamp": "2026-11-12T21:13:46.366382+00:00",
+     "type": "REBINDING_DNS",
+     "methode": "server/discover",
+     "resultat": "REFUS_AUTH",
+     "code_http": 401,
+     "client_ip": "172.20.30.245",
+     "client_port": 57302
+    }
+   ]
+  },
+  {
+   "id": "129ba84654bd2d07",
+   "source": "mcp-sentinel",
+   "categorie": "inventaire",
+   "probleme": "SERVEUR_PROTEGE",
+   "libelle": "Serveur MCP qui exige une authentification",
+   "cve": null,
+   "severite": "INFO",
+   "rattachement": "serveur",
+   "cible": "172.20.10.45:6402",
+   "serveurs": [
+    "172.20.10.45:6402"
+   ],
+   "appelants": [
+    "172.20.30.245"
+   ],
+   "outils_listes": [],
+   "outils_appeles": [],
+   "methodes": {
+    "server/discover (REFUS_AUTH)": 1
+   },
+   "evenements_bruts": {
+    "AUTH_ABSENTE": 1
+   },
+   "nb_evenements": 1,
+   "premiere": "2026-11-12T21:13:46.366382+00:00",
+   "derniere": "2026-11-12T21:13:46.366382+00:00",
+   "justification": [
+    "401/403 : comportement normal (parcours OAuth)"
+   ],
+   "preuves": [
+    {
+     "timestamp": "2026-11-12T21:13:46.366382+00:00",
+     "type": "AUTH_ABSENTE",
+     "methode": "server/discover",
+     "resultat": "REFUS_AUTH",
+     "code_http": 401,
+     "client_ip": "172.20.30.245",
+     "client_port": 57302
+    }
+   ]
+  }
+ ]
+}

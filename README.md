@@ -24,7 +24,7 @@ Le système est organisé en cinq couches qui s'enchaînent :
 
 **Couche 2 : Empreinte protocolaire**, le trafic MCP a une signature reconnaissable : des messages JSON-RPC 2.0 avec des méthodes spécifiques (`initialize`, `tools/list`, `tools/call`...) et, depuis la révision 2026-07-28, des en-têtes `Mcp-Method`, `Mcp-Name` et `MCP-Protocol-Version`. Deux sondes passives reconnaissent les deux époques du protocole : un analyseur de captures (PCAP, avec réassemblage TCP) et un paquet Zeek.
 
-**Couche 3 : Détection**, des règles au format Sigma décrivent les patterns dangereux (absence d'en-tête Authorization, incohérence de l'en-tête Host, exposition non authentifiée de la liste d'outils, désynchronisation entre en-têtes et corps, connectivité sortante non déclarée, usurpation d'identité d'hôte). Chaque alerte porte un résultat (requête acceptée, rejetée ou sans réponse observée) qui module sa sévérité. Ces règles sont converties en requêtes Lucene pour Wazuh.
+**Couche 3 : Détection**, des règles au format Sigma décrivent les patterns dangereux (absence d'en-tête Authorization, incohérence de l'en-tête Host, exposition non authentifiée de la liste d'outils, désynchronisation entre en-têtes et corps, connectivité sortante non déclarée, usurpation d'identité d'hôte). Chaque alerte porte un résultat (requête acceptée, rejetée ou sans réponse observée) qui module sa sévérité. Depuis M9.7, ces événements bruts sont regroupés en CONSTATS : un par (serveur, problème) pour une faiblesse confirmée, une alerte rattachée au poste client pour une tentative refusée, rien pour le comportement normal du protocole (docs/SEVERITE.md). Les règles Sigma portent sur ces constats et sont converties en requêtes Lucene pour Wazuh.
 
 **Couche 4 : Inventaire**, les serveurs MCP détectés et leurs relations (quel agent parle à quel serveur, quels outils sont exposés) sont stockés dans un graphe Neo4j. Cela répond aux questions de gouvernance : où sont mes serveurs MCP, qui les expose, quels outils sont accessibles, depuis quand et pour combien de temps (durée de vie) ? Une politique déclarative (`policy/mcp_autorises.yml`) signale les serveurs non déclarés, les outils non autorisés, les versions obsolètes du protocole et les connexions sortantes vers des destinations non prévues.
 
@@ -83,10 +83,10 @@ mcp-sentinel-lab/
 │   ├── mcp-2026-protege/       # SDK officiel en HTTPS, OAuth exigé (M9.1)
 │   └── poste-simule/           # Poste jetable : osquery + vrais serveurs MCP (M9.3)
 │
-├── rules/sigma/                # Règles Sigma (7) ; rules/wazuh/ : requêtes Lucene
+├── rules/sigma/                # Règles Sigma (13, sur les constats depuis M9.7) ; rules/wazuh/ : requêtes Lucene
 ├── scripts/                    # Capture sans sudo, génération de trafic réel,
 │                               # journaux Zeek, comparaison attendu/obtenu, corpus
-├── tests/                      # pytest (261 tests) + fixtures réelles étiquetées
+├── tests/                      # pytest (293 tests) + fixtures réelles étiquetées
 ├── docs/                       # Références, Zeek, désynchronisation, MITRE,
 │                               # état de l'art, proposition d'évaluation, journal
 └── docker-compose.yml          # Orchestration du labo (ports liés à 127.0.0.1)
@@ -118,7 +118,7 @@ Sans Docker, à partir des captures réelles versionnées :
 ```bash
 git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
 pip install -r requirements.txt --break-system-packages
-pytest -q                                          # 261 tests
+pytest -q                                          # 293 tests
 python3 scripts/evaluer_corpus.py                  # validation sur le corpus public
 sigma check rules/sigma/*.yml                      # 0 erreur attendu
 ```

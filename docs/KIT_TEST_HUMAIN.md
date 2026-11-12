@@ -138,7 +138,10 @@ aucun assistant d'intelligence artificielle.
    code de détection entre la remise du kit et la mesure.
 2. Remettre au volontaire, dans un dossier séparé du dépôt, UNIQUEMENT : ce
    fichier (sections A à D), `docs/SEVERITE.md`, `policy/mcp_autorises.yml` et
-   le modèle CSV. Ne pas lui donner accès au dépôt.
+   le modèle CSV. Ne pas lui donner accès au dépôt. SEVERITE.md et la politique
+   doivent être pris AU TAG GELÉ de la mesure (`git show <tag>:docs/SEVERITE.md`),
+   pas dans l'état courant : depuis M9.7, SEVERITE.md décrit aussi les constats,
+   absents d'un code gelé plus ancien (vocabulaire et code doivent coïncider).
 3. Noter la date de remise et le tag gelé.
 
 ## F. Pour AGRO : mesure, à l'identique de M5.1

@@ -20,6 +20,13 @@ services:
       NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-change-me-in-env-file}
       NEO4J_server_memory_heap_max__size: 512m
       NEO4J_server_memory_pagecache_size: 256m
+      # M9.7 : Neo4j envoie par défaut des statistiques d'usage à son éditeur
+      # (journal : « Anonymous Usage Data is being sent to Neo4j »), contraire à
+      # la règle « tout reste dans le laboratoire ». Réglage dbms.usage_report.enabled
+      # (défaut true, non dynamique), vérifié le 2026-11-12 dans la documentation
+      # officielle (operations-manual/5, configuration-settings ; nom Docker :
+      # préfixe NEO4J_, « . » -> « _ », « _ » -> « __ », page docker/configuration).
+      NEO4J_dbms_usage__report_enabled: "false"
     ports:
       - "127.0.0.1:7474:7474"   # interface Browser (accès local uniquement)
       - "127.0.0.1:7687:7687"   # protocole Bolt (accès local uniquement)

@@ -33,6 +33,7 @@ from neo4j import GraphDatabase
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from agregation import _epoch, _RANG  # agrégation des alertes (M6.7.2)
+import constats as cst                  # M9.7 : PRINCIPE et constats (source unique)
 
 
 # Connexion Neo4j lue depuis l'environnement (mêmes variables que .env).
@@ -392,6 +393,66 @@ def traiter_serveur_fusionne(tx, evt):
          exposition=evt["exposition"], auth=evt["authentification"])
 
 
+def decision_marquage(alerte):
+    """M9.7 : que faire du serveur pour cet ÉVÉNEMENT brut ? Décision tirée de
+    constats.classer (source UNIQUE du principe), plus de règle locale :
+      "marquer"  : faiblesse confirmée (catégorie « constat ») ;
+      "protege"  : le serveur a exigé une authentification (401/403) ;
+      None       : rien (alerte client, inventaire non conclusif).
+    Avant M9.7, une ERREUR (404) sur AUTH_ABSENTE marquait le serveur
+    vulnérable : contraire au principe (aucun succès observé)."""
+    v = cst.classer(alerte)
+    if v is None:
+        return None
+    if v[0] == "SERVEUR_PROTEGE":
+        return "protege"
+    return "marquer" if cst.PROBLEMES[v[0]][0] == "constat" else None
+
+
+def proprietes_constat(c):
+    """Constat -> propriétés Neo4j (scalaires ou listes de scalaires ; les
+    dictionnaires imbriqués partent en texte JSON)."""
+    p = {k: v for k, v in c.items()
+         if isinstance(v, (str, int, float, bool)) or v is None
+         or (isinstance(v, list) and all(isinstance(x, (str, int, float)) for x in v))}
+    for k in ("methodes", "evenements_bruts", "preuves"):
+        p[k] = json.dumps(c.get(k), ensure_ascii=False)
+    return p
+
+
+def traiter_constat(tx, c):
+    """M9.7 : un nœud Constat par (catégorie, problème, cible).
+    Constat ou inventaire d'un serveur : (MCPServer)-[:A_POUR_CONSTAT]->(Constat).
+    Alerte client : (Host client)-[:A_POUR_ALERTE]->(Constat)-[:VISE]->(MCPServer).
+    Serveur public vu par son nom : (ServeurMCPExterne)."""
+    props = proprietes_constat(c)
+    tx.run("MERGE (k:Constat {id: $id}) SET k += $p", id=c["id"], p=props)
+    if c["rattachement"] == "client":
+        tx.run("""MERGE (h:Host {ip: $ip}) WITH h
+                  MATCH (k:Constat {id: $id}) MERGE (h)-[:A_POUR_ALERTE]->(k)""",
+               ip=c["cible"], id=c["id"])
+        for srv in c["serveurs"]:
+            ip, _, port = srv.rpartition(":")
+            if ip and port.isdigit():
+                tx.run("""MATCH (k:Constat {id: $id}), (s:MCPServer {ip: $ip, port: $port})
+                          MERGE (k)-[:VISE]->(s)""", id=c["id"], ip=ip, port=int(port))
+        return
+    ip, _, port = str(c["cible"]).rpartition(":")
+    if ip and port.isdigit():
+        tx.run("""MERGE (s:MCPServer {ip: $ip, port: $port})
+                  WITH s MATCH (k:Constat {id: $id}) MERGE (s)-[:A_POUR_CONSTAT]->(k)""",
+               ip=ip, port=int(port), id=c["id"])
+        if c["probleme"] == "SERVEUR_PROTEGE":
+            # M9.7 : serveur noté « protégé » dans l'inventaire (aucune requête
+            # sans jeton réussie, sinon cette entrée n'existe pas).
+            tx.run("MATCH (s:MCPServer {ip: $ip, port: $port}) SET s.protege = true",
+                   ip=ip, port=int(port))
+    else:
+        tx.run("""MERGE (e:ServeurMCPExterne {nom: $nom})
+                  WITH e MATCH (k:Constat {id: $id}) MERGE (e)-[:A_POUR_CONSTAT]->(k)""",
+               nom=str(c["cible"]), id=c["id"])
+
+
 TRAITEMENTS_GRAPHE = {
     "AGENT_CONNECTE":  traiter_agent_connecte,
     "OUTIL_EXPOSE":    traiter_outil_expose,
@@ -476,27 +537,24 @@ def main():
             for alerte in alertes:
                 session.execute_write(peupler_depuis_alerte, alerte)
                 traitement = TRAITEMENTS_ALERTE.get(alerte["type"])
-                # M5.4 : une requête refusée par le serveur reste tracée (nœud
-                # Alerte ci-dessus) mais ne marque pas forcément le serveur
-                # comme vulnérable :
-                # - REFUS_AUTH (401/403) prouve une protection -> ne jamais
-                #   marquer (ni auth, ni rebinding/desync) ;
-                # - ERREUR protège seulement contre une ATTAQUE (rebinding,
-                #   desync bloqués par 400/4xx) ; pour AUTH/INVENTAIRE, une
-                #   ERREUR (ex. 404 session) signifie « traité sans auth » et
-                #   marque donc bien la vulnérabilité.
-                # SERVEUR_NON_DECLARE est un fait de gouvernance : toujours.
-                res = alerte.get("resultat")
-                protege = res == "REFUS_AUTH" or (
-                    res == "ERREUR" and alerte["type"] in
-                    ("REBINDING_DNS", "DESYNC_EN_TETE_CORPS"))
-                if traitement and (not protege or alerte["type"] == "SERVEUR_NON_DECLARE"):
+                # M9.7 : l'événement brut reste tracé (nœud Alerte ci-dessus,
+                # pour l'enquête) ; le serveur n'est marqué vulnérable que si le
+                # PRINCIPE (constats.classer) y voit une faiblesse confirmée.
+                decision = decision_marquage(alerte)
+                if traitement and decision == "marquer":
                     session.execute_write(traitement, alerte)
+                # « protege » n'est PAS posé ici, événement par événement : un
+                # serveur n'est protégé que si aucune requête sans jeton n'y a
+                # réussi, ce que seule la vue d'ensemble (constats) sait dire.
 
             for evt in evenements:
                 traitement = TRAITEMENTS_GRAPHE.get(evt["evenement"])
                 if traitement:
                     session.execute_write(traitement, evt)
+
+            # M9.7 : ce que l'analyste voit, ce sont les CONSTATS.
+            for c in cst.construire(alertes, evenements):
+                session.execute_write(traiter_constat, c)
 
         print("[COUCHE 4] Peuplement terminé.")
 

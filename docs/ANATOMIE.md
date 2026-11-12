@@ -239,6 +239,20 @@ rassemble ce qu'ils voient.
   (docs/ETUDE_EBPF.md).
 - **Envoy testé** au même banc que nginx, et une configuration qui refuse un Host
   inconnu (docs/DEPLOIEMENT_PROXY.md).
+- **Des serveurs écrits par d'autres** (M9.6) : dix serveurs tiers du registre,
+  pilotés par le client officiel, reconnus par les sondes ; en chemin, trois
+  défauts de NOS sondes trouvés et corrigés (docs/SERVEURS_TIERS.md).
+- **Du sismographe au médecin : les constats** (M9.7, `analyzer/constats.py`).
+  Jusqu'ici, chaque secousse (chaque requête) sonnait l'alarme, même quand la
+  porte restait fermée : un client honnête qui suit le parcours OAuth (essai sans
+  jeton, refus 401, puis jeton) déclenchait une alerte. Désormais l'analyste reçoit
+  un DIAGNOSTIC par (serveur, problème), avec ses preuves. Trois cas : faiblesse
+  confirmée du serveur = constat grave sur le SERVEUR ; tentative malveillante
+  refusée = alerte modérée sur le POSTE client, serveur sain ; comportement
+  normal = rien (inventaire). Les secousses brutes restent enregistrées
+  (docs/SEVERITE.md). Le tableau de bord, Neo4j, l'agrégation et les règles Sigma
+  parlent désormais en constats. Guide pour écrire sa politique :
+  docs/ECRIRE_SA_POLITIQUE.md.
 
 ## Pour aller plus loin
 

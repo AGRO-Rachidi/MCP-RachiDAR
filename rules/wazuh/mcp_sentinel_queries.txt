@@ -1,21 +1,42 @@
 # Requêtes OpenSearch/Lucene pour Wazuh Indexer, générées par :
 #   sigma convert -t opensearch_lucene --without-pipeline rules/sigma/<règle>.yml
-# Régénérées le 2026-10-28 (M5.4 : résultat fin ACCEPTE/REFUS_AUTH/ERREUR/INCONNU).
+# Régénérées le 2026-11-10 (M9.7 : les règles portent sur les CONSTATS, catégorie mcp-constat).
 
 # mcp_auth_absente.yml
-(source:mcp\-sentinel AND type:AUTH_ABSENTE) AND (resultat:(ACCEPTE OR ERREUR OR INCONNU))
+source:mcp\-sentinel AND categorie:constat AND probleme:ACCES_SANS_AUTH
 
 # mcp_confused_deputy.yml
-(source:mcp\-sentinel AND type:INVENTAIRE_OUTILS_EXPOSE) AND (resultat:(ACCEPTE OR ERREUR OR INCONNU))
-
-# mcp_rebinding_dns.yml
-(source:mcp\-sentinel AND type:REBINDING_DNS) AND (resultat:(ACCEPTE OR INCONNU))
-
-# mcp_desync_en_tete_corps.yml
-(source:mcp\-sentinel AND type:DESYNC_EN_TETE_CORPS) AND (resultat:(ACCEPTE OR INCONNU))
+(source:mcp\-sentinel AND categorie:constat AND probleme:ACCES_SANS_AUTH) AND (severite:(HAUTE OR CRITIQUE))
 
 # mcp_connectivite_sortante.yml
-source:mcp\-sentinel AND type:CONNECTIVITE_SORTANTE_NON_DECLAREE
+source:mcp\-sentinel AND categorie:constat AND probleme:SORTIE_NON_DECLAREE
+
+# mcp_desync_en_tete_corps.yml
+source:mcp\-sentinel AND categorie:constat AND probleme:DESYNC_ACCEPTEE
+
+# mcp_externe_utilise.yml
+source:mcp\-sentinel AND categorie:alerte_client AND probleme:USAGE_MCP_EXTERNE
+
+# mcp_frequence_anormale.yml
+source:mcp\-sentinel AND categorie:alerte_client AND probleme:FREQUENCE_ANORMALE
 
 # mcp_hotes_multiples.yml
-source:mcp\-sentinel AND type:HOTES_MULTIPLES
+source:mcp\-sentinel AND categorie:inventaire AND probleme:IDENTITES_HOTE_MULTIPLES
+
+# mcp_outil_interdit.yml
+source:mcp\-sentinel AND categorie:constat AND probleme:OUTIL_INTERDIT_EXECUTE
+
+# mcp_rebinding_dns.yml
+source:mcp\-sentinel AND categorie:constat AND probleme:REBINDING_CONFIRME
+
+# mcp_serveur_non_declare.yml
+source:mcp\-sentinel AND categorie:constat AND probleme:SERVEUR_NON_DECLARE
+
+# mcp_tentative_desync.yml
+source:mcp\-sentinel AND categorie:alerte_client AND probleme:TENTATIVE_DESYNC
+
+# mcp_tentative_rebinding.yml
+source:mcp\-sentinel AND categorie:alerte_client AND probleme:TENTATIVE_REBINDING
+
+# mcp_tls_observe.yml
+(source:mcp\-sentinel AND type:MCP_TLS_OBSERVE) AND (mcp_probable_par_sni:true OR ja3_inattendu:true)

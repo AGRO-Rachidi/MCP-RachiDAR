@@ -31,12 +31,16 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "analyzer"))
 from config import (
     NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD,
     FLASK_HOST, FLASK_PORT, FLASK_DEBUG,
-    LOG_ALERTES, MAPPING_CONTENEURS,
+    LOG_ALERTES, LOG_GRAPHE, MAPPING_CONTENEURS,
     VERSION, NOM, DESCRIPTION, AUTEUR, INSTITUTION,
     DEPOT_GITHUB, DATE_BUILD, CVE_REFERENCES
 )
 # Agrégation des alertes (M6.7.2) : couche de présentation, hors détection.
 import agregation as ag
+# M9.7 : ce que l'analyste voit, ce sont les CONSTATS (un par serveur et
+# problème, ou par poste client pour une intention malveillante refusée) ; les
+# événements bruts restent consultables (/api/alertes) pour l'enquête.
+import constats as cst
 
 app = Flask(__name__)
 
@@ -83,6 +87,27 @@ def lire_alertes():
         a.get("timestamp", "")
     ), reverse=False)
     return alertes
+
+
+def lire_graphe():
+    """Événements de graphe (outils listés / appelés), pour les preuves des constats."""
+    if not LOG_GRAPHE.exists():
+        return []
+    out = []
+    try:
+        with open(LOG_GRAPHE, "r", encoding="utf-8") as f:
+            for ligne in f:
+                try:
+                    out.append(json.loads(ligne))
+                except json.JSONDecodeError:
+                    pass
+    except Exception:
+        pass
+    return out
+
+
+def lire_constats():
+    return cst.construire(lire_alertes(), lire_graphe())
 
 
 # ---------------------------------------------------------------------------
@@ -176,11 +201,13 @@ def api_stats():
             pass
         finally:
             d.close()
-    alertes = lire_alertes()
-    stats["alertes_critiques"] = sum(
-        1 for a in alertes if a.get("severite") == "CRITIQUE")
-    stats["alertes_hautes"] = sum(
-        1 for a in alertes if a.get("severite") == "HAUTE")
+    # M9.7 : comptes sur les CONSTATS et alertes client, pas sur les événements
+    # bruts (un parcours OAuth normal ne compte plus comme une alerte).
+    vus = [c for c in lire_constats() if c["categorie"] != "inventaire"]
+    stats["alertes_critiques"] = sum(1 for c in vus if c["severite"] == "CRITIQUE")
+    stats["alertes_hautes"] = sum(1 for c in vus if c["severite"] == "HAUTE")
+    stats["constats"] = sum(1 for c in vus if c["categorie"] == "constat")
+    stats["alertes_client"] = sum(1 for c in vus if c["categorie"] == "alerte_client")
     return jsonify(stats)
 
 
@@ -277,6 +304,21 @@ def api_alertes():
     return jsonify({"alertes": alertes[:200]})
 
 
+@app.route("/api/constats")
+def api_constats():
+    """M9.7 : CONSTATS (faiblesse confirmée d'un serveur), ALERTES CLIENT
+    (intention malveillante refusée, rattachée au poste) et, sur demande
+    (?inventaire=1), l'inventaire (INFO, aucune alerte). Filtre ?severite=."""
+    filtre = request.args.get("severite", "").upper()
+    voir_inv = request.args.get("inventaire") == "1"
+    res = [c for c in lire_constats() if voir_inv or c["categorie"] != "inventaire"]
+    if filtre:
+        res = [c for c in res if c["severite"] == filtre]
+    for c in res:
+        c.pop("preuves", None)   # échantillon brut : sur /api/alertes
+    return jsonify({"constats": res[:200], "evenements_bruts": len(lire_alertes())})
+
+
 @app.route("/api/alertes_agregees")
 def api_alertes_agregees():
     """Alertes AGRÉGÉES par (serveur, type, fenêtre de temps) : une entrée avec
@@ -288,14 +330,11 @@ def api_alertes_agregees():
     except ValueError:
         fenetre = ag.FENETRE_DEFAUT
     brutes = lire_alertes()
-    groupes = ag.agreger(brutes, fenetre_s=fenetre)
-    # On n'expose pas l'exemple brut complet ici (il est sur /api/alertes) :
-    # on garde type, serveur, sévérité, compte, première/dernière occurrence.
-    vue = [{k: g[k] for k in ("type", "cve", "severite", "serveur_ip",
-            "serveur_port", "compte", "premiere_occurrence",
-            "derniere_occurrence", "fenetre_s")} for g in groupes]
+    # M9.7 : l'agrégation présente des CONSTATS par fenêtre de temps (plus des
+    # événements bruts) ; le détail par requête reste sur /api/alertes.
+    vue = ag.agreger_constats(brutes, lire_graphe(), fenetre_s=fenetre)
     return jsonify({"fenetre_s": fenetre, "alertes_brutes": len(brutes),
-                    "groupes": len(vue), "alertes": vue[:200]})
+                    "groupes": len(vue), "constats": vue[:200]})
 
 
 # ---------------------------------------------------------------------------

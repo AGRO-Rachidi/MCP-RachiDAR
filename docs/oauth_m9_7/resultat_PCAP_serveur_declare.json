@@ -1,0 +1,65 @@
+{
+ "evenements": [
+  {
+   "timestamp": "2026-11-12T21:13:46.366382+00:00",
+   "source": "mcp-sentinel",
+   "type": "AUTH_ABSENTE",
+   "cve": "CVE-2025-49596",
+   "severite": "BASSE",
+   "serveur_ip": "172.20.10.45",
+   "serveur_port": 6402,
+   "client_ip": "172.20.30.245",
+   "client_port": 57302,
+   "methode": "server/discover",
+   "protocole_version": "2026-07-28",
+   "epoque": "moderne",
+   "detail": "Requête MCP sans en-tête d'authentification",
+   "code_http": 401,
+   "resultat": "REFUS_AUTH"
+  }
+ ],
+ "constats": [
+  {
+   "id": "129ba84654bd2d07",
+   "source": "mcp-sentinel",
+   "categorie": "inventaire",
+   "probleme": "SERVEUR_PROTEGE",
+   "libelle": "Serveur MCP qui exige une authentification",
+   "cve": null,
+   "severite": "INFO",
+   "rattachement": "serveur",
+   "cible": "172.20.10.45:6402",
+   "serveurs": [
+    "172.20.10.45:6402"
+   ],
+   "appelants": [
+    "172.20.30.245"
+   ],
+   "outils_listes": [],
+   "outils_appeles": [],
+   "methodes": {
+    "server/discover (REFUS_AUTH)": 1
+   },
+   "evenements_bruts": {
+    "AUTH_ABSENTE": 1
+   },
+   "nb_evenements": 1,
+   "premiere": "2026-11-12T21:13:46.366382+00:00",
+   "derniere": "2026-11-12T21:13:46.366382+00:00",
+   "justification": [
+    "401/403 : comportement normal (parcours OAuth)"
+   ],
+   "preuves": [
+    {
+     "timestamp": "2026-11-12T21:13:46.366382+00:00",
+     "type": "AUTH_ABSENTE",
+     "methode": "server/discover",
+     "resultat": "REFUS_AUTH",
+     "code_http": 401,
+     "client_ip": "172.20.30.245",
+     "client_port": 57302
+    }
+   ]
+  }
+ ]
+}

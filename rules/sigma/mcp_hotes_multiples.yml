@@ -1,36 +1,38 @@
-title: Serveur MCP contacté sous plusieurs identités d'hôte
+title: Serveur MCP vu sous plusieurs identités d'hôte (DÉPRÉCIÉE, M9.7)
 id: 44fb49e9-ea9a-40a6-a3fa-6184ec6957d2
-status: experimental
+status: deprecated
 description: >
-    Détecte un même serveur MCP (identifié par IP et port) contacté sous
-    plusieurs identités d'en-tête Host distinctes. L'en-tête Host est fourni
-    par le client, donc falsifiable : plusieurs identités pour une seule
-    (IP, port) trahissent un rebinding DNS en cours ou un hébergement virtuel
-    trompeur. Signal de corrélation (un proxy inverse légitime peut présenter
-    plusieurs noms), d'où une sévérité moyenne.
+    Règle DÉPRÉCIÉE : depuis M9.7, l'indice HOTES_MULTIPLES est une PREUVE
+    rattachée au constat de rebinding (ou à la tentative) du même serveur. Seul,
+    il reste une entrée d'inventaire (IDENTITES_HOTE_MULTIPLES), que cette règle
+    signale à titre informatif.
 references:
-    - https://github.com/advisories/GHSA-w48q-cv73-mx4w
+    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
 author: AGRO-Rachidi (MCP-SENTINEL)
 date: 2026-10-28
+modified: 2026-11-10
 tags:
     # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
     - attack.initial-access
     - attack.t1189
 logsource:
     product: mcp-sentinel
-    category: mcp-alert
+    category: mcp-constat
 detection:
     selection:
         source: mcp-sentinel
-        type: HOTES_MULTIPLES
+        categorie: inventaire
+        probleme: IDENTITES_HOTE_MULTIPLES
     condition: selection
 fields:
-    - timestamp
-    - serveur_ip
-    - serveur_port
-    - hotes_observes
-    - detail
+    - derniere
+    - cible
+    - severite
+    - libelle
+    - appelants
+    - outils_appeles
+    - nb_evenements
+    - justification
 falsepositives:
-    - Proxy inverse ou hébergement virtuel légitime multi-domaines
-    - Serveur déclaré sous plusieurs noms internes dans l'inventaire
-level: medium
+    - Serveur réellement joint sous plusieurs noms légitimes
+level: informational

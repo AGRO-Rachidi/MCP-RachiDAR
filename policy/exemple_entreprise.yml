@@ -1,0 +1,110 @@
+# =============================================================================
+# MCP-SENTINEL : politique d'EXEMPLE pour une entreprise FICTIVE (M9.7).
+#
+# « Aciéries du Val » (fictive) : un site industriel, 400 postes, une équipe
+# OT qui expose deux serveurs MCP internes, une équipe données qui en expose un
+# troisième, et des développeurs autorisés à utiliser UN service MCP public.
+# Guide pas à pas : docs/ECRIRE_SA_POLITIQUE.md. Tous les noms sont fictifs
+# (domaine réservé .invalid, RFC 2606 : il ne résout jamais).
+# =============================================================================
+
+# --- 1. Versions du protocole MCP acceptées ----------------------------------
+# Sans cette liste, VERSION_PROTOCOLE_OBSOLETE ne se déclenche jamais.
+# Exemple : la révision 2026-07-28 (sans état, en-têtes contrôlés) et la
+# dernière révision héritée, le temps de migrer les clients.
+versions_protocole_autorisees:
+  - "2026-07-28"
+  - "2025-11-25"
+
+# --- 2. Noms internes légitimes ------------------------------------------------
+# REBINDING_DNS se déclenche quand l'en-tête Host d'une requête n'est pas un nom
+# légitime du serveur. Sans ces déclarations, TOUT nom interne (mcp.ot.local...)
+# serait pris pour un rebinding (faux positif L08). Deux leviers :
+#   - domaines_internes : suffixes de VOS domaines internes ;
+#   - noms_dns par serveur (section 4).
+domaines_internes:
+  - ".aciesval.invalid"          # tous les noms internes de l'entreprise
+  - ".ot.aciesval.invalid"       # réseau industriel (déjà couvert, redit pour la lisibilité)
+
+# Noms courts sans point (« mcp-capteurs ») : un rebinding exige un domaine PUBLIC
+# résolu par le navigateur de la victime, ce qu'un nom court n'est pas. À mettre
+# à true seulement si vos postes utilisent des noms courts (domaine de recherche).
+noms_courts_internes: false
+
+# --- 3. Fréquence anormale -----------------------------------------------------
+# Seuil par couple (poste, serveur). À calibrer sur VOTRE trafic (une semaine
+# d'observation), pas sur ces valeurs d'exemple.
+frequence:
+  fenetre_secondes: 10
+  seuil_appels: 30
+
+# --- 4. Inventaire : les serveurs MCP qui ont le DROIT d'exister ----------------
+# Tout serveur MCP observé et absent de cette liste lève SERVEUR_NON_DECLARE
+# (serveur fantôme). Pour chacun : noms, port (et IP si elle est fixe), un
+# responsable joignable, les outils autorisés, les sorties autorisées.
+serveurs:
+  - nom: capteurs-laminoir
+    noms_dns:
+      - mcp-capteurs.ot.aciesval.invalid
+    ip: 10.20.1.15                 # IP fixe dans le réseau OT : identification plus sûre
+    port: 8443
+    responsable: equipe-ot@aciesval.invalid
+    outils_autorises:              # tout autre tools/call lève OUTIL_NON_AUTORISE
+      - lire_capteur
+      - historique_capteur
+    # Tout autre flux SORTANT lève CONNECTIVITE_SORTANTE_NON_DECLAREE. Déclarer
+    # l'ADRESSE IP : les flux sortants sont observés par adresse (conn.log de
+    # Zeek) ; un nom d'hôte ne correspondrait à aucun flux réel.
+    sorties_autorisees:
+      - { ip: 10.20.1.40, port: 5432 }      # historian.ot.aciesval.invalid
+
+  - nom: maintenance-gmao
+    noms_dns:
+      - mcp-gmao.aciesval.invalid
+    port: 443
+    responsable: equipe-ot@aciesval.invalid
+    outils_autorises:
+      - lister_ordres_travail
+      - creer_ordre_travail
+    sorties_autorisees:
+      - { ip: 10.20.5.12, port: 443 }       # gmao.aciesval.invalid
+
+  - nom: entrepot-donnees
+    noms_dns:
+      - mcp-data.aciesval.invalid
+    port: 8080
+    responsable: equipe-donnees@aciesval.invalid
+    outils_autorises:
+      - list_tables
+      - read_query                 # lecture seule : aucun outil d'écriture déclaré
+    sorties_autorisees:
+      - { ip: 10.20.6.30, port: 9000 }      # dwh.aciesval.invalid
+
+# --- 5. Services MCP PUBLICS autorisés -----------------------------------------
+# Usage d'un serveur MCP public du registre officiel par un poste : alerte client
+# MCP_EXTERNE_UTILISE, sauf pour les services listés ici (noms d'hôte ou noms du
+# registre). Décision de l'entreprise, après avis juridique et DPO.
+mcp_externes_autorises:
+  - api.githubcopilot.com          # outil de développement validé par la DSI
+
+# --- 6. Sonde active de confirmation ---------------------------------------------
+# Une sonde active ENVOIE des requêtes : accord écrit du responsable réseau
+# avant de passer actif à true, plages limitées aux réseaux de l'entreprise.
+sonde_active:
+  actif: false                     # true après accord écrit
+  plages_autorisees:
+    - 10.20.0.0/16                 # réseaux internes (OT et bureautique)
+  intervalle_min_secondes: 1.0
+  requetes_max_par_cible: 6
+  delai_secondes: 3.0
+  chemins: ["/mcp"]
+  ports_balayage: [443, 8080, 8443]
+  adresses_max_balayage: 256
+  # Poste d'où la sonde émet, et ses journaux : les sondes passives n'écartent
+  # que les requêtes qui correspondent à une ligne de ces journaux (une adresse
+  # usurpée reste détectée).
+  adresses_source:
+    - 10.20.250.10
+  journaux:
+    - /var/log/mcp-sentinel/sonde_active.jsonl
+  fenetre_correlation_secondes: 10

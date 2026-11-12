@@ -55,3 +55,19 @@ def test_reduit_le_nombre_sur_du_volume():
     alertes = [_a(f"2026-11-02T10:00:{i:02d}+00:00") for i in range(60)]
     g = ag.agreger(alertes, fenetre_s=60)
     assert len(g) == 1 and g[0]["compte"] == 60
+
+
+def test_agreger_constats_par_fenetre():
+    # M9.7 : deux fenêtres, un constat par fenêtre ; le 401 n'apparaît pas.
+    import agregation as ag
+    base = {"type": "AUTH_ABSENTE", "serveur_ip": "172.20.10.41", "serveur_port": 6400,
+            "methode": "tools/list", "client_ip": "172.20.30.9"}
+    evts = [{**base, "resultat": "ACCEPTE", "code_http": 200, "timestamp": "2026-11-10T10:00:05+00:00"},
+            {**base, "resultat": "ACCEPTE", "code_http": 200, "timestamp": "2026-11-10T10:05:05+00:00"},
+            {**base, "resultat": "REFUS_AUTH", "code_http": 401, "timestamp": "2026-11-10T10:05:06+00:00"}]
+    v = ag.agreger_constats(evts, fenetre_s=60)
+    assert [c["probleme"] for c in v] == ["ACCES_SANS_AUTH", "ACCES_SANS_AUTH"]
+    # Seconde fenêtre : le 401 est absorbé dans le constat (protection
+    # partielle), pas une entrée séparée.
+    assert sorted(c["nb_evenements"] for c in v) == [1, 2]
+    assert any("protection partielle" in j for c in v for j in c["justification"])

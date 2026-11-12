@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""
+MCP-SENTINEL : des ÉVÉNEMENTS bruts aux CONSTATS (M9.7).
+
+POURQUOI. Les sondes (PCAP, Zeek, proxy) lèvent un événement par requête
+suspecte. Deux défauts en découlaient (constat d'AGRO, M9.7) :
+  1. AUTH_ABSENTE partait même quand le serveur REFUSAIT la requête (401). Or le
+     parcours d'autorisation MCP normal commence justement par une requête sans
+     jeton qui reçoit 401 : chaque connexion légitime d'un client OAuth
+     déclenchait une alerte.
+  2. Plusieurs événements décrivaient le MÊME problème (AUTH_ABSENTE et
+     INVENTAIRE_OUTILS_EXPOSE : « ce serveur répond à n'importe qui »), répétés à
+     chaque requête.
+Ce module ne change RIEN aux sondes (leurs événements bruts restent conservés
+pour l'enquête, avec le PCAP). Il applique le PRINCIPE du superviseur et
+regroupe : un CONSTAT par (cible, problème), avec ses preuves.
+
+PRINCIPE (à appliquer à TOUS les types, docs/SEVERITE.md) :
+  - faiblesse CONFIRMÉE du serveur (succès d'une requête qui aurait dû être
+    refusée) : CONSTAT grave, rattaché au SERVEUR ;
+  - intention malveillante évidente même REFUSÉE (Host piégé refusé,
+    désynchronisation refusée) : ALERTE modérée, rattachée au CLIENT (poste
+    source) ; le serveur est noté sain ;
+  - comportement NORMAL du protocole (requête sans jeton refusée en 401) :
+    aucune alerte (inventaire seulement).
+
+Trois sorties : « constat » (serveur), « alerte_client », « inventaire » (INFO).
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+from collections import Counter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mcp_common import ecrire_jsonl  # noqa: E402
+
+RANG = {"INFO": 0, "BASSE": 1, "MOYENNE": 2, "HAUTE": 3, "CRITIQUE": 4}
+REFUS_HTTP = {401, 403, 421}       # 421 : Host refusé par la protection anti-rebinding
+
+# Problèmes : (catégorie, rattachement, libellé, cve).
+PROBLEMES = {
+    "ACCES_SANS_AUTH": ("constat", "serveur",
+                        "Serveur MCP accessible sans authentification", "CVE-2025-49596"),
+    "REBINDING_CONFIRME": ("constat", "serveur",
+                           "Hôte usurpé accepté : rebinding DNS possible", "CVE-2025-66414"),
+    "DESYNC_ACCEPTEE": ("constat", "serveur",
+                        "Requête aux en-têtes contradictoires avec le corps acceptée", None),
+    "OUTIL_INTERDIT_EXECUTE": ("constat", "serveur",
+                               "Outil hors politique exécuté", None),
+    "SERVEUR_NON_DECLARE": ("constat", "serveur",
+                            "Serveur MCP absent de la politique (serveur fantôme)", None),
+    "VERSION_OBSOLETE_ACCEPTEE": ("constat", "serveur",
+                                  "Version de protocole hors politique acceptée", None),
+    "SORTIE_NON_DECLAREE": ("constat", "serveur",
+                            "Connexion sortante non déclarée du serveur MCP", None),
+    "TENTATIVE_REBINDING": ("alerte_client", "client",
+                            "Tentative de rebinding DNS (Host usurpé) refusée", "CVE-2025-66414"),
+    "TENTATIVE_DESYNC": ("alerte_client", "client",
+                         "Tentative de désynchronisation en-tête / corps refusée", None),
+    "TENTATIVE_OUTIL_INTERDIT": ("alerte_client", "client",
+                                 "Appel d'un outil hors politique refusé", None),
+    "FREQUENCE_ANORMALE": ("alerte_client", "client",
+                           "Rafale de requêtes MCP d'un même poste", None),
+    "USAGE_MCP_EXTERNE": ("alerte_client", "client",
+                          "Usage d'un serveur MCP public", None),
+    "SERVEUR_PROTEGE": ("inventaire", "serveur",
+                        "Serveur MCP qui exige une authentification", None),
+    "AUTH_NON_CONCLUSIVE": ("inventaire", "serveur",
+                            "Requête sans jeton au résultat non conclusif", None),
+    "VERSION_OBSOLETE_REFUSEE": ("inventaire", "serveur",
+                                 "Version hors politique tentée, refusée par le serveur", None),
+    "IDENTITES_HOTE_MULTIPLES": ("inventaire", "serveur",
+                                 "Serveur vu sous plusieurs noms d'hôte", None),
+    "MCP_EXTERNE_INVENTAIRE": ("inventaire", "client",
+                               "Domaine mixte du registre MCP vu par son nom", None),
+    "OBSERVATION_TLS": ("inventaire", "serveur",
+                        "Poignée de main TLS vers un serveur MCP probable", None),
+}
+
+# Gravité de l'accès sans authentification selon la PIRE preuve (consigne :
+# tools/call accepté > tools/list accepté > initialize accepté).
+GRAVITE_ACCES = [("tools/call", "CRITIQUE"), ("tools/list", "HAUTE")]
+
+
+def _traite_par_mcp(e):
+    """ERREUR avec un code 2xx : réponse JSON-RPC d'erreur, la couche MCP a donc
+    TRAITÉ la requête (aucune barrière d'authentification avant elle)."""
+    try:
+        return 200 <= int(e.get("code_http")) < 300
+    except (TypeError, ValueError):
+        return False
+
+
+def _apres_barrieres(e):
+    """400 ou 422 : requête refusée pour son CONTENU, donc APRÈS les barrières
+    d'authentification et de Host. Vérifié pour le SDK Python officiel 2.3.0
+    (le contrôle du jeton enveloppe le point MCP ; mesuré en M9.1 : 401 avant
+    421 avant la validation du corps). NON VÉRIFIÉ pour les autres
+    implémentations : preuve plus faible qu'un succès, d'où la sévérité BASSE."""
+    try:
+        return int(e.get("code_http")) in (400, 422)
+    except (TypeError, ValueError):
+        return False
+
+
+def _refus_auth(e):
+    """Refus d'AUTHENTIFICATION seulement (401/403). Un 421 (Host refusé) ne dit
+    rien de l'authentification : le serveur a écarté le Host avant le jeton."""
+    try:
+        code = int(e.get("code_http"))
+    except (TypeError, ValueError):
+        code = None
+    return e.get("resultat") == "REFUS_AUTH" or code in (401, 403)
+
+
+def _refus(e):
+    try:
+        code = int(e.get("code_http"))
+    except (TypeError, ValueError):
+        code = None
+    return e.get("resultat") == "REFUS_AUTH" or code in REFUS_HTTP
+
+
+def classer(e):
+    """(problème, sévérité, justification) d'un événement brut, ou None s'il ne
+    produit rien. C'est la table du PRINCIPE, case par case."""
+    t, r = e.get("type"), e.get("resultat") or "INCONNU"
+    if t in ("AUTH_ABSENTE", "INVENTAIRE_OUTILS_EXPOSE"):
+        if r == "ACCEPTE":
+            return "ACCES_SANS_AUTH", None, "succès d'une requête sans jeton"
+        if _refus_auth(e):
+            return "SERVEUR_PROTEGE", "INFO", "401/403 : comportement normal (parcours OAuth)"
+        if r == "ERREUR" and _traite_par_mcp(e):
+            return "ACCES_SANS_AUTH", "BASSE", ("erreur JSON-RPC : requête sans jeton TRAITÉE par "
+                                               "la couche MCP, sans barrière d'authentification")
+        if r == "ERREUR" and _apres_barrieres(e):
+            return "ACCES_SANS_AUTH", "BASSE", ("400 sans jeton : refus du CONTENU, après l'étape "
+                                               "d'authentification (vérifié : SDK Python)")
+        # 404, 405, 500... : aucune preuve que la couche MCP a été atteinte.
+        return "AUTH_NON_CONCLUSIVE", "INFO", f"résultat {r} : ni succès ni refus d'authentification"
+    if t == "REBINDING_DNS":
+        if e.get("refusee_par_proxy") or _refus(e):
+            return "TENTATIVE_REBINDING", "MOYENNE", "Host usurpé refusé : serveur sain, client suspect"
+        if r == "ACCEPTE" or (r == "ERREUR" and _traite_par_mcp(e)):
+            return "REBINDING_CONFIRME", "HAUTE", "Host usurpé accepté par le serveur"
+        if r == "ERREUR" and _apres_barrieres(e):
+            return "REBINDING_CONFIRME", "MOYENNE", ("Host usurpé franchi (400 : refus du contenu "
+                                                     "après le contrôle du Host, vérifié : SDK Python)")
+        return "TENTATIVE_REBINDING", "MOYENNE", f"Host usurpé, résultat {r} non conclusif pour le serveur"
+    if t == "DESYNC_EN_TETE_CORPS":
+        if r == "ACCEPTE" or (r == "ERREUR" and _traite_par_mcp(e)):
+            return "DESYNC_ACCEPTEE", "HAUTE", "le serveur a traité une requête contradictoire"
+        return "TENTATIVE_DESYNC", "MOYENNE", "requête contradictoire refusée : client suspect"
+    if t == "OUTIL_NON_AUTORISE":
+        if r == "ACCEPTE":
+            return "OUTIL_INTERDIT_EXECUTE", "HAUTE", "outil hors politique exécuté"
+        # Appeler un outil non déclaré n'est pas en soi malveillant (politique
+        # incomplète, client mal configuré) : alerte basse sur le client.
+        return "TENTATIVE_OUTIL_INTERDIT", "BASSE", "outil hors politique refusé"
+    if t == "SERVEUR_NON_DECLARE":
+        return ("SERVEUR_NON_DECLARE", "HAUTE" if r == "ACCEPTE" else "MOYENNE",
+                "serveur absent de la politique" + ("" if r == "ACCEPTE" else ", jamais vu servir"))
+    if t == "VERSION_PROTOCOLE_OBSOLETE":
+        if r == "ACCEPTE":
+            return "VERSION_OBSOLETE_ACCEPTEE", "MOYENNE", "version hors politique servie"
+        return "VERSION_OBSOLETE_REFUSEE", "INFO", "version hors politique refusée : serveur sain"
+    if t == "FREQUENCE_ANORMALE":
+        return "FREQUENCE_ANORMALE", "MOYENNE", "comportement du poste client"
+    if t == "HOTES_MULTIPLES":
+        return "IDENTITES_HOTE_MULTIPLES", "INFO", "indice ; rattaché au constat de rebinding s'il existe"
+    if t == "CONNECTIVITE_SORTANTE_NON_DECLAREE":
+        return "SORTIE_NON_DECLAREE", "HAUTE", "fait réseau initié par le serveur"
+    if t == "MCP_EXTERNE_UTILISE":
+        return "USAGE_MCP_EXTERNE", e.get("severite", "BASSE"), "usage d'un service MCP public"
+    if t == "MCP_EXTERNE_INVENTAIRE":
+        return "MCP_EXTERNE_INVENTAIRE", "INFO", "nom seul d'un domaine mixte"
+    if t == "MCP_TLS_OBSERVE":
+        return "OBSERVATION_TLS", "INFO", "métadonnées TLS"
+    return None
+
+
+def _serveur(e):
+    if e.get("serveur_ip"):
+        return f"{e['serveur_ip']}:{e.get('serveur_port')}"
+    return e.get("nom")              # serveur public vu par son nom
+
+
+def construire(evenements, graphe=()):
+    """Regroupe les événements bruts en constats, alertes client et inventaire."""
+    outils = {}                      # serveur -> {"listes": set, "appeles": set}
+    for g in graphe:
+        if g.get("evenement") not in ("OUTIL_EXPOSE", "OUTIL_INVOQUE"):
+            continue
+        o = outils.setdefault(_serveur(g), {"listes": set(), "appeles": set()})
+        # Le NOM de l'outil seulement : jamais ses arguments (minimisation).
+        o["listes" if g["evenement"] == "OUTIL_EXPOSE" else "appeles"].add(g.get("outil"))
+
+    groupes = {}
+    for e in evenements:
+        c = classer(e)
+        if c is None:
+            continue
+        probleme, sev, pourquoi = c
+        categorie, rattachement, libelle, cve = PROBLEMES[probleme]
+        serveur = _serveur(e)
+        client = e.get("client_ip")
+        cible = serveur if rattachement == "serveur" else client
+        cle = (categorie, probleme, cible)
+        g = groupes.setdefault(cle, {
+            "categorie": categorie, "probleme": probleme, "libelle": libelle, "cve": cve,
+            "rattachement": rattachement, "cible": cible, "serveurs": set(), "appelants": set(),
+            "methodes": Counter(), "types_bruts": Counter(), "severite": "INFO",
+            "premiere": None, "derniere": None, "nb_evenements": 0, "preuves": [],
+            "justifications": set(),
+        })
+        if probleme == "ACCES_SANS_AUTH" and sev is None:
+            # Pire preuve observée : tools/call > tools/list > autre méthode.
+            m = e.get("methode") or ""
+            sev = next((s for meth, s in GRAVITE_ACCES if m == meth), "MOYENNE")
+            if e.get("type") == "INVENTAIRE_OUTILS_EXPOSE":
+                sev = max(sev, "HAUTE", key=RANG.get)
+        if RANG[sev] > RANG[g["severite"]]:
+            g["severite"] = sev
+        g["nb_evenements"] += 1
+        g["types_bruts"][e.get("type")] += 1
+        g["justifications"].add(pourquoi)
+        if serveur:
+            g["serveurs"].add(serveur)
+        if client:
+            g["appelants"].add(client)
+        if e.get("methode"):
+            g["methodes"][f"{e['methode']} ({e.get('resultat')})"] += 1
+        ts = e.get("timestamp")
+        if ts and (g["premiere"] is None or str(ts) < str(g["premiere"])):
+            g["premiere"] = ts
+        if ts and (g["derniere"] is None or str(ts) > str(g["derniere"])):
+            g["derniere"] = ts
+        if len(g["preuves"]) < 20:   # échantillon ; le détail reste dans le journal brut
+            g["preuves"].append({k: e.get(k) for k in ("timestamp", "type", "methode", "resultat",
+                                                       "code_http", "client_ip", "client_port")})
+
+    # Paire redondante : un indice HOTES_MULTIPLES devient une PREUVE du constat
+    # (ou de l'alerte) de rebinding du même serveur, au lieu d'une ligne à part.
+    rebinding = {g["cible"]: g for (cat, p, c), g in groupes.items() if p == "REBINDING_CONFIRME"}
+    tentatives = {s: g for (cat, p, c), g in groupes.items() if p == "TENTATIVE_REBINDING"
+                  for s in g["serveurs"]}
+    for cle in [k for k in groupes if k[1] == "IDENTITES_HOTE_MULTIPLES"]:
+        g = groupes[cle]
+        cible = rebinding.get(g["cible"]) or tentatives.get(g["cible"])
+        if cible:
+            cible["types_bruts"]["HOTES_MULTIPLES"] += g["nb_evenements"]
+            cible["nb_evenements"] += g["nb_evenements"]
+            del groupes[cle]
+
+    # Un serveur n'est PROTÉGÉ que si AUCUNE requête sans jeton n'y a réussi.
+    # Sinon l'entrée d'inventaire disparaît au profit du constat, qui garde la
+    # trace des refus (cas réel M9.6 : 401 sur server/discover, initialize et
+    # tools/list acceptés sans jeton).
+    acces = {g["cible"]: g for (cat, p, c), g in groupes.items() if p == "ACCES_SANS_AUTH"}
+    for cle in [k for k in groupes if k[1] == "SERVEUR_PROTEGE" and k[2] in acces]:
+        g = groupes.pop(cle)
+        a = acces[cle[2]]
+        a["justifications"].add(f"{g['nb_evenements']} requête(s) sans jeton refusée(s) (401/403) "
+                                "sur ce serveur, d'autres acceptées : protection partielle")
+        a["types_bruts"].update(g["types_bruts"])
+        a["nb_evenements"] += g["nb_evenements"]
+
+    sortie = []
+    for g in groupes.values():
+        cible = g["cible"]
+        o = {"listes": set(), "appeles": set()}
+        for s in g["serveurs"]:
+            for k in o:
+                o[k] |= outils.get(s, {}).get(k, set())
+        ident = hashlib.sha256(f"{g['categorie']}|{g['probleme']}|{cible}".encode()).hexdigest()[:16]
+        sortie.append({
+            "id": ident, "source": "mcp-sentinel", "categorie": g["categorie"],
+            "probleme": g["probleme"], "libelle": g["libelle"], "cve": g["cve"],
+            "severite": g["severite"], "rattachement": g["rattachement"], "cible": cible,
+            "serveurs": sorted(g["serveurs"]), "appelants": sorted(g["appelants"]),
+            "outils_listes": sorted(x for x in o["listes"] if x),
+            "outils_appeles": sorted(x for x in o["appeles"] if x),
+            "methodes": dict(g["methodes"]), "evenements_bruts": dict(g["types_bruts"]),
+            "nb_evenements": g["nb_evenements"], "premiere": g["premiere"],
+            "derniere": g["derniere"], "justification": sorted(g["justifications"]),
+            "preuves": g["preuves"],
+        })
+    ordre = {"constat": 0, "alerte_client": 1, "inventaire": 2}
+    sortie.sort(key=lambda x: (ordre[x["categorie"]], -RANG[x["severite"]], str(x["cible"])))
+    return sortie
+
+
+def _jsonl(chemin):
+    if not chemin or not os.path.exists(chemin):
+        return []
+    with open(chemin, encoding="utf-8") as f:
+        return [json.loads(l) for l in f if l.strip()]
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Événements bruts -> constats (M9.7)")
+    ap.add_argument("evenements", nargs="+", help="journaux JSONL d'événements bruts (alertes des sondes)")
+    ap.add_argument("-g", "--graphe", action="append", default=[], help="événements de graphe (outils)")
+    ap.add_argument("-o", "--sortie", help="constats JSONL")
+    args = ap.parse_args()
+    ev = [e for f in args.evenements for e in _jsonl(f)]
+    gr = [e for f in args.graphe for e in _jsonl(f)]
+    res = construire(ev, gr)
+    for c in res:
+        ecrire_jsonl(c, args.sortie)
+        if c["categorie"] != "inventaire":
+            print(f"{c['categorie']:14} {c['severite']:8} {c['probleme']:26} {c['cible']} "
+                  f"({c['nb_evenements']} événements)")
+    n = Counter(c["categorie"] for c in res)
+    print(f"{len(ev)} événements bruts -> {n['constat']} constat(s), {n['alerte_client']} "
+          f"alerte(s) client, {n['inventaire']} entrée(s) d'inventaire", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

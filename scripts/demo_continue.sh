@@ -23,7 +23,9 @@ PY="$HOME/anaconda3/bin/python"
 POL="policy/mcp_autorises.yml"
 RESEAU="mcp-sentinel-net"
 IMG_CLIENT="curlimages/curl:8.10.1"
-DEMO="docs/demo"; mkdir -p "$DEMO" logs
+# Dossier de sortie : docs/demo par défaut (preuves de M6.5) ; DEMO=... pour
+# une autre mesure (M9.7 : mesures/m9.7/demo30) sans écraser les preuves publiées.
+DEMO="${DEMO:-docs/demo}"; mkdir -p "$DEMO" logs
 LOGS_ZEEK="$(mktemp -d)"
 ALERTES="logs/demo-alertes.jsonl"; GRAPHE="logs/demo-graphe.jsonl"
 : > "$ALERTES"; : > "$GRAPHE"; : > "$DEMO/latences.csv"
@@ -65,33 +67,17 @@ for _ in $(seq 1 30); do curl -s -o /dev/null -m 2 http://localhost:5000/ 2>/dev
 FIN=$(( $(date +%s) + DUREE ))
 
 # --- Boucle pipeline INCRÉMENTALE : on ne lit que les NOUVELLES lignes du
-# http.log depuis la dernière fois (position mémorisée en nombre de lignes),
-# au lieu de ré-analyser tout le journal cumulatif à chaque cycle (M6.7.1).
-# Coût par cycle constant -> latence basse et stable. Rotation gérée : si le
-# journal a rétréci (rotation/troncature), on repart du début du nouveau
-# fichier. Les alertes de chaque fragment s'ajoutent au journal cumulatif (pour
-# la trace et la sonde de latence) et peuplent Neo4j (MERGE idempotent).
+# http.log depuis la dernière fois (M6.7.1), au lieu de ré-analyser tout le
+# journal cumulatif à chaque cycle : coût par cycle constant, latence bornée.
+# Le traitement d'un fragment est dans scripts/lib_demo_pipeline.sh (testé) ;
+# correctif M9.7 : chaque événement n'entre qu'UNE fois dans le journal.
+. scripts/lib_demo_pipeline.sh   # chemin relatif : le script s'est placé à la racine du dépôt
 (
-  lu=0
   while [ "$(date +%s)" -lt "$FIN" ]; do
-    if [ -f "$LOGS_ZEEK/http.log" ]; then
-      tot=$(wc -l < "$LOGS_ZEEK/http.log" 2>/dev/null || echo 0)
-      [ "$tot" -lt "$lu" ] && lu=0   # rotation ou troncature
-      if [ "$tot" -gt "$lu" ]; then
-        tail -n +"$((lu+1))" "$LOGS_ZEEK/http.log" | head -n "$((tot-lu))" \
-            > "$LOGS_ZEEK/frag.log" 2>/dev/null || true
-        lu=$tot
-        "$PY" analyzer/zeek_parser.py "$LOGS_ZEEK/frag.log" -p "$POL" \
-            -l "$LOGS_ZEEK/frag-alertes.jsonl" -g "$LOGS_ZEEK/frag-graphe.jsonl" >/dev/null 2>&1 || true
-        cat "$LOGS_ZEEK/frag-alertes.jsonl" >> "$ALERTES" 2>/dev/null || true
-        cat "$LOGS_ZEEK/frag-graphe.jsonl"  >> "$GRAPHE"  2>/dev/null || true
-        "$PY" analyzer/neo4j_peupler.py "$LOGS_ZEEK/frag-alertes.jsonl" \
-            "$LOGS_ZEEK/frag-graphe.jsonl" >/dev/null 2>&1 || true
-      fi
-    fi
+    traiter_fragment
     sleep 5
   done
-) & PIDS+=($!)
+) & PIPELINE=$!; PIDS+=($PIPELINE)
 
 # --- Instantanés du dashboard (HTML + API) toutes les 60 s ---
 (
@@ -150,10 +136,15 @@ while [ "$(date +%s)" -lt "$FIN" ]; do
     if [ $((cycle % 3)) -eq 0 ]; then
         docker compose up -d target-mcp-2026-nonconforme >/dev/null 2>&1
         for _ in $(seq 1 20); do cli -o /dev/null "http://sentinel-target-mcp-2026-nonconforme:6401/" && break; sleep 1; done
+        # Désynchronisation du corpus (M05 + M06) : en-têtes « tools/list, echo »,
+        # corps « tools/call lire_capteur ». Correctif M9.7 : le corps appelait
+        # « echo », outil INCONNU de cette cible ; elle répondait 404 et la
+        # requête contradictoire n'était jamais acceptée (scénario inopérant
+        # depuis M6.5 ; les sondes la classaient, à juste titre, refusée).
         cli -X POST "http://sentinel-target-mcp-2026-nonconforme:6401/mcp" -H "Content-Type: application/json" \
             -H "Accept: application/json, text/event-stream" -H "Host: localhost:6401" \
             -H "MCP-Protocol-Version: 2026-07-28" -H "Mcp-Method: tools/list" -H "Mcp-Name: echo" \
-            -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"echo","arguments":{"message":"x"},'"$META"'}}'
+            -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"lire_capteur","arguments":{"identifiant":"T1"},'"$META"'}}'
         sleep 5
         docker compose stop target-mcp-2026-nonconforme >/dev/null 2>&1   # il DISPARAÎT
     fi
@@ -161,9 +152,11 @@ while [ "$(date +%s)" -lt "$FIN" ]; do
 done
 
 echo "[demo] fin de la fenêtre ; dernier passage pipeline + instantané"
-cp "$LOGS_ZEEK/http.log" "$LOGS_ZEEK/http.snap" 2>/dev/null || true
-"$PY" analyzer/zeek_parser.py "$LOGS_ZEEK/http.snap" -p "$POL" -l "$ALERTES" -g "$GRAPHE" >/dev/null 2>&1 || true
-"$PY" analyzer/neo4j_peupler.py "$ALERTES" "$GRAPHE" >/dev/null 2>&1 || true
+# On laisse la boucle finir son cycle, puis on traite SEULEMENT les lignes
+# arrivées depuis (avant M9.7 : réanalyse de tout le journal, ajoutée une
+# seconde fois au journal cumulatif).
+wait "$PIPELINE" 2>/dev/null || true
+traiter_fragment
 curl -s -m 5 http://localhost:5000/ > "$DEMO/dashboard-final.html" 2>/dev/null || true
 echo "[demo] alertes totales : $(grep -c . "$ALERTES" 2>/dev/null || echo 0)"
 echo "[demo] latences : $DEMO/latences.csv"

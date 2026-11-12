@@ -1,0 +1,2 @@
+{"ts": 1794518006.2318404, "evenement": "demarrage", "emetteur": "http://sentinel-as-labo:9000", "port": 9000}
+{"ts": 1794518026.3767045, "evenement": "jeton_delivre", "client_id": "client-labo", "audience": "http://sentinel-target-mcp-2026-protege:6402/mcp", "duree_s": 300}

@@ -1,0 +1,36 @@
+title: Rafale de requêtes MCP d'un même poste
+id: 8d4a7f2c-1e5b-4c9d-b6a0-3f8e2d1c7b46
+status: experimental
+description: >
+    Alerte CLIENT : un poste dépasse le seuil de requêtes MCP par fenêtre de temps
+    (seuil calibré ou fixé par la politique).
+references:
+    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-SENTINEL)
+date: 2026-11-10
+modified: 2026-11-10
+tags:
+    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
+    - attack.collection
+    - attack.t1119
+logsource:
+    product: mcp-sentinel
+    category: mcp-constat
+detection:
+    selection:
+        source: mcp-sentinel
+        categorie: alerte_client
+        probleme: FREQUENCE_ANORMALE
+    condition: selection
+fields:
+    - derniere
+    - cible
+    - severite
+    - libelle
+    - appelants
+    - outils_appeles
+    - nb_evenements
+    - justification
+falsepositives:
+    - Agent légitime très actif (baseline à établir)
+level: medium

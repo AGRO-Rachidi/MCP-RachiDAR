@@ -1,0 +1,3 @@
+{"essai":"1 nom legitime, certificat verifie","code_sortie_curl":0,"sortie":"401"}
+{"essai":"2 rebinding (nom attaquant -> IP serveur), certificat verifie","code_sortie_curl":60,"sortie":"curl: (60) SSL: no alternative certificate subject name matches target hostname 'mcp-rebind.attaquant.invalid' More details here: https://curl.se/docs/sslcerts.html  curl failed to verify the legitimacy of the server and therefore could not establish a secure connection to it. To learn more about this situation and how to fix it, please visit the webpage mentioned above. 000"}
+{"essai":"3 rebinding, verification desactivee (-k)","code_sortie_curl":0,"sortie":"401"}

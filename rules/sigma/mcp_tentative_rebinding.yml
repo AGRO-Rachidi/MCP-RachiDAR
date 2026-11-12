@@ -1,0 +1,37 @@
+title: Tentative de rebinding DNS refusée (poste client suspect)
+id: 7a1e6c4b-2f0d-4c8e-9b51-3d2f8a6e1c07
+status: experimental
+description: >
+    Alerte CLIENT : un poste a envoyé une requête MCP avec un Host usurpé, que le
+    serveur (ou le proxy) a REFUSÉE. Le serveur est sain ; le poste révèle un
+    attaquant actif ou une page web malveillante ouverte dans un navigateur.
+references:
+    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-SENTINEL)
+date: 2026-11-10
+modified: 2026-11-10
+tags:
+    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
+    - attack.initial-access
+    - attack.t1189
+logsource:
+    product: mcp-sentinel
+    category: mcp-constat
+detection:
+    selection:
+        source: mcp-sentinel
+        categorie: alerte_client
+        probleme: TENTATIVE_REBINDING
+    condition: selection
+fields:
+    - derniere
+    - cible
+    - severite
+    - libelle
+    - appelants
+    - outils_appeles
+    - nb_evenements
+    - justification
+falsepositives:
+    - Nom interne légitime absent de la politique (noms_dns, domaines_internes)
+level: medium

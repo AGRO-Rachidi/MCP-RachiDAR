@@ -1,0 +1,2 @@
+2 ClientHello vers 172.20.10.43 : SNI = mcp-rebind.attaquant.invalid
+1 ClientHello vers 172.20.10.43 : SNI = sentinel-target-mcp-2026-protege

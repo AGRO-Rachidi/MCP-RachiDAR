@@ -2,41 +2,36 @@ title: Poste interne utilisant un serveur MCP public du registre officiel
 id: 1fb738ee-ad18-4136-ac5e-46300cd2920c
 status: experimental
 description: >
-    Un poste interne se connecte en TLS (SNI) à un nom d'hôte, ou résout (DNS)
-    un nom d'hôte, publié comme point d'accès distant d'un serveur MCP dans le
-    registre MCP officiel (instantané daté). Des données de l'organisation
-    peuvent partir vers un outil d'IA tiers. Le contenu reste chiffré : la règle
-    signale l'USAGE d'un service, pas une faille. Les services autorisés sont
-    listés dans la politique (mcp_externes_autorises) et ne déclenchent rien.
+    Alerte CLIENT : un poste se connecte (SNI) à un point d'accès MCP public, ou
+    en résout le nom (DNS), ou envoie une requête à son chemin MCP (domaine mixte,
+    journal de proxy). Le nom seul d'un domaine mixte ne donne qu'un inventaire.
 references:
-    - https://registry.modelcontextprotocol.io
-    - https://modelcontextprotocol.io/registry/terms-of-service
+    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
 author: AGRO-Rachidi (MCP-SENTINEL)
 date: 2026-11-09
+modified: 2026-11-10
 tags:
     # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
     - attack.exfiltration
     - attack.t1567
 logsource:
     product: mcp-sentinel
-    category: mcp-alert
+    category: mcp-constat
 detection:
     selection:
         source: mcp-sentinel
-        type: MCP_EXTERNE_UTILISE
+        categorie: alerte_client
+        probleme: USAGE_MCP_EXTERNE
     condition: selection
 fields:
-    - timestamp
-    - client_ip
-    - nom
-    - preuve
-    - nom_evocateur_mcp
-    - entrees_registre
-    - detail
+    - derniere
+    - cible
+    - severite
+    - libelle
+    - appelants
+    - outils_appeles
+    - nb_evenements
+    - justification
 falsepositives:
     - Service MCP externe autorisé mais pas encore listé dans la politique
-    - Domaine mixte avec preuve de chemin vers un usage légitime
-    # Un domaine mixte (nom générique) vu par son seul nom produit
-    # MCP_EXTERNE_INVENTAIRE (INFO), que cette règle ne retient pas.
-    - Résolution DNS sans usage (préchargement du navigateur, preuve dns)
 level: low

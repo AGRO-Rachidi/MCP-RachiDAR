@@ -1,0 +1,36 @@
+title: Outil MCP hors politique exécuté
+id: 9e3f1a5c-7b2d-4e6a-8c0f-1d5b9a3e7c24
+status: experimental
+description: >
+    Constat de gouvernance : un tools/call vers un outil absent de la politique du
+    serveur a été ACCEPTÉ.
+references:
+    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-SENTINEL)
+date: 2026-11-10
+modified: 2026-11-10
+tags:
+    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
+    - attack.execution
+    - attack.t1059
+logsource:
+    product: mcp-sentinel
+    category: mcp-constat
+detection:
+    selection:
+        source: mcp-sentinel
+        categorie: constat
+        probleme: OUTIL_INTERDIT_EXECUTE
+    condition: selection
+fields:
+    - derniere
+    - cible
+    - severite
+    - libelle
+    - appelants
+    - outils_appeles
+    - nb_evenements
+    - justification
+falsepositives:
+    - Outil légitime pas encore déclaré dans la politique
+level: high

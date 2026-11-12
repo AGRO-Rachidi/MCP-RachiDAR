@@ -1,0 +1,37 @@
+title: Tentative de désynchronisation en-tête / corps refusée (poste client suspect)
+id: 2c9d0b7e-5a41-4f3c-8e62-9b1a7d4c0f58
+status: experimental
+description: >
+    Alerte CLIENT : un poste a envoyé une requête dont les en-têtes Mcp-*
+    contredisent le corps, refusée par un serveur conforme. Contournement de
+    filtrage probable.
+references:
+    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-SENTINEL)
+date: 2026-11-10
+modified: 2026-11-10
+tags:
+    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    product: mcp-sentinel
+    category: mcp-constat
+detection:
+    selection:
+        source: mcp-sentinel
+        categorie: alerte_client
+        probleme: TENTATIVE_DESYNC
+    condition: selection
+fields:
+    - derniere
+    - cible
+    - severite
+    - libelle
+    - appelants
+    - outils_appeles
+    - nb_evenements
+    - justification
+falsepositives:
+    - Client MCP bogué
+level: medium

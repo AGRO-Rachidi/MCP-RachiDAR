@@ -1,51 +1,36 @@
-title: Désynchronisation en-tête / corps sur requête MCP (révision 2026-07-28)
+title: Requête MCP contradictoire acceptée par le serveur (révision 2026-07-28)
 id: f84db750-314f-4a09-91d6-2973aac73374
 status: experimental
 description: >
-    Détecte une requête MCP dont l'en-tête Mcp-Method ou Mcp-Name contredit
-    la méthode ou l'outil du corps JSON-RPC. La spécification MCP 2026-07-28
-    impose au serveur de rejeter une telle requête (400, HeaderMismatch
-    -32020), car une passerelle route et filtre sur l'en-tête alors que le
-    serveur exécute le corps. Sévérité haute si le serveur a répondu 2xx
-    (requête acceptée, non-conformité), moyenne s'il l'a rejetée.
+    Constat : le serveur a TRAITÉ une requête dont les en-têtes Mcp-* contredisent
+    le corps JSON-RPC ; un serveur conforme la refuse (400, -32020).
 references:
-    - https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
 author: AGRO-Rachidi (MCP-SENTINEL)
 date: 2026-10-24
+modified: 2026-11-10
 tags:
-    # Correspondance ATT&CK/ATLAS détaillée : voir docs/MITRE_MAPPING.md.
+    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
     - attack.initial-access
     - attack.t1190
 logsource:
     product: mcp-sentinel
-    category: mcp-alert
+    category: mcp-constat
 detection:
     selection:
         source: mcp-sentinel
-        type: DESYNC_EN_TETE_CORPS
-    # Depuis M4.1 : ACCEPTE (le serveur a exécuté une requête qu'il devait
-    # rejeter) ou INCONNU (réponse non observée, prudence).
-    # M5.4 : seule une tentative ACCEPTÉE (ou sans réponse observée) est de
-    # haut niveau ; une tentative bloquée (REFUS_AUTH ou ERREUR) reste tracée
-    # en sévérité abaissée (docs/SEVERITE.md) sans déclencher cette règle.
-    acceptee_ou_inconnue:
-        resultat:
-            - ACCEPTE
-            - INCONNU
-    condition: selection and acceptee_ou_inconnue
+        categorie: constat
+        probleme: DESYNC_ACCEPTEE
+    condition: selection
 fields:
-    - timestamp
-    - resultat
-    - code_http
-    - client_ip
-    - serveur_ip
-    - serveur_port
-    - client_port
-    - methode
-    - protocole_version
-    - desaccords
-    - detail
+    - derniere
+    - cible
+    - severite
+    - libelle
+    - appelants
+    - outils_appeles
+    - nb_evenements
+    - justification
 falsepositives:
-    - Client bogué qui recopie mal un nom d'outil (encodage Base64 non décodé)
-    - Passerelle qui réécrit le corps sans mettre à jour les en-têtes
+    - Implémentation serveur non conforme mais sans exposition
 level: high

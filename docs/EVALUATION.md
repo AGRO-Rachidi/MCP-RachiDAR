@@ -1043,3 +1043,132 @@ la MAC réelle trouvée par le contrôle des fuites) : avant et après, 0 serveu
 docs/SONDE_ACTIVE.md) : même capture, sans filtre 12 alertes (Zeek et PCAP),
 adresse seule sans journal 12, adresse + journal corrélé 0 (9 requêtes écartées).
 Usurpation de l'adresse de la sonde : détectée (test).
+
+## M9.7 : des alertes aux constats, scores A et B
+
+Règle des deux scores : A = événements bruts présentés comme alertes (comportement
+publié jusqu'à M9.6) ; B = constats (serveur) et alertes client, l'inventaire INFO
+n'étant pas présenté (analyzer/constats.py, principe et tableau de classement dans
+docs/SEVERITE.md). MÊME code de sonde, MÊMES captures : seule la présentation change.
+
+### AUTH_ABSENTE, résultat par résultat (score A, à la demande du superviseur)
+
+Sonde PCAP, politique du dépôt, corpus de développement, clients réels et test à
+l'aveugle (`scripts/compter_alertes.py`) :
+
+| Résultat | Levée (A) | Sévérité (A) | Nombre | Devient (B) |
+|---|---|---|---|---|
+| ACCEPTE | oui | CRITIQUE | 33 | constat ACCES_SANS_AUTH (sévérité de la pire preuve) |
+| REFUS_AUTH (401/403) | oui | BASSE | 3 | inventaire SERVEUR_PROTEGE, `protege = true` dans Neo4j |
+| ERREUR, code 400 | oui | HAUTE | 5 | constat ACCES_SANS_AUTH BASSE (refus du contenu après les barrières) |
+| ERREUR, code 404 | oui | HAUTE | 3 | inventaire AUTH_NON_CONCLUSIVE (perte, voir plus bas) |
+| INCONNU | oui | HAUTE | 0 | inventaire AUTH_NON_CONCLUSIVE |
+
+### Parcours OAuth complet d'un client officiel (exigé : zéro alerte)
+
+Trafic GÉNÉRÉ PAR NOUS : client SDK Python mcp 2.3.0 (`ClientCredentialsOAuthProvider`)
+contre la cible protégée (SDK officiel, jetons JWT vérifiés, en clair pour la sonde
+passive), serveur d'autorisation du labo (`scripts/as_labo.py`). Séquence observée par
+Zeek : POST /mcp 401, métadonnées RFC 9728 (200), métadonnées RFC 8414 (200), /token
+(200), puis 3 POST /mcp 200 avec jeton (outils listés, un appel). Preuves :
+`docs/oauth_m9_7/`, script `scripts/demo_oauth.sh`. Résultats IDENTIQUES pour les
+deux sondes :
+
+| Configuration | A : événements bruts | B : présentés | B : inventaire |
+|---|---|---|---|
+| sans politique | 5 (AUTH_ABSENTE 401, REBINDING_DNS 401 et 3 x 200) | 2 : REBINDING_CONFIRME HAUTE, TENTATIVE_REBINDING MOYENNE | SERVEUR_PROTEGE |
+| politique du dépôt (serveur absent) | 6 (idem + SERVEUR_NON_DECLARE) | 3 : les mêmes + SERVEUR_NON_DECLARE HAUTE | SERVEUR_PROTEGE |
+| serveur déclaré dans la politique | 1 (AUTH_ABSENTE 401) | **0** | SERVEUR_PROTEGE |
+
+Lecture honnête : la consigne « zéro alerte » est tenue pour l'AUTHENTIFICATION dans
+les trois configurations (le 401 du parcours ne produit plus qu'un inventaire), et
+tenue au total SEULEMENT quand le serveur est déclaré. Sinon, deux défauts connus
+restent : le faux positif L08 (le client joint le serveur par un nom court sans
+point, pris pour un rebinding faute de déclaration) et le serveur non déclaré, qui
+est le comportement voulu de la gouvernance. Guide pour déclarer :
+docs/ECRIRE_SA_POLITIQUE.md.
+
+### Volume présenté à l'analyste, avant (A) et après (B)
+
+Sonde PCAP, politique du dépôt (`scripts/volume_constats.py`) ; démo : sonde Zeek en
+direct. Un constat est identifié par (adresse, port) : dans un jeu de plusieurs
+captures, un même serveur du labo (adresses fixes depuis M4.6) donne un seul constat.
+
+| Jeu | Alertes AVANT (événements bruts) | Constats | Alertes client | Total APRÈS (présenté) | Inventaire (non présenté) | Gravités après |
+|---|---|---|---|---|---|---|
+| corpus (développement) | 74 | 17 | 2 | 19 | 6 | CRITIQUE 3, HAUTE 8, MOYENNE 8 |
+| clients réels | 30 | 5 | 0 | 5 | 0 | CRITIQUE 3, MOYENNE 2 |
+| test à l'aveugle | 19 | 9 | 1 | 10 | 3 | CRITIQUE 1, HAUTE 3, MOYENNE 5, BASSE 1 |
+| négatifs difficiles (non MCP) | 0 | 0 | 0 | 0 | 0 | - |
+| trafic tiers CTU (133 Mo) | 0 | 0 | 0 | 0 | 0 | - |
+| démo 30 min corrigée (2026-11-12) | 179 | 6 | 0 | 6 | 0 | CRITIQUE 1, HAUTE 4, MOYENNE 1 |
+
+Démo de 30 minutes, trafic GÉNÉRÉ PAR NOUS (normal, attaques, serveur éphémère) :
+
+| Run | Lignes du journal | Événements uniques | Présenté (B) |
+|---|---|---|---|
+| 2026-11-10, script de démo DÉFECTUEUX (score A de la mesure) | 5 677 | 152 | 4 constats, 1 alerte client |
+| 2026-11-12, script corrigé (score B) | 179 | 179 | 6 constats |
+
+Le run défectueux recopiait ses événements (docs/demo/README.md, correction de M9.7)
+et sa désynchronisation était refusée (outil inconnu de la cible) ; le run corrigé
+voit la désynchronisation ACCEPTÉE (DESYNC_ACCEPTEE HAUTE, ACCES_SANS_AUTH
+CRITIQUE sur la cible non conforme). Latence requête -> alerte : médiane 9,0 s
+(16 échantillons, 5,2 à 18,6 s), contre 22,8 s avant correction et 28,8 s publiés
+en M6.7 (lien de cause probable, non démontré).
+
+### Non-régression, les DEUX sondes
+
+`scripts/correspondance_constats.py` (PCAP) et `--sonde zeek` (journaux Zeek du
+corpus ; pour le test à l'aveugle, journaux produits par `scripts/generer_logs_zeek.sh`,
+Zeek 9.0.0 + paquet, dans mesures/m9.7/zeek_aveugle) : résultats IDENTIQUES.
+93 événements -> 18 constats, 2 alertes client, 9 inventaires. Flux porteurs d'un
+vrai problème : **33 toujours signalés, 0 perdu**, 6 reclassés en inventaire par le
+principe (3 Inspector 0.14.1 corrigé, 401 : voulu ; 3 Inspector 0.13.0 vulnérable,
+404 : perte, ci-dessous). L'identité PCAP/Zeek a été vérifiée (événements Zeek
+portant `uid_zeek`), elle n'est pas un artefact du script.
+
+### Neo4j réel
+
+Après peuplement par les événements du scénario OAuth : le serveur protégé
+(172.20.10.45:6402) porte `protege = true` et son entrée SERVEUR_PROTEGE ; le
+serveur ouvert de la démo (172.20.10.42:6401) ne l'a pas. Défaut hérité relevé :
+ce serveur porte `vulnerabilites = ["CVE-2025-49596"]`, CVE de MCP Inspector, parce
+que l'événement AUTH_ABSENTE porte cette CVE quel que soit le produit (même
+étiquette dans les règles Sigma ; soumis au superviseur).
+
+### Serveurs tiers (M9.6), trafic du client officiel
+
+Calculé serveur par serveur (sonde PCAP, trafic de notre sonde active écarté) :
+**38 événements bruts -> 9 constats ACCES_SANS_AUTH et 3 entrées d'inventaire**
+(8 HAUTE, 1 BASSE ; le serveur protégé s03 : aucune alerte, inventaire
+SERVEUR_PROTEGE). Piège de mesure rencontré : en concaténant les dix captures, deux
+serveurs lancés l'un après l'autre sur le MÊME point d'accès (s14 et s25, tous deux
+127.0.0.1:3000) fusionnaient en un seul constat (8 au lieu de 9). Ce n'est pas un
+artefact du banc seulement : un constat est identifié par (adresse, port) ; deux
+serveurs successifs au même point d'accès sont confondus en production aussi
+(limite, objection 19).
+
+### Perte assumée : MCP Inspector 0.13.0 (CVE-2025-49596)
+
+Sans jeton, le proxy vulnérable répond `404 Session not found` ; A : 3 alertes
+HAUTE ; B : inventaire AUTH_NON_CONCLUSIVE. Le seul discriminant (le texte de la
+réponse) est propre à ce produit ; en faire une règle serait du surapprentissage
+sur un cas de développement. Décision soumise au superviseur (docs/SEVERITE.md).
+
+### Rebinding contre un serveur HTTPS au certificat légitime
+
+Vérifié dans le laboratoire (docs/SEVERITE.md, section M9.7 ; preuves
+docs/rebinding_https_m9_7/) : nom de l'attaquant -> échec TLS, aucune requête
+HTTP ; nom légitime -> 401. La sonde passive voit le nom de l'attaquant dans le
+SNI (2 sur 3 poignées de main), sans règle qui l'exploite (piste).
+
+### Limites propres à M9.7
+
+- La lecture « 400/422 = refus du contenu, donc après les barrières » n'est vérifiée
+  que pour le SDK Python officiel (d'où la sévérité BASSE).
+- Zeek ne lit pas le corps des réponses : une erreur JSON-RPC portée par un 200 est
+  un constat BASSE pour la sonde PCAP et un succès pour Zeek (aucun cas dans le corpus).
+- Un constat montre au plus 20 preuves ; le détail reste dans les événements bruts.
+- Les sévérités sont des choix de conception, non validés par des analystes (M13.7).
+

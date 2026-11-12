@@ -190,6 +190,14 @@ Mise à jour 7-bis : chiffrée. Sans politique, 14 alertes REBINDING_DNS sur 4
 sessions de vrais clients sont des faux positifs, toutes supprimées par la
 politique (EVALUATION partie 4).
 
+Mise à jour M9.7 : revue dans le scénario OAuth (client officiel, serveur protégé
+joint par un nom court sans point) : sans politique, ou avec le serveur absent
+de la politique, REBINDING_DNS (faux positif L08) et SERVEUR_NON_DECLARE
+apparaissent ; serveur déclaré : zéro alerte. Atténuation : guide de bout en bout
+docs/ECRIRE_SA_POLITIQUE.md (entreprise fictive, fichier d'exemple testé,
+tableau des alertes qui fonctionnent avec et sans politique). L'objection reste
+une limite de l'approche.
+
 ## 11. Pas de comparaison aux outils commerciaux
 Gravité : MODÉRÉE. Statut : TRAITABLE PLUS TARD. La comparaison (M7.2) se limite
 à Suricata/ET Open, Zeek nu et un scanner open source. On ne se compare pas aux
@@ -209,6 +217,13 @@ Leur pertinence opérationnelle (réduction réelle de la charge d'alerte,
 priorisation utile) n'est pas mesurée.
 
 Mise à jour 7-bis : inchangée.
+
+Mise à jour M9.7 : la présentation est refondue (constats par serveur et
+problème, principe en trois cas, docs/SEVERITE.md section M9.7) et la réduction
+du VOLUME présenté est mesurée (docs/EVALUATION.md, M9.7). La pertinence reste
+NON validée par des analystes (M13.7) ; deux choix nouveaux s'ajoutent : 400/422
+lus comme « après les barrières » (vérifié pour le SDK Python seulement) et
+gravité BASSE pour une requête sans jeton traitée en erreur.
 
 ## 13. Un seul matériel, ancien, pour le débit
 Gravité : MODÉRÉE. Statut : TRAITABLE PLUS TARD. Les débits
@@ -274,6 +289,34 @@ arrivent dans Neo4j mais le tableau de bord ne les affiche pas encore. Fait :
 fiches réflexes (docs/FICHES_ANALYSTE.md). Reste : afficher sources, confiance et
 corroboration dans le tableau de bord (mission dédiée à l'ergonomie).
 
+## 19. Regrouper en constats peut faire perdre une détection
+Gravité : MODÉRÉE. Statut : OUVERTE, décision du superviseur attendue (M9.7).
+Le principe « seule une faiblesse CONFIRMÉE fait un constat serveur » rend non
+conclusifs les codes 404, 405 et 5xx. Mesuré sur le corpus : 33 flux porteurs
+d'un vrai problème restent signalés, aucun flux n'est perdu au sens des
+événements, mais les 3 flux du proxy MCP Inspector 0.13.0 VULNÉRABLE
+(CVE-2025-49596), qui répond « 404 Session not found » sans exiger de jeton,
+passent d'une alerte HAUTE à un simple inventaire. Le distinguer d'un 404
+« chemin inconnu » exige de lire le texte propre à ce produit (surapprentissage
+sur un cas de développement). Les événements bruts restent dans le journal.
+Deuxième risque : un constat qui regroupe N événements n'en montre qu'un
+échantillon (20) ; le détail reste dans le journal brut. Troisième risque, mesuré
+(M9.6, s14 et s25 sur 127.0.0.1:3000) : un constat est identifié par (adresse,
+port) ; deux serveurs différents qui se succèdent au même point d'accès sont
+confondus. Piste : ajouter l'identité annoncée par le serveur (serverInfo) à la
+clé quand elle est visible.
+
+## 20. En direct, les règles sur plusieurs requêtes ne voient que 5 secondes
+Gravité : MODÉRÉE. Statut : OUVERTE, choix d'architecture soumis au superviseur
+(M9.7). La démo en continu analyse le http.log par fragments de 5 s (lecture
+incrémentale, M6.7.1). Les règles qui comparent plusieurs requêtes
+(FREQUENCE_ANORMALE, HOTES_MULTIPLES) ne voient donc qu'un fragment : une rafale
+coupée par une frontière peut passer sous le seuil. Mesuré pour HOTES_MULTIPLES :
+présent ou absent selon le hasard du découpage (runs du 2026-11-10 et du
+2026-11-12). Sur une capture ou un journal complet (évaluations publiées), la
+limite ne s'applique pas. Plan : fenêtre glissante conservée entre fragments
+(état par couple poste et serveur), puis mesure A/B avec une rafale volontaire.
+
 ## Synthèse pour l'article
 
 L'objection 3 reste une LIMITE DÉFINITIVE de toute sonde réseau passive ;
@@ -292,3 +335,7 @@ sonde active, transport local par l'agent de poste, sur postes gérés) ;
 objection 1 atténuée pour l'EXISTENCE des serveurs HTTPS (sonde active), pas pour
 leur usage ; objection 5 traitée en partie par dix serveurs tiers (M9.6, 39 essais, 10 serveurs, docs/SERVEURS_TIERS.md) ;
 objections 14 à 18 nouvelles, issues des quatre postures de la règle 10.
+M9.7 : objection 10 atténuée par le guide de politique ; objection 12 mise à
+jour (volume mesuré, pertinence non validée) ; objection 19 nouvelle (perte de
+l'Inspector vulnérable par le principe des constats) ; objection 20 nouvelle
+(règles sur plusieurs requêtes limitées à 5 s en direct).

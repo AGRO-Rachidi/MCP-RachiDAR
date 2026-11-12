@@ -49,6 +49,22 @@ and Shadow MCP Servers for Resource-Constrained SOCs ».
 - Sources : README.md, analyzer/mcp_common.py, zeek-mcp-sentinel/README.md,
   docs/ZEEK.md, policy/mcp_autorises.yml, analyzer/proxy_parser.py,
   docs/DEPLOIEMENT_PROXY.md.
+- Couche de CONSTATS (M9.7), contribution à énoncer comme un PRINCIPE de
+  présentation, appliqué à tous les types : (1) faiblesse confirmée du serveur =
+  constat grave rattaché au SERVEUR ; (2) intention malveillante évidente même
+  refusée = alerte modérée rattachée au poste CLIENT, serveur noté sain ;
+  (3) comportement normal du protocole = aucune alerte (inventaire INFO). Un
+  constat par (serveur, problème), preuves rattachées, sévérité = pire preuve
+  (tools/call > tools/list > initialize). Lecture des codes HTTP : 401/403
+  barrière, 421 Host refusé (muet sur l'authentification), 400/422 refus du
+  contenu donc après les barrières (vérifié pour le SDK Python seulement).
+  Événements bruts conservés. Montrer le tableau de classement (généré depuis
+  le code) avec les scores A et B ; dire que les sévérités sont des choix de
+  conception non validés par des analystes (M13.7). Exemple d'ouverture : le
+  parcours OAuth d'un client officiel contre un serveur protégé produisait une
+  alerte (score A : 1) et n'en produit plus (score B : 0).
+- Sources : analyzer/constats.py, docs/SEVERITE.md (section M9.7),
+  scripts/tableau_principe.py, docs/oauth_m9_7/, docs/ECRIRE_SA_POLITIQUE.md.
 
 ## V. Méthodologie
 - Établir : labo isolé, cibles vulnérables et témoins corrigés, capture sans
