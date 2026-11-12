@@ -1186,6 +1186,29 @@ versionné).
   authentification. Et l'« authentification incohérente » de domshell était
   l'artefact par flux ci-dessus : il refuse seulement server/discover (401).
 
+### M9.7 Des alertes aux constats (commit 3de2b92, 2026-11-10 au 2026-11-12)
+- Lot du superviseur recopié mot pour mot dans FEUILLE_DE_ROUTE.md, liste de
+  contrôle suivie point par point (a à m) dans CLAUDE.md.
+- analyzer/constats.py : principe en trois cas, un constat par (serveur,
+  problème), sévérité = pire preuve ; lecture des codes HTTP (421 muet sur
+  l'authentification ; 400/422 après les barrières, vérifié pour le SDK Python
+  seulement). Neo4j, dashboard, agrégation, 13 règles Sigma, Wazuh.
+- Erreurs corrigées AVANT publication : un 421 classé « protégé » ; un
+  SERVEUR_PROTEGE coexistant avec ACCES_SANS_AUTH ; « 23 alertes pour un
+  problème » écrit de mémoire (mesuré : 8) ; serveurs tiers comptés après
+  concaténation (8 constats au lieu de 9 : s14 et s25 au même 127.0.0.1:3000) ;
+  « la sonde active voit encore l'Inspector » (jamais essayé : retiré) ; « latences
+  non touchées » (probablement faux : corrigé) ; prédiction 421 du point j
+  (observé : 401).
+- Défauts trouvés dans NOS outils : démo (deux, ci-dessous) ; as_labo.py lisait
+  sa configuration à l'import (attrapé par le test qui importe tous les modules) ;
+  lecture du SNI par scapy impossible hors du port 443 (lecture des octets).
+- Neo4j est configuré par défaut pour envoyer des statistiques d'usage à son
+  éditeur (son journal l'annonce) ; envoi réel vers Internet NON vérifié. Coupé
+  par dbms.usage_report.enabled=false, confirmé par SHOW SETTINGS.
+- Quatre postures : fiches analyste et document DPO mis à jour pour les
+  constats ; objections 19 à 24 écrites.
+
 ### M9.7 CHIFFRE PUBLIÉ FAUX (règle 8) : la démo en continu dupliquait ses événements
 - Découvert le 2026-11-10 en mesurant le volume de la démo de 30 minutes : le
   journal cumulatif contenait 5 677 lignes pour 152 événements uniques.

@@ -12,6 +12,10 @@ sur du trafic qu'il n'a pas servi à régler.
 - Partie 4 : rejeu avec de vrais clients MCP officiels (M7.1).
 - Partie 5 : robustesse et comparaisons (Mission 7), indexée ci-dessous.
 - Partie 6 : TLS et journal de proxy inverse (M8.2).
+- Partie 7 : mission 9, en fin de document : proxys durcis et Envoy (M9.0),
+  sonde active (M9.1), registre MCP (M9.2), postes (M9.3), pistes
+  expérimentales (M9.4), fusion et couverture (M9.5), décisions du point
+  d'étape, serveurs tiers (M9.6, docs/SERVEURS_TIERS.md) et constats (M9.7).
 
 ## Convention de score A / B (Mission 7)
 

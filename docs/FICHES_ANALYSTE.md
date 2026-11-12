@@ -50,3 +50,77 @@ quoi vérifier d'abord, ce qu'il ne faut PAS en conclure, quand escalader.
   contredisent : regarder chaque source) ; `exposition` contient `reseau`.
 - **Ne pas conclure** : qu'un serveur NON corroboré est faux. Beaucoup de
   serveurs n'ont qu'une source (par exemple un serveur stdio de poste).
+
+## Constats et alertes client (depuis M9.7)
+
+Depuis M9.7, l'onglet « Constats » du tableau de bord (`/api/constats`) remplace
+la liste des événements bruts. Champs utiles sur chaque ligne : `probleme`,
+`severite`, `cible` (serveur, ou poste pour une alerte client), `appelants`,
+`outils_listes`, `outils_appeles` (noms seulement), `premiere` et `derniere`
+observation, `justification`, `preuves` (échantillon de 20 événements bruts ;
+le reste est dans le journal brut, `/api/alertes`). Principe : docs/SEVERITE.md.
+
+### Constat ACCES_SANS_AUTH (un serveur répond à n'importe qui)
+
+- **Sens** : au moins une requête SANS jeton a été servie. Sévérité = pire preuve :
+  CRITIQUE si un outil a été APPELÉ, HAUTE si la liste des outils a été donnée,
+  MOYENNE si seules d'autres méthodes ont été servies (initialize par exemple),
+  BASSE si la seule preuve est une requête traitée en erreur (400, erreur JSON-RPC).
+- **Vérifier** : `outils_appeles` (qu'est-ce qui a été exécuté ?), `appelants`
+  (qui ? postes connus ou inattendus ?), le serveur est-il déclaré, est-il
+  joignable depuis des zones non maîtrisées ? La `justification` dit si une
+  partie des requêtes était refusée (« protection partielle »).
+- **Ne pas conclure** : à une compromission. Un serveur de développement ouvert
+  sur un poste isolé est fréquent ; le constat dit « porte ouverte », pas
+  « intrus entré ».
+- **Escalader** : CRITIQUE avec un outil qui écrit ou agit (arrêter, supprimer,
+  envoyer), appelant inconnu, ou serveur exposé hors de son réseau.
+
+### Constat REBINDING_CONFIRME et alerte client TENTATIVE_REBINDING
+
+- **REBINDING_CONFIRME (serveur)** : le serveur a ACCEPTÉ une requête dont le nom
+  d'hôte n'est pas le sien. Faille de la classe CVE-2025-66414 : une page web
+  peut piloter ce serveur depuis le navigateur d'un salarié. Vérifier d'abord
+  que le nom n'est pas simplement un nom interne légitime oublié dans la
+  politique (faux positif connu L08, docs/ECRIRE_SA_POLITIQUE.md). Escalader si
+  le nom est externe ou inconnu.
+- **TENTATIVE_REBINDING (poste client)** : le serveur a REFUSÉ. Le serveur est
+  sain. Le poste a envoyé un nom d'hôte piégé : le plus souvent, un salarié a
+  ouvert une page web malveillante, il est VICTIME, pas attaquant. Vérifier
+  l'historique de navigation du poste (avec la procédure interne) et
+  rechercher la page. Ne pas traiter l'utilisateur comme suspect sans autre
+  élément.
+
+### Constat DESYNC_ACCEPTEE et alerte client TENTATIVE_DESYNC
+
+- **DESYNC_ACCEPTEE (serveur)** : le serveur a exécuté une requête dont les
+  en-têtes annoncent une chose et le corps en fait une autre. Une passerelle qui
+  filtre sur les en-têtes est contournable : signaler à l'équipe du serveur
+  (mise à jour du SDK). Escalader si une passerelle de filtrage est en place.
+- **TENTATIVE_DESYNC (poste)** : requête contradictoire refusée. Un client
+  normal n'en produit pas ; cause possible : outil d'attaque ou client bogué.
+  Identifier le logiciel du poste avant de conclure.
+
+### Constats de gouvernance : SERVEUR_NON_DECLARE, OUTIL_INTERDIT_EXECUTE, SORTIE_NON_DECLAREE, VERSION_OBSOLETE_ACCEPTEE
+
+- **Sens** : écart à la politique de l'organisation, pas forcément une attaque.
+- **Vérifier** : la politique est-elle à jour (serveur ou outil légitime oublié) ?
+  Qui est le propriétaire (`responsable` dans la politique) ?
+- **Escalader** : outil interdit exécuté qui agit, sortie vers une adresse
+  externe inconnue (exfiltration possible), serveur fantôme exposé.
+
+### Alerte client FREQUENCE_ANORMALE
+
+- Un poste dépasse le seuil de requêtes MCP par fenêtre de 10 s. Souvent un agent
+  légitime très actif ; vérifier le logiciel et l'utilisateur avant d'escalader.
+  Limite : en démonstration en direct, une rafale coupée par une frontière de
+  fragment de 5 s peut passer inaperçue (objection 20).
+
+### Inventaire (non présenté par défaut, `?inventaire=1`)
+
+- SERVEUR_PROTEGE (exige un jeton : sain), VERSION_OBSOLETE_REFUSEE,
+  IDENTITES_HOTE_MULTIPLES, AUTH_NON_CONCLUSIVE (ni succès ni refus
+  d'authentification). Pas d'action, SAUF AUTH_NON_CONCLUSIVE sur un MCP
+  Inspector : la version vulnérable 0.13.0 (CVE-2025-49596) répond « 404 Session
+  not found » sans jeton et n'apparaît QUE là (objection 19). Vérifier la
+  version de tout MCP Inspector inventorié.

@@ -317,6 +317,48 @@ présent ou absent selon le hasard du découpage (runs du 2026-11-10 et du
 limite ne s'applique pas. Plan : fenêtre glissante conservée entre fragments
 (état par couple poste et serveur), puis mesure A/B avec une rafale volontaire.
 
+## 21. Un constat est un ÉTAT, un SIEM lit des ÉVÉNEMENTS
+Gravité : MODÉRÉE. Statut : OUVERTE (posture analyste SOC, M9.7). Le pipeline
+VIDE puis réécrit `logs/mcp-sentinel-constats.log` à chaque passage
+(scripts/run_pipeline.sh). Un collecteur qui suit la fin d'un fichier (Wazuh)
+pourrait relire tous les constats à chaque passage (doublons) ou en manquer
+après la troncature : comportement NON VÉRIFIÉ (les conteneurs Wazuh de la
+machine ne doivent pas être touchés). Plan : émettre un événement de constat à
+sa CRÉATION et à chaque HAUSSE de sévérité (journal de transitions en ajout
+seul), puis le vérifier sur une instance Wazuh jetable (mission 11 ou 13).
+
+## 22. Portée des mesures de M9.7
+Gravité : MODÉRÉE. Statut : LIMITE (posture relecteur). La baisse du volume
+présenté (corpus 74 -> 19, démo 179 -> 6) est mesurée sur du trafic GÉNÉRÉ PAR
+NOUS, avec un principe qui encode notre propre jugement, et une non-régression
+vérifiée sur un corpus que nous avons construit (objection 7). Elle ne
+démontre PAS une baisse de la fatigue des analystes (M13.7). Le parcours OAuth
+testé est celui des identifiants client (client_credentials) ; le parcours par
+code d'autorisation avec navigateur (PKCE) n'est pas testé (règle « aucun
+navigateur »), même si sa première étape (requête sans jeton, 401) est identique.
+
+## 23. Fausse accusation d'un poste
+Gravité : FAIBLE à MODÉRÉE. Statut : OUVERTE (posture pentesteur, M9.7). Une
+alerte client (TENTATIVE_REBINDING, TENTATIVE_DESYNC) est rattachée à l'adresse
+SOURCE de la requête. Quelqu'un qui peut émettre depuis l'adresse d'un autre
+poste (usurpation sur le même réseau local, NAT partagé) fait accuser ce poste.
+Atténuation écrite : les fiches présentent le poste comme probable victime et
+interdisent de conclure sur cette seule alerte (docs/FICHES_ANALYSTE.md,
+docs/DONNEES_PERSONNELLES.md). Plan : corréler l'adresse au poste par une autre
+source (agent de poste, baux DHCP) avant toute action.
+
+## 24. Étiquettes CVE de produit sur des constats génériques
+Gravité : MODÉRÉE. Statut : OUVERTE, décision du superviseur attendue (posture
+relecteur, M9.7). Hérité depuis 2026-09 et recopié en M9.7 : les règles Sigma
+génériques portent `cve.2025-49596` (MCP Inspector) pour tout accès sans
+authentification, `cve.2026-49257` (mcp-pinot) pour toute exposition d'outils,
+`cve.2025-66414` (SDK TypeScript) pour tout rebinding ; le nœud Neo4j d'un serveur
+sans authentification reçoit `vulnerabilites = ["CVE-2025-49596"]` quel que soit
+son produit (vérifié sur 172.20.10.42:6401, M9.7). Les CVE sont réelles et
+vérifiées (docs/REFERENCES.md), mais l'étiquette laisse croire que chaque alerte
+EST cette CVE. Options : garder les CVE comme « exemple de la classe » dans la
+description seulement ; ou ne les poser que si le produit est identifié.
+
 ## Synthèse pour l'article
 
 L'objection 3 reste une LIMITE DÉFINITIVE de toute sonde réseau passive ;
@@ -338,4 +380,7 @@ objections 14 à 18 nouvelles, issues des quatre postures de la règle 10.
 M9.7 : objection 10 atténuée par le guide de politique ; objection 12 mise à
 jour (volume mesuré, pertinence non validée) ; objection 19 nouvelle (perte de
 l'Inspector vulnérable par le principe des constats) ; objection 20 nouvelle
-(règles sur plusieurs requêtes limitées à 5 s en direct).
+(règles sur plusieurs requêtes limitées à 5 s en direct). Quatre postures de
+M9.7 : fiches analyste et document DPO mis à jour pour les constats (traité) ;
+objections 21 à 24 nouvelles (SIEM et état, portée des mesures, fausse
+accusation d'un poste, étiquettes CVE).

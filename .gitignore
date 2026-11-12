@@ -9,6 +9,7 @@ scripts/client-reel-ts/package-lock.json
 
 # Journal de reprise de session (local, non versionné)
 RAPPORT_SESSION.md
+RAPPORT_MISSION_*.md
 
 # Règles de travail internes (non publiées)
 CLAUDE.md
