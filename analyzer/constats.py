@@ -78,6 +78,11 @@ PROBLEMES = {
                                "Domaine mixte du registre MCP vu par son nom", None),
     "OBSERVATION_TLS": ("inventaire", "serveur",
                         "Poignée de main TLS vers un serveur MCP probable", None),
+    # 9B.5 : l'identité visible du serveur (nom et version annoncés, empreinte du
+    # certificat, empreinte de la liste d'outils) a changé à la même adresse.
+    "SERVEUR_REMPLACE": ("inventaire", "serveur",
+                         "Autre identité de serveur à la même adresse (remplacement ou mise à jour)",
+                         None),
 }
 
 # Gravité de l'accès sans authentification selon la PIRE preuve (consigne :
@@ -146,7 +151,7 @@ def classer(e):
                                                "la couche MCP, sans barrière d'authentification")
         if r == "ERREUR" and _apres_barrieres(e):
             return "ACCES_SANS_AUTH", "BASSE", ("400 sans jeton : refus du CONTENU, après l'étape "
-                                               "d'authentification (vérifié : SDK Python)")
+                                               "d'authentification (vérifié : SDK Python et TypeScript, 9B.4)")
         # 404, 405, 500... : aucune preuve que la couche MCP a été atteinte.
         return "AUTH_NON_CONCLUSIVE", "INFO", f"résultat {r} : ni succès ni refus d'authentification"
     if t == "REBINDING_DNS":
@@ -159,7 +164,7 @@ def classer(e):
             return "REBINDING_CONFIRME", "HAUTE", "Host usurpé accepté par le serveur"
         if r == "ERREUR" and _apres_barrieres(e):
             return "REBINDING_CONFIRME", "MOYENNE", ("Host usurpé franchi (400 : refus du contenu "
-                                                     "après le contrôle du Host, vérifié : SDK Python)")
+                                                     "après le contrôle du Host, vérifié : SDK Python et TypeScript, 9B.4)")
         return "TENTATIVE_REBINDING", "MOYENNE", f"Host usurpé, résultat {r} non conclusif pour le serveur"
     if t == "DESYNC_EN_TETE_CORPS":
         if r == "ACCEPTE" or (r == "ERREUR" and _traite_par_mcp(e)):
@@ -204,13 +209,73 @@ def _serveur(e):
     return e.get("nom")              # serveur public vu par son nom
 
 
+COMPOSANTES_IDENTITE = ("nom", "version", "empreinte_certificat", "empreinte_outils")
+
+
+def _epoques(graphe):
+    """9B.5 : chronologie des IDENTITÉS de chaque serveur (adresse:port).
+
+    Une époque s'ouvre quand une composante VISIBLE de l'identité prend une
+    valeur différente de celle déjà vue (deux composantes jamais vues ensemble ne
+    se contredisent pas). Renvoie {serveur: (époques, connexions)} : époques =
+    [{"debut": horodatage, "valeurs": {...}}] ; connexions = {(poste, port
+    source): numéro d'époque}, pour rattacher une requête à l'identité vue sur
+    SA connexion plutôt qu'à l'heure seule."""
+    obs = {}
+    for g in graphe:
+        if g.get("evenement") != "IDENTITE_SERVEUR":
+            continue
+        vals = {k: str(g[k]) for k in COMPOSANTES_IDENTITE if g.get(k)}
+        if vals:
+            obs.setdefault(_serveur(g), []).append(
+                (str(g.get("timestamp") or ""), (g.get("client_ip"), str(g.get("client_port"))), vals))
+    res = {}
+    for srv, liste in obs.items():
+        liste.sort(key=lambda x: x[0])
+        epoques, connexions = [{"debut": liste[0][0], "valeurs": {}}], {}
+        for ts, conn, vals in liste:
+            courant = epoques[-1]["valeurs"]
+            if any(k in courant and courant[k] != v for k, v in vals.items()):
+                epoques.append({"debut": ts, "valeurs": {}})
+                courant = epoques[-1]["valeurs"]
+            courant.update(vals)
+            connexions[conn] = len(epoques) - 1
+        res[srv] = (epoques, connexions)
+    return res
+
+
+def _epoque(e, ep):
+    """Numéro d'époque d'identité d'un événement, ou None si son serveur n'a
+    qu'une identité (cas général : clé et identifiant du constat inchangés)."""
+    srv = _serveur(e)
+    if srv not in ep or len(ep[srv][0]) < 2:
+        return None
+    epoques, connexions = ep[srv]
+    conn = (e.get("client_ip"), str(e.get("client_port")))
+    if conn in connexions:
+        return connexions[conn]
+    ts, n = str(e.get("timestamp") or ""), 0
+    for i, x in enumerate(epoques):
+        if x["debut"] <= ts:
+            n = i
+    return n
+
+
+def _decrire(valeurs):
+    v = valeurs or {}
+    nom = " ".join(x for x in (v.get("nom"), v.get("version")) if x)
+    autres = [f"{k}={v[k]}" for k in ("empreinte_certificat", "empreinte_outils") if v.get(k)]
+    return ", ".join(([nom] if nom else []) + autres) or "inconnue"
+
+
 def construire(evenements, graphe=()):
     """Regroupe les événements bruts en constats, alertes client et inventaire."""
-    outils = {}                      # serveur -> {"listes": set, "appeles": set}
+    ep = _epoques(graphe)
+    outils = {}                      # (serveur, époque) -> {"listes": set, "appeles": set}
     for g in graphe:
         if g.get("evenement") not in ("OUTIL_EXPOSE", "OUTIL_INVOQUE"):
             continue
-        o = outils.setdefault(_serveur(g), {"listes": set(), "appeles": set()})
+        o = outils.setdefault((_serveur(g), _epoque(g, ep)), {"listes": set(), "appeles": set()})
         # Le NOM de l'outil seulement : jamais ses arguments (minimisation).
         o["listes" if g["evenement"] == "OUTIL_EXPOSE" else "appeles"].add(g.get("outil"))
 
@@ -234,10 +299,14 @@ def construire(evenements, graphe=()):
         serveur = _serveur(e)
         client = e.get("client_ip")
         cible = serveur if rattachement == "serveur" else client
-        cle = (categorie, probleme, cible)
+        # 9B.5 : l'époque d'identité ne sépare que les constats d'un SERVEUR dont
+        # l'identité a changé ; une alerte client reste rattachée au poste.
+        epo = _epoque(e, ep) if rattachement == "serveur" else None
+        cle = (categorie, probleme, cible, epo)
         g = groupes.setdefault(cle, {
             "categorie": categorie, "probleme": probleme, "libelle": libelle, "cve": cve,
-            "rattachement": rattachement, "cible": cible, "serveurs": set(), "appelants": set(),
+            "rattachement": rattachement, "cible": cible, "epoque": epo,
+            "serveurs": set(), "appelants": set(),
             "methodes": Counter(), "types_bruts": Counter(), "severite": "INFO",
             "premiere": None, "derniere": None, "nb_evenements": 0, "preuves": [],
             "justifications": set(),
@@ -270,12 +339,12 @@ def construire(evenements, graphe=()):
 
     # Paire redondante : un indice HOTES_MULTIPLES devient une PREUVE du constat
     # (ou de l'alerte) de rebinding du même serveur, au lieu d'une ligne à part.
-    rebinding = {g["cible"]: g for (cat, p, c), g in groupes.items() if p == "REBINDING_CONFIRME"}
-    tentatives = {s: g for (cat, p, c), g in groupes.items() if p == "TENTATIVE_REBINDING"
+    rebinding = {(g["cible"], g["epoque"]): g for k, g in groupes.items() if k[1] == "REBINDING_CONFIRME"}
+    tentatives = {s: g for k, g in groupes.items() if k[1] == "TENTATIVE_REBINDING"
                   for s in g["serveurs"]}
     for cle in [k for k in groupes if k[1] == "IDENTITES_HOTE_MULTIPLES"]:
         g = groupes[cle]
-        cible = rebinding.get(g["cible"]) or tentatives.get(g["cible"])
+        cible = rebinding.get((g["cible"], g["epoque"])) or tentatives.get(g["cible"])
         if cible:
             cible["types_bruts"]["HOTES_MULTIPLES"] += g["nb_evenements"]
             cible["nb_evenements"] += g["nb_evenements"]
@@ -285,23 +354,42 @@ def construire(evenements, graphe=()):
     # Sinon l'entrée d'inventaire disparaît au profit du constat, qui garde la
     # trace des refus (cas réel M9.6 : 401 sur server/discover, initialize et
     # tools/list acceptés sans jeton).
-    acces = {g["cible"]: g for (cat, p, c), g in groupes.items() if p == "ACCES_SANS_AUTH"}
-    for cle in [k for k in groupes if k[1] == "SERVEUR_PROTEGE" and k[2] in acces]:
+    acces = {(g["cible"], g["epoque"]): g for k, g in groupes.items() if k[1] == "ACCES_SANS_AUTH"}
+    for cle in [k for k in groupes if k[1] == "SERVEUR_PROTEGE" and (k[2], k[3]) in acces]:
         g = groupes.pop(cle)
-        a = acces[cle[2]]
+        a = acces[(cle[2], cle[3])]
         a["justifications"].add(f"{g['nb_evenements']} requête(s) sans jeton refusée(s) (401/403) "
                                 "sur ce serveur, d'autres acceptées : protection partielle")
         a["types_bruts"].update(g["types_bruts"])
         a["nb_evenements"] += g["nb_evenements"]
 
+    # 9B.5 : une entrée d'inventaire par changement d'identité à une adresse.
+    for srv, (epoques, _c) in ep.items():
+        for i in range(1, len(epoques)):
+            categorie, rattachement, libelle, cve = PROBLEMES["SERVEUR_REMPLACE"]
+            groupes[("inventaire", "SERVEUR_REMPLACE", srv, i)] = {
+                "categorie": categorie, "probleme": "SERVEUR_REMPLACE", "libelle": libelle,
+                "cve": cve, "rattachement": rattachement, "cible": srv, "epoque": i,
+                "serveurs": {srv}, "appelants": set(), "methodes": Counter(),
+                "types_bruts": Counter(), "severite": "INFO", "premiere": epoques[i]["debut"],
+                "derniere": epoques[i]["debut"], "nb_evenements": 0, "preuves": [],
+                "justifications": {f"identité « {_decrire(epoques[i - 1]['valeurs'])} » puis "
+                                   f"« {_decrire(epoques[i]['valeurs'])} »"}}
+
     sortie = []
     for g in groupes.values():
-        cible = g["cible"]
+        cible, epo = g["cible"], g["epoque"]
         o = {"listes": set(), "appeles": set()}
         for s in g["serveurs"]:
             for k in o:
-                o[k] |= outils.get(s, {}).get(k, set())
-        ident = hashlib.sha256(f"{g['categorie']}|{g['probleme']}|{cible}".encode()).hexdigest()[:16]
+                o[k] |= outils.get((s, epo), {}).get(k, set())
+        # Identifiant INCHANGÉ pour un serveur à identité unique (cas général) ;
+        # l'époque n'entre dans l'empreinte que si l'identité a changé.
+        base = f"{g['categorie']}|{g['probleme']}|{cible}" + (f"|{epo}" if epo is not None else "")
+        ident = hashlib.sha256(base.encode()).hexdigest()[:16]
+        identite = None
+        if g["rattachement"] == "serveur" and cible in ep:
+            identite = ep[cible][0][epo if epo is not None else 0]["valeurs"]
         sortie.append({
             "id": ident, "source": "mcp-sentinel", "categorie": g["categorie"],
             "probleme": g["probleme"], "libelle": g["libelle"], "cve": g["cve"],
@@ -312,7 +400,7 @@ def construire(evenements, graphe=()):
             "methodes": dict(g["methodes"]), "evenements_bruts": dict(g["types_bruts"]),
             "nb_evenements": g["nb_evenements"], "premiere": g["premiere"],
             "derniere": g["derniere"], "justification": sorted(g["justifications"]),
-            "preuves": g["preuves"],
+            "preuves": g["preuves"], "identite": identite,
         })
     ordre = {"constat": 0, "alerte_client": 1, "inventaire": 2}
     sortie.sort(key=lambda x: (ordre[x["categorie"]], -RANG[x["severite"]], str(x["cible"])))

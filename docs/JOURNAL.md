@@ -1288,3 +1288,17 @@ réécriture de l'historique Git (nettoyage par un nouveau dépôt public en Mis
 - Limite de reproductibilité : la cible épingle ses dépendances directes, pas les
   transitives (pas de fichier de verrouillage versionné).
 
+### 9B.5 Identité du serveur
+- IDENTITE_SERVEUR (sonde PCAP : nom, version, empreinte des outils ; Zeek :
+  empreinte du certificat via ssl.log) ; époques d'identité dans constats.py ;
+  inventaire SERVEUR_REMPLACE ; identité enregistrée dans Neo4j (texte JSON).
+- Mes erreurs, corrigées avant publication : (1) première version aveugle à
+  l'identité de la révision 2026-07-28, portée par _meta et non serverInfo
+  (vérifié dans la spécification) ; l'époque du serveur Python recevait le nom du
+  serveur suivant ; (2) score A d'abord calculé sans le graphe (outils vides),
+  refait avec le même graphe sans les identités.
+- Constat honnête : le cas réel s14/s25 n'est PAS séparé (s14 n'annonce rien).
+- Mesuré : certificat visible en TLS 1.2, invisible en TLS 1.3.
+- Note pour 9B.1 : la capture de MCP Inspector du corpus ne contient aucune
+  identité annoncée.
+

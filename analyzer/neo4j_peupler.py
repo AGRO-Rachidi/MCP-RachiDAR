@@ -415,7 +415,7 @@ def proprietes_constat(c):
     p = {k: v for k, v in c.items()
          if isinstance(v, (str, int, float, bool)) or v is None
          or (isinstance(v, list) and all(isinstance(x, (str, int, float)) for x in v))}
-    for k in ("methodes", "evenements_bruts", "preuves"):
+    for k in ("methodes", "evenements_bruts", "preuves", "identite"):   # identite : 9B.5
         p[k] = json.dumps(c.get(k), ensure_ascii=False)
     return p
 

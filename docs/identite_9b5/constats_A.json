@@ -1,0 +1,117 @@
+[
+ {
+  "id": "94b5e9c68b514c9b",
+  "source": "mcp-sentinel",
+  "categorie": "constat",
+  "probleme": "ACCES_SANS_AUTH",
+  "libelle": "Serveur MCP accessible sans authentification",
+  "cve": "CVE-2025-49596",
+  "severite": "HAUTE",
+  "rattachement": "serveur",
+  "cible": "172.20.10.47:6400",
+  "serveurs": [
+   "172.20.10.47:6400"
+  ],
+  "appelants": [
+   "172.20.30.242"
+  ],
+  "outils_listes": [
+   "echo",
+   "lire_capteur"
+  ],
+  "outils_appeles": [],
+  "methodes": {
+   "server/discover (ACCEPTE)": 1,
+   "tools/list (ACCEPTE)": 4,
+   "server/discover (ERREUR)": 1,
+   "initialize (ACCEPTE)": 1,
+   "notifications/initialized (ACCEPTE)": 1
+  },
+  "evenements_bruts": {
+   "AUTH_ABSENTE": 6,
+   "INVENTAIRE_OUTILS_EXPOSE": 2
+  },
+  "nb_evenements": 8,
+  "premiere": "2026-11-12T22:09:09.467459+00:00",
+  "derniere": "2026-11-12T22:09:21.705720+00:00",
+  "justification": [
+   "400 sans jeton : refus du CONTENU, après l'étape d'authentification (vérifié : SDK Python et TypeScript, 9B.4)",
+   "succès d'une requête sans jeton"
+  ],
+  "preuves": [
+   {
+    "timestamp": "2026-11-12T22:09:09.467459+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "server/discover",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.242",
+    "client_port": 57964
+   },
+   {
+    "timestamp": "2026-11-12T22:09:09.472432+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "tools/list",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.242",
+    "client_port": 57964
+   },
+   {
+    "timestamp": "2026-11-12T22:09:09.472432+00:00",
+    "type": "INVENTAIRE_OUTILS_EXPOSE",
+    "methode": "tools/list",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.242",
+    "client_port": 57964
+   },
+   {
+    "timestamp": "2026-11-12T22:09:21.626598+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "server/discover",
+    "resultat": "ERREUR",
+    "code_http": 400,
+    "client_ip": "172.20.30.242",
+    "client_port": 56614
+   },
+   {
+    "timestamp": "2026-11-12T22:09:21.662340+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "initialize",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.242",
+    "client_port": 56614
+   },
+   {
+    "timestamp": "2026-11-12T22:09:21.698739+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "notifications/initialized",
+    "resultat": "ACCEPTE",
+    "code_http": 202,
+    "client_ip": "172.20.30.242",
+    "client_port": 56626
+   },
+   {
+    "timestamp": "2026-11-12T22:09:21.705720+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "tools/list",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.242",
+    "client_port": 56642
+   },
+   {
+    "timestamp": "2026-11-12T22:09:21.705720+00:00",
+    "type": "INVENTAIRE_OUTILS_EXPOSE",
+    "methode": "tools/list",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.242",
+    "client_port": 56642
+   }
+  ],
+  "identite": null
+ }
+]

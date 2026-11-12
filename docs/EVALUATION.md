@@ -1214,6 +1214,44 @@ Lecture :
 - Limites : une version de chaque SDK, un seul serveur tiers protégé (les neuf autres
   sont ouverts) ; d'autres langages (Go, Java, .NET...) non testés.
 
+### 9B.5 Identité du serveur dans la clé d'un constat
+
+Composantes relevées quand elles sont VISIBLES (événement de graphe IDENTITE_SERVEUR) :
+nom et version annoncés (sonde PCAP : `result.serverInfo`, et
+`result._meta["io.modelcontextprotocol/serverInfo"]` défini par la révision
+2026-07-28, « SHOULD » sur chaque résultat, déclaratif et « not verified by the
+protocol », spécification lue le 2026-11-12) ; empreinte de la liste d'outils (sonde
+PCAP) ; empreinte du certificat (Zeek, `ssl.log`). Une composante qui change à la
+même adresse ouvre une nouvelle « époque » : un constat par époque et une entrée
+d'inventaire SERVEUR_REMPLACE. Un serveur à identité unique garde la clé et
+l'identifiant d'avant.
+
+Scénario `scripts/demo_serveur_remplace.sh` (trafic GÉNÉRÉ PAR NOUS) : serveur Python
+officiel puis serveur TypeScript officiel v2 à la MÊME adresse, au MÊME port, sous le
+MÊME nom ; client officiel ; preuves `docs/identite_9b5/`.
+
+| Score | Constats | Outils rattachés | Identité |
+|---|---|---|---|
+| A (même graphe, sans identité) | 1 | `echo`, `lire_capteur` MÉLANGÉS | aucune |
+| B (avec identité) | 2, plus 1 inventaire SERVEUR_REMPLACE | Python : `echo`, `lire_capteur` ; TypeScript : `echo` | `sentinel-target-mcp-2026` puis `sentinel-ts-barrieres-v2 1.0.0` |
+
+- Certificat : visible en TLS 1.2 (empreinte relevée), INVISIBLE en TLS 1.3 (chiffré),
+  mesuré sur la cible HTTPS du labo, même serveur, deux versions de TLS.
+- Cas réel de M9.6 (s14 puis s25, 127.0.0.1:3000) : NON séparé, car s14 n'annonce
+  aucune identité (son initialize échoue en 500, aucune liste d'outils). Le constat
+  fusionné porte l'identité de s25 : l'identité affichée est « l'identité vue à cette
+  adresse », pas celle de chaque événement.
+- Non-régression avec le journal de graphe : corpus de développement, clients réels et
+  test à l'aveugle, constats identiques capture par capture, 0 remplacement imaginaire.
+- Première version corrigée avant publication : le serveur Python n'avait pas de nom
+  relevé (identité de la révision 2026-07-28 dans `_meta`), et son époque recevait le
+  nom du serveur suivant ; et le score A était d'abord calculé sans graphe (outils
+  vides), injuste, refait avec le même graphe sans les identités.
+- Limites : identité DÉCLARATIVE (un serveur malveillant peut annoncer celle d'un autre :
+  inventaire seulement, aucune décision de sécurité) ; Zeek ne lit pas le corps des
+  réponses (ni nom ni outils) ; deux composantes jamais vues ensemble ne se contredisent
+  pas (un serveur sans identité visible reste confondu avec son successeur).
+
 ### 9B.7 Formulation des alertes client
 
 « client suspect » remplacé : TENTATIVE_REBINDING « poste à vérifier, souvent victime

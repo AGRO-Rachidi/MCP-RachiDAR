@@ -441,6 +441,34 @@ def flux_sortants_conn(chemin_http):
     return flux
 
 
+def identites_certificat(chemin_http):
+    """9B.5 : IDENTITE_SERVEUR depuis le ssl.log voisin du http.log : empreinte
+    du certificat du serveur (premier élément de cert_chain_fps, calculé par Zeek).
+
+    Visible seulement en TLS 1.2 et avant : en TLS 1.3, le certificat voyage
+    CHIFFRÉ et aucune sonde passive ne le voit (le champ reste vide). Renvoie []
+    si aucun ssl.log n'est à côté."""
+    ssl = os.path.join(os.path.dirname(chemin_http), "ssl.log")
+    if not os.path.exists(ssl):
+        return []
+    sortie = []
+    for e in lire_http_log(ssl):     # même lecteur JSON/TSV
+        fps = _val(e, "cert_chain_fps")
+        if isinstance(fps, str):
+            fps = [x for x in fps.split(",") if x and x != "-"]
+        if not fps:
+            continue
+        sortie.append({
+            "timestamp": _iso(ts_epoch(e)), "evenement": "IDENTITE_SERVEUR",
+            "serveur_ip": _val(e, "id.resp_h") or _val(e, "id_resp_h"),
+            "serveur_port": _val(e, "id.resp_p") or _val(e, "id_resp_p"),
+            "client_ip": _val(e, "id.orig_h") or _val(e, "id_orig_h"),
+            "client_port": _val(e, "id.orig_p") or _val(e, "id_orig_p"),
+            "empreinte_certificat": str(fps[0])[:16],
+        })
+    return sortie
+
+
 def evenements_observation(enregistrements, source, politique=None):
     """SERVEUR_OBSERVE par serveur pour une fenêtre (un fichier de journal)."""
     par_serveur = {}
@@ -497,6 +525,8 @@ def analyser_zeek_http(chemin, chemin_log=None, politique=None,
                 f"{_val(e, 'id.resp_p') or _val(e, 'id_resp_p')}")]
             ecartes_sonde += n - len(enregs)
         for evt in evenements_observation(enregs, f, politique):
+            ecrire_jsonl(evt, chemin_graphlog)
+        for evt in identites_certificat(f):          # 9B.5, ssl.log voisin
             ecrire_jsonl(evt, chemin_graphlog)
         tous.extend(enregs)
     tous.sort(key=lambda e: ts_epoch(e) or 0)

@@ -313,6 +313,14 @@ Ce que cela veut dire, et ne veut pas dire :
 | Paires NON fusionnées : SERVEUR_NON_DECLARE et ACCES_SANS_AUTH | deux constats | deux responsables différents (gouvernance : déclarer ; technique : protéger) |
 | Paires NON fusionnées : TENTATIVE_* (client) et constat du serveur visé | une alerte client et un constat | deux équipements différents à traiter (le poste, le serveur) |
 
+### Identité du serveur (9B.5)
+
+Un constat est identifié par (catégorie, problème, cible) et, si l'identité VISIBLE du
+serveur a changé à la même adresse, par l'époque d'identité. Chaque constat de serveur
+porte le champ `identite` (nom, version, empreinte du certificat, empreinte des outils)
+quand elle est connue ; c'est l'identité vue à cette adresse, déclarative, jamais une
+preuve. Un changement donne l'entrée d'inventaire SERVEUR_REMPLACE (INFO).
+
 ### Où les constats apparaissent
 
 - **Neo4j** : nœuds `Constat` (A_POUR_CONSTAT depuis le serveur ; A_POUR_ALERTE

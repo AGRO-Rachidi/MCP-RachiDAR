@@ -1,0 +1,194 @@
+[
+ {
+  "id": "9b7e545ee5ccb93c",
+  "source": "mcp-sentinel",
+  "categorie": "constat",
+  "probleme": "ACCES_SANS_AUTH",
+  "libelle": "Serveur MCP accessible sans authentification",
+  "cve": "CVE-2025-49596",
+  "severite": "HAUTE",
+  "rattachement": "serveur",
+  "cible": "172.20.10.47:6400",
+  "serveurs": [
+   "172.20.10.47:6400"
+  ],
+  "appelants": [
+   "172.20.30.242"
+  ],
+  "outils_listes": [
+   "echo",
+   "lire_capteur"
+  ],
+  "outils_appeles": [],
+  "methodes": {
+   "server/discover (ACCEPTE)": 1,
+   "tools/list (ACCEPTE)": 2
+  },
+  "evenements_bruts": {
+   "AUTH_ABSENTE": 2,
+   "INVENTAIRE_OUTILS_EXPOSE": 1
+  },
+  "nb_evenements": 3,
+  "premiere": "2026-11-12T22:09:09.467459+00:00",
+  "derniere": "2026-11-12T22:09:09.472432+00:00",
+  "justification": [
+   "succès d'une requête sans jeton"
+  ],
+  "preuves": [
+   {
+    "timestamp": "2026-11-12T22:09:09.467459+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "server/discover",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.242",
+    "client_port": 57964
+   },
+   {
+    "timestamp": "2026-11-12T22:09:09.472432+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "tools/list",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.242",
+    "client_port": 57964
+   },
+   {
+    "timestamp": "2026-11-12T22:09:09.472432+00:00",
+    "type": "INVENTAIRE_OUTILS_EXPOSE",
+    "methode": "tools/list",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.242",
+    "client_port": 57964
+   }
+  ],
+  "identite": {
+   "nom": "sentinel-target-mcp-2026",
+   "empreinte_outils": "fcbeca48df5746ef"
+  }
+ },
+ {
+  "id": "b7f57f452ccfdf5f",
+  "source": "mcp-sentinel",
+  "categorie": "constat",
+  "probleme": "ACCES_SANS_AUTH",
+  "libelle": "Serveur MCP accessible sans authentification",
+  "cve": "CVE-2025-49596",
+  "severite": "HAUTE",
+  "rattachement": "serveur",
+  "cible": "172.20.10.47:6400",
+  "serveurs": [
+   "172.20.10.47:6400"
+  ],
+  "appelants": [
+   "172.20.30.242"
+  ],
+  "outils_listes": [
+   "echo"
+  ],
+  "outils_appeles": [],
+  "methodes": {
+   "server/discover (ERREUR)": 1,
+   "initialize (ACCEPTE)": 1,
+   "notifications/initialized (ACCEPTE)": 1,
+   "tools/list (ACCEPTE)": 2
+  },
+  "evenements_bruts": {
+   "AUTH_ABSENTE": 4,
+   "INVENTAIRE_OUTILS_EXPOSE": 1
+  },
+  "nb_evenements": 5,
+  "premiere": "2026-11-12T22:09:21.626598+00:00",
+  "derniere": "2026-11-12T22:09:21.705720+00:00",
+  "justification": [
+   "400 sans jeton : refus du CONTENU, après l'étape d'authentification (vérifié : SDK Python et TypeScript, 9B.4)",
+   "succès d'une requête sans jeton"
+  ],
+  "preuves": [
+   {
+    "timestamp": "2026-11-12T22:09:21.626598+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "server/discover",
+    "resultat": "ERREUR",
+    "code_http": 400,
+    "client_ip": "172.20.30.242",
+    "client_port": 56614
+   },
+   {
+    "timestamp": "2026-11-12T22:09:21.662340+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "initialize",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.242",
+    "client_port": 56614
+   },
+   {
+    "timestamp": "2026-11-12T22:09:21.698739+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "notifications/initialized",
+    "resultat": "ACCEPTE",
+    "code_http": 202,
+    "client_ip": "172.20.30.242",
+    "client_port": 56626
+   },
+   {
+    "timestamp": "2026-11-12T22:09:21.705720+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "tools/list",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.242",
+    "client_port": 56642
+   },
+   {
+    "timestamp": "2026-11-12T22:09:21.705720+00:00",
+    "type": "INVENTAIRE_OUTILS_EXPOSE",
+    "methode": "tools/list",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.242",
+    "client_port": 56642
+   }
+  ],
+  "identite": {
+   "nom": "sentinel-ts-barrieres-v2",
+   "version": "1.0.0",
+   "empreinte_outils": "092c79e8f80e559e"
+  }
+ },
+ {
+  "id": "4f4f363ca558373c",
+  "source": "mcp-sentinel",
+  "categorie": "inventaire",
+  "probleme": "SERVEUR_REMPLACE",
+  "libelle": "Autre identité de serveur à la même adresse (remplacement ou mise à jour)",
+  "cve": null,
+  "severite": "INFO",
+  "rattachement": "serveur",
+  "cible": "172.20.10.47:6400",
+  "serveurs": [
+   "172.20.10.47:6400"
+  ],
+  "appelants": [],
+  "outils_listes": [
+   "echo"
+  ],
+  "outils_appeles": [],
+  "methodes": {},
+  "evenements_bruts": {},
+  "nb_evenements": 0,
+  "premiere": "2026-11-12T22:09:21.693452+00:00",
+  "derniere": "2026-11-12T22:09:21.693452+00:00",
+  "justification": [
+   "identité « sentinel-target-mcp-2026, empreinte_outils=fcbeca48df5746ef » puis « sentinel-ts-barrieres-v2 1.0.0, empreinte_outils=092c79e8f80e559e »"
+  ],
+  "preuves": [],
+  "identite": {
+   "nom": "sentinel-ts-barrieres-v2",
+   "version": "1.0.0",
+   "empreinte_outils": "092c79e8f80e559e"
+  }
+ }
+]

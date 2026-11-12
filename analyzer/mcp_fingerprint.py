@@ -24,6 +24,7 @@ Usage :
 Auteur : AGRO-Rachidi (MCP-SENTINEL)
 """
 
+import hashlib
 import os
 import sys
 import json
@@ -400,8 +401,37 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
                 erreurs_outil_req.add((flux, rang))
 
             resultat = rpc.get("result") or {}
+            # 9B.5 : IDENTITÉ annoncée par le serveur, pour distinguer deux
+            # serveurs qui se succèdent à la même adresse. Deux emplacements :
+            # result.serverInfo (initialize, révisions jusqu'à 2025-11-25) et
+            # result._meta["io.modelcontextprotocol/serverInfo"] (révision
+            # 2026-07-28 : SHOULD sur CHAQUE résultat ; déclaratif, « not
+            # verified by the protocol », spécification lue le 2026-11-12). On
+            # garde le nom et la version, bornés ; jamais d'autre champ.
+            info = None
+            if isinstance(resultat, dict):
+                meta = resultat.get("_meta")
+                info = resultat.get("serverInfo") or (
+                    meta.get("io.modelcontextprotocol/serverInfo") if isinstance(meta, dict) else None)
+            if isinstance(info, dict) and (info.get("name") or info.get("version")):
+                ecrire_jsonl({
+                    "timestamp": ts_iso, "evenement": "IDENTITE_SERVEUR",
+                    "serveur_ip": ip_src, "serveur_port": port_src,
+                    "client_ip": ip_dst, "client_port": port_dst,
+                    "nom": str(info.get("name") or "")[:200],
+                    "version": str(info.get("version") or "")[:100],
+                }, chemin_graphlog)
             tools = resultat.get("tools") if isinstance(resultat, dict) else None
             if tools:
+                # 9B.5 : empreinte de la LISTE d'outils (SHA-256 des noms triés) :
+                # un autre logiciel à la même adresse expose d'autres outils.
+                noms = sorted({str(o.get("name", "")) for o in tools if isinstance(o, dict)})
+                ecrire_jsonl({
+                    "timestamp": ts_iso, "evenement": "IDENTITE_SERVEUR",
+                    "serveur_ip": ip_src, "serveur_port": port_src,
+                    "client_ip": ip_dst, "client_port": port_dst,
+                    "empreinte_outils": hashlib.sha256("\n".join(noms).encode()).hexdigest()[:16],
+                }, chemin_graphlog)
                 # Ici, port_dst est le port du CLIENT (la réponse part du
                 # serveur), donc on utilise ip_src (le serveur qui répond)
                 # et on retrouve son port depuis la source du paquet.
