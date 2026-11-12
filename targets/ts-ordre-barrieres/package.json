@@ -1,0 +1,15 @@
+{
+  "name": "sentinel-ts-ordre-barrieres",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "9B.4 : ordre des barrières (Host, JSON, jeton) des SDK TypeScript officiels v1 et v2.",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/express": "2.0.2",
+    "express": "4.21.2",
+    "zod": "4.6.7"
+  }
+}

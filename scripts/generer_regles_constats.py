@@ -21,6 +21,9 @@ DATES = {"mcp_auth_absente.yml": "2026-09-18", "mcp_confused_deputy.yml": "2026-
          "mcp_rebinding_dns.yml": "2026-09-18", "mcp_desync_en_tete_corps.yml": "2026-10-24",
          "mcp_connectivite_sortante.yml": "2026-10-27", "mcp_hotes_multiples.yml": "2026-10-28",
          "mcp_externe_utilise.yml": "2026-11-09"}
+# Date de DERNIÈRE MODIFICATION quand elle diffère de la réécriture de M9.7.
+MODIFIEES = {"mcp_tentative_rebinding.yml": "2026-11-12",   # 9B.7 : formulation
+             "mcp_tentative_desync.yml": "2026-11-12"}
 
 REGLES = [
     # (fichier, id, titre, description, catégorie, problèmes, filtre sévérité, tags, niveau, faux positifs, statut)
@@ -50,10 +53,10 @@ REGLES = [
      ["attack.initial-access", "attack.t1189", "cve.2025-66414"], "high",
      ["Nom interne légitime absent de la politique (noms_dns, domaines_internes)"], "experimental"),
     ("mcp_tentative_rebinding.yml", "7a1e6c4b-2f0d-4c8e-9b51-3d2f8a6e1c07",
-     "Tentative de rebinding DNS refusée (poste client suspect)",
+     "Tentative de rebinding DNS refusée (poste à vérifier, souvent victime d'une page piégée)",
      "Alerte CLIENT : un poste a envoyé une requête MCP avec un Host usurpé, que le "
-     "serveur (ou le proxy) a REFUSÉE. Le serveur est sain ; le poste révèle un "
-     "attaquant actif ou une page web malveillante ouverte dans un navigateur.",
+     "serveur (ou le proxy) a REFUSÉE. Le serveur est sain. Le poste est à vérifier : "
+     "le plus souvent, il est VICTIME d'une page web piégée ouverte dans un navigateur.",
      "alerte_client", ["TENTATIVE_REBINDING"], None,
      ["attack.initial-access", "attack.t1189"], "medium",
      ["Nom interne légitime absent de la politique (noms_dns, domaines_internes)"], "experimental"),
@@ -64,10 +67,11 @@ REGLES = [
      "constat", ["DESYNC_ACCEPTEE"], None, ["attack.initial-access", "attack.t1190"], "high",
      ["Implémentation serveur non conforme mais sans exposition"], "experimental"),
     ("mcp_tentative_desync.yml", "2c9d0b7e-5a41-4f3c-8e62-9b1a7d4c0f58",
-     "Tentative de désynchronisation en-tête / corps refusée (poste client suspect)",
+     "Tentative de désynchronisation en-tête / corps refusée (poste à vérifier)",
      "Alerte CLIENT : un poste a envoyé une requête dont les en-têtes Mcp-* "
-     "contredisent le corps, refusée par un serveur conforme. Contournement de "
-     "filtrage probable.", "alerte_client", ["TENTATIVE_DESYNC"], None,
+     "contredisent le corps, refusée par un serveur conforme. Poste à vérifier : "
+     "outil ou client défectueux, ou page piégée passée par un rebinding (hors "
+     "rebinding, une page ne peut pas envoyer ces en-têtes sans l'accord du serveur).", "alerte_client", ["TENTATIVE_DESYNC"], None,
      ["attack.initial-access", "attack.t1190"], "medium",
      ["Client MCP bogué"], "experimental"),
     ("mcp_outil_interdit.yml", "9e3f1a5c-7b2d-4e6a-8c0f-1d5b9a3e7c24",
@@ -128,7 +132,7 @@ def ecrire(fichier, ident, titre, desc, cat, problemes, sev, tags, niveau, fp, s
     # Adresse du dépôt lue dans « git remote » (git@github.com:AGRO-Rachidi/MCP-Sentinel.git).
     lignes += ["references:", "    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md",
                "author: AGRO-Rachidi (MCP-SENTINEL)", f"date: {DATES.get(fichier, '2026-11-10')}",
-               "modified: 2026-11-10", "tags:",
+               f"modified: {MODIFIEES.get(fichier, '2026-11-10')}", "tags:",
                "    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md."]
     lignes += [f"    - {t}" for t in tags]
     lignes += ["logsource:", "    product: mcp-sentinel", "    category: mcp-constat",

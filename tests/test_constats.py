@@ -133,3 +133,34 @@ def test_421_ne_prouve_pas_une_protection_d_authentification():
     # pris pour un serveur « protégé ».
     r = k.construire([ev("AUTH_ABSENTE", "ERREUR", code=421)])
     assert [c["probleme"] for c in r] == ["AUTH_NON_CONCLUSIVE"]
+
+
+def test_formulation_poste_a_verifier_9b7():
+    """9B.7 : une tentative refusée désigne un poste À VÉRIFIER, le plus souvent
+    victime d'une page piégée ; jamais un « client suspect »."""
+    reb = k.classer(ev("REBINDING_DNS", "REFUS_AUTH", code=403))
+    des = k.classer(ev("DESYNC_EN_TETE_CORPS", "ERREUR", code=400))
+    assert reb[0] == "TENTATIVE_REBINDING" and des[0] == "TENTATIVE_DESYNC"
+    assert "souvent victime d'une page piégée" in reb[2]
+    assert "poste à vérifier" in des[2]
+    assert all("suspect" not in v[2] for v in (reb, des))
+
+
+def _requete(t, code, port=50001):
+    """Même requête vue par deux règles : mêmes poste, port source, serveur, instant."""
+    return ev(t, "REFUS_AUTH", code=code, client_port=port, timestamp="2026-11-12T21:56:12")
+
+
+def test_403_de_host_ne_prouve_pas_l_authentification_9b4():
+    """9B.4 (mesuré) : un SDK TypeScript officiel OUVERT refuse un Host inconnu
+    par 403 ; la requête n'est PAS une preuve que le serveur exige un jeton."""
+    c = k.construire([_requete("AUTH_ABSENTE", 403), _requete("REBINDING_DNS", 403)])
+    probs = {x["probleme"] for x in c}
+    assert "SERVEUR_PROTEGE" not in probs
+    assert {"AUTH_NON_CONCLUSIVE", "TENTATIVE_REBINDING"} <= probs
+
+
+def test_401_sur_host_usurpe_reste_une_preuve_9b4():
+    """Le SDK Python vérifie le jeton AVANT le Host : son 401 prouve l'authentification."""
+    c = k.construire([_requete("AUTH_ABSENTE", 401), _requete("REBINDING_DNS", 401)])
+    assert "SERVEUR_PROTEGE" in {x["probleme"] for x in c}

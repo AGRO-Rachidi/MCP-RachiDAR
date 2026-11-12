@@ -84,7 +84,8 @@ le reste est dans le journal brut, `/api/alertes`). Principe : docs/SEVERITE.md.
   que le nom n'est pas simplement un nom interne légitime oublié dans la
   politique (faux positif connu L08, docs/ECRIRE_SA_POLITIQUE.md). Escalader si
   le nom est externe ou inconnu.
-- **TENTATIVE_REBINDING (poste client)** : le serveur a REFUSÉ. Le serveur est
+- **TENTATIVE_REBINDING (poste à vérifier, souvent victime d'une page piégée)** :
+  le serveur a REFUSÉ. Le serveur est
   sain. Le poste a envoyé un nom d'hôte piégé : le plus souvent, un salarié a
   ouvert une page web malveillante, il est VICTIME, pas attaquant. Vérifier
   l'historique de navigation du poste (avec la procédure interne) et
@@ -97,9 +98,11 @@ le reste est dans le journal brut, `/api/alertes`). Principe : docs/SEVERITE.md.
   en-têtes annoncent une chose et le corps en fait une autre. Une passerelle qui
   filtre sur les en-têtes est contournable : signaler à l'équipe du serveur
   (mise à jour du SDK). Escalader si une passerelle de filtrage est en place.
-- **TENTATIVE_DESYNC (poste)** : requête contradictoire refusée. Un client
-  normal n'en produit pas ; cause possible : outil d'attaque ou client bogué.
-  Identifier le logiciel du poste avant de conclure.
+- **TENTATIVE_DESYNC (poste à vérifier)** : requête contradictoire refusée. Un
+  client normal n'en produit pas. Causes possibles : outil ou client défectueux,
+  ou page piégée passée par un rebinding (hors rebinding, une page web ne peut
+  pas envoyer les en-têtes Mcp-* vers un autre site sans l'accord du serveur,
+  règle CORS). Identifier le logiciel du poste avant de conclure.
 
 ### Constats de gouvernance : SERVEUR_NON_DECLARE, OUTIL_INTERDIT_EXECUTE, SORTIE_NON_DECLAREE, VERSION_OBSOLETE_ACCEPTEE
 

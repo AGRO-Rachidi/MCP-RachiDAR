@@ -6,6 +6,9 @@ __pycache__/
 # Dépendances installées des clients réels (regénérables, volumineuses)
 scripts/client-reel-ts/node_modules/
 scripts/client-reel-ts/package-lock.json
+# 9B.4 : dépendances de la cible TypeScript (installées dans un conteneur jetable)
+targets/ts-ordre-barrieres/node_modules/
+targets/ts-ordre-barrieres/package-lock.json
 
 # Journal de reprise de session (local, non versionné)
 RAPPORT_SESSION.md

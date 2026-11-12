@@ -1176,3 +1176,53 @@ SNI (2 sur 3 poignées de main), sans règle qui l'exploite (piste).
 - Un constat montre au plus 20 preuves ; le détail reste dans les événements bruts.
 - Les sévérités sont des choix de conception, non validés par des analystes (M13.7).
 
+## Mission 9-bis : consolidation des constats, scores A et B
+
+### 9B.4 Lecture des refus 400/422 et 403 : SDK TypeScript officiels et serveur tiers
+
+Bancs `scripts/banc_ordre_barrieres.sh` (cible `targets/ts-ordre-barrieres`, montée
+comme la documentation officielle : `createMcpExpressApp` avec `allowedHosts`, puis
+`requireBearerAuth` sur la route) et `scripts/banc_barrieres_tiers.sh` (serveur tiers
+s03 de M9.6, relancé SANS réseau). Trafic GÉNÉRÉ PAR NOUS. Codes HTTP observés, sans
+jeton sauf T1 et T2 :
+
+| Serveur | C1 valide | C2 Host d'attaquant | C3 JSON illisible | C4 JSON non JSON-RPC | C5 version invalide | T1 avec jeton | T2 illisible avec jeton |
+|---|---|---|---|---|---|---|---|
+| SDK TypeScript v1 1.32.2, jeton exigé | 401 | 403 | 400 | 401 | 401 | 200 | 400 |
+| SDK TypeScript v2 2.4.0 (express 2.0.2), jeton exigé | 401 | 403 | 400 | 401 | 401 | 200 | 400 |
+| SDK Python 2.3.0 (cible protégée), jeton exigé | 401 | 401 | 401 | 401 | 401 | - | - |
+| SDK TypeScript v1, SANS jeton exigé | 200 | 403 | 400 | 400 | 200 | - | - |
+| SDK TypeScript v2, SANS jeton exigé | 200 | 403 | 400 | 400 | 200 | - | - |
+| tiers s03 (@aventurevc/mcp-server 0.8.408), jeton exigé | 401 | 401 | 400 | 401 | 401 | - | - |
+
+Lecture :
+- Les SDK TypeScript (et s03, construit dessus) lisent le JSON AVANT le jeton : un
+  corps ILLISIBLE reçoit 400 sans jeton. Notre sonde n'en tire aucun événement (pas
+  de requête MCP lisible) : aucun faux constat (vérifié sur les captures).
+- Toute requête MCP LISIBLE sans jeton reçoit 401 d'un serveur qui exige un jeton,
+  dans les trois implémentations : la lecture « 400/422 sur une requête lisible = après
+  les barrières » tient (sévérité BASSE maintenue).
+- DÉFAUT trouvé : les SDK TypeScript refusent un Host inconnu par 403, avant le jeton,
+  même sur un serveur OUVERT ; nous lisions ce 403 comme une preuve d'authentification.
+  Score A : la seule tentative de rebinding vers un serveur TypeScript ouvert donne
+  « SERVEUR_PROTEGE » (fausse assurance ; avec d'autres requêtes acceptées, le constat
+  mentionnait à tort une « protection partielle »). Score B : AUTH_NON_CONCLUSIVE et
+  alerte client TENTATIVE_REBINDING. Correction sans règle propre à un produit : un 403
+  sur une requête qui est AUSSI une tentative de rebinding (même poste, port, serveur,
+  instant) n'est plus un refus d'authentification ; un 401 le reste. 2 tests.
+  Non-régression : correspondance PCAP et Zeek identique (33 / 0 / 6), corpus inchangé.
+- Limites : une version de chaque SDK, un seul serveur tiers protégé (les neuf autres
+  sont ouverts) ; d'autres langages (Go, Java, .NET...) non testés.
+
+### 9B.7 Formulation des alertes client
+
+« client suspect » remplacé : TENTATIVE_REBINDING « poste à vérifier, souvent victime
+d'une page piégée » (consigne) ; TENTATIVE_DESYNC « poste à vérifier (outil ou client
+défectueux, ou page piégée passée par un rebinding) ». Écart volontaire pour la
+désynchronisation : hors rebinding, une page web ne peut pas envoyer d'en-têtes Mcp-*
+vers un autre site sans l'accord du serveur (en-têtes non « CORS-safelisted »,
+spécification Fetch, https://fetch.spec.whatwg.org/, lue le 2026-11-12) ; dans un
+rebinding, la requête est de même origine et la page peut tout envoyer. Code, règles
+Sigma (titres et descriptions ; requêtes Wazuh inchangées, vérifié), fiches analyste,
+document DPO ; un test interdit le retour de « suspect ».
+

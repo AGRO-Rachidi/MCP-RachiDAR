@@ -131,6 +131,14 @@ def classer(e):
     if t in ("AUTH_ABSENTE", "INVENTAIRE_OUTILS_EXPOSE"):
         if r == "ACCEPTE":
             return "ACCES_SANS_AUTH", None, "succès d'une requête sans jeton"
+        if e.get("_host_refuse") and str(e.get("code_http")) == "403":
+            # 9B.4 (mesuré) : les SDK TypeScript officiels v1 et v2 refusent un
+            # Host inconnu par 403 AVANT toute question de jeton, même sur un
+            # serveur OUVERT. Un 403 sur une requête qui est aussi une tentative
+            # de rebinding ne prouve donc PAS une authentification. Un 401, lui,
+            # reste une preuve (le SDK Python vérifie le jeton avant le Host).
+            return "AUTH_NON_CONCLUSIVE", "INFO", ("403 sur une requête au Host usurpé : refus "
+                                                   "du Host, pas du jeton")
         if _refus_auth(e):
             return "SERVEUR_PROTEGE", "INFO", "401/403 : comportement normal (parcours OAuth)"
         if r == "ERREUR" and _traite_par_mcp(e):
@@ -143,7 +151,10 @@ def classer(e):
         return "AUTH_NON_CONCLUSIVE", "INFO", f"résultat {r} : ni succès ni refus d'authentification"
     if t == "REBINDING_DNS":
         if e.get("refusee_par_proxy") or _refus(e):
-            return "TENTATIVE_REBINDING", "MOYENNE", "Host usurpé refusé : serveur sain, client suspect"
+            # 9B.7 : le poste est le plus souvent VICTIME (page web piégée ouverte dans
+            # un navigateur), pas l'attaquant : formulation demandée par le superviseur.
+            return "TENTATIVE_REBINDING", "MOYENNE", ("Host usurpé refusé : serveur sain ; poste à vérifier, "
+                                                     "souvent victime d'une page piégée")
         if r == "ACCEPTE" or (r == "ERREUR" and _traite_par_mcp(e)):
             return "REBINDING_CONFIRME", "HAUTE", "Host usurpé accepté par le serveur"
         if r == "ERREUR" and _apres_barrieres(e):
@@ -153,7 +164,12 @@ def classer(e):
     if t == "DESYNC_EN_TETE_CORPS":
         if r == "ACCEPTE" or (r == "ERREUR" and _traite_par_mcp(e)):
             return "DESYNC_ACCEPTEE", "HAUTE", "le serveur a traité une requête contradictoire"
-        return "TENTATIVE_DESYNC", "MOYENNE", "requête contradictoire refusée : client suspect"
+        # 9B.7 : hors rebinding, une page web ne peut pas envoyer les en-têtes Mcp-*
+        # vers un autre site sans l'accord du serveur (CORS, spécification Fetch) :
+        # la cause la plus probable est un outil ou un client défectueux.
+        return "TENTATIVE_DESYNC", "MOYENNE", ("requête contradictoire refusée : poste à vérifier "
+                                               "(outil ou client défectueux, ou page piégée passée "
+                                               "par un rebinding)")
     if t == "OUTIL_NON_AUTORISE":
         if r == "ACCEPTE":
             return "OUTIL_INTERDIT_EXECUTE", "HAUTE", "outil hors politique exécuté"
@@ -197,6 +213,16 @@ def construire(evenements, graphe=()):
         o = outils.setdefault(_serveur(g), {"listes": set(), "appeles": set()})
         # Le NOM de l'outil seulement : jamais ses arguments (minimisation).
         o["listes" if g["evenement"] == "OUTIL_EXPOSE" else "appeles"].add(g.get("outil"))
+
+    # 9B.4 : une requête sans jeton qui est AUSSI une tentative de rebinding
+    # (même poste, port source, serveur et instant) est marquée, sur une COPIE :
+    # son éventuel 403 vient du contrôle du Host, pas d'une authentification.
+    cle = lambda x: (x.get("client_ip"), x.get("client_port"), x.get("serveur_ip"),
+                     x.get("serveur_port"), x.get("timestamp"))
+    rebinding = {cle(x) for x in evenements if x.get("type") == "REBINDING_DNS"}
+    evenements = [dict(x, _host_refuse=True)
+                  if x.get("type") in ("AUTH_ABSENTE", "INVENTAIRE_OUTILS_EXPOSE") and cle(x) in rebinding
+                  else x for x in evenements]
 
     groupes = {}
     for e in evenements:

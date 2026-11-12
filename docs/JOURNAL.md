@@ -1255,3 +1255,36 @@ versionné).
   garder un état entre fragments : choix d'architecture soumis au superviseur
   (objection 20).
 
+## Mission 9-bis : consolidation des constats (2026-11-12 et suivants)
+
+Mission 9 validée par le superviseur (y compris M9.7), fusionnée et poussée par
+AGRO. Branche mission-9bis depuis main. Consignes recopiées mot pour mot dans
+FEUILLE_DE_ROUTE.md. Décisions : ne plus corriger le français d'AGRO ; pas de
+réécriture de l'historique Git (nettoyage par un nouveau dépôt public en Mission
+14) ; pays de destination reporté en Mission 12 (M12.4).
+
+### 9B.7 Formulation « poste à vérifier »
+- Remplacement dans le code, les règles Sigma, les fiches et le document DPO.
+  Pour la désynchronisation, la phrase demandée (« souvent victime d'une page
+  piégée ») n'est vraie QUE par un rebinding (règle CORS vérifiée dans la
+  spécification Fetch) : formulation adaptée, écart signalé au superviseur.
+
+### 9B.4 Ordre des barrières : un défaut de classement trouvé
+- Lecture du code officiel AVANT la mesure : adaptateur Express du SDK TypeScript
+  v2 (Host 403, puis lecture du JSON, puis jeton sur la route) ; même ordre en v1
+  (commentaire explicite du SDK).
+- Mesures : TypeScript v1 1.32.2 et v2 2.4.0, avec et sans jeton exigé, Python
+  2.3.0, serveur tiers s03 (relancé sans réseau). Règle 400/422 confirmée pour les
+  requêtes lisibles ; JSON illisible : 400 avant le jeton, mais aucun événement.
+- DÉFAUT : 403 de Host (TypeScript) lu comme preuve d'authentification : un serveur
+  OUVERT pouvait être noté « protégé ». Corrigé (corrélation avec la tentative de
+  rebinding de la même requête), 2 tests, scores A et B publiés.
+- Mes erreurs : premier passage du banc analysé sans politique (bruit du faux
+  positif connu L08 sur les noms courts), refait avec les noms déclarés ; un
+  `timeout` sur `docker run` qui n'arrête pas le conteneur (arrêté à la main) ;
+  `node_modules` de la nouvelle cible d'abord NON ignoré par Git (corrigé avant
+  tout commit) ; un délimiteur de texte qui a interrompu une modification (rien
+  d'écrit, refaite).
+- Limite de reproductibilité : la cible épingle ses dépendances directes, pas les
+  transitives (pas de fichier de verrouillage versionné).
+

@@ -205,9 +205,10 @@ première et dernière observation ; échantillon de 20 événements).
 |---|---|---|
 | 2xx sans erreur | la requête a abouti | |
 | 2xx avec erreur JSON-RPC | la couche MCP a TRAITÉ la requête | aucune barrière ne l'a arrêtée avant |
-| 401, 403 | refus d'authentification (ou d'origine) | barrière en place |
+| 401 | refus d'authentification | barrière en place |
+| 403 | refus d'authentification, SAUF sur une requête qui est aussi une tentative de rebinding : là, refus du Host (9B.4) | les SDK TypeScript officiels v1 et v2 refusent un Host inconnu par 403 AVANT le jeton, même sur un serveur OUVERT (mesuré) |
 | 421 | Host refusé | protège du rebinding, ne dit RIEN de l'authentification |
-| 400, 422 | refus du CONTENU, donc APRÈS les barrières d'authentification et de Host | vérifié dans le SDK Python officiel ; NON VÉRIFIÉ pour les autres implémentations, d'où une sévérité BASSE |
+| 400, 422 | sur une requête MCP LISIBLE : refus du CONTENU, donc APRÈS les barrières d'authentification et de Host | vérifié (9B.4) : SDK Python 2.3.0, SDK TypeScript v1 1.32.2 et v2 2.4.0, serveur tiers protégé s03 ; un JSON ILLISIBLE reçoit 400 avant le jeton en TypeScript, mais ne produit aucun événement (rien de lisible). Sévérité BASSE maintenue (preuve plus faible qu'un succès) |
 | 404, 405, 5xx | non conclusif | un 404 peut être « chemin inconnu » comme « session absente » |
 | pas de réponse | non conclusif | capture partielle |
 
@@ -250,7 +251,10 @@ preuve est une requête traitée en erreur (400, 422, erreur JSON-RPC).
   - 400 ou 422 : constat ACCES_SANS_AUTH BASSE (refus du contenu, après les
     barrières ; vérifié pour le SDK Python seulement) ;
   - 421 : inventaire AUTH_NON_CONCLUSIVE (le Host a été refusé avant toute
-    question d'authentification) ;
+    question d'authentification) ; de même un 403 sur une requête qui est AUSSI
+    une tentative de rebinding (9B.4 : refus du Host par les SDK TypeScript, même
+    sur un serveur ouvert ; avant la correction, ce serveur ouvert était noté
+    « protégé ») ;
   - 404, 405, 5xx : inventaire AUTH_NON_CONCLUSIVE.
 
 **Perte assumée et signalée : MCP Inspector 0.13.0 (CVE-2025-49596).** Sans

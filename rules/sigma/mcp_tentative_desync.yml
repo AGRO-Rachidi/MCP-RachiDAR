@@ -1,15 +1,17 @@
-title: Tentative de désynchronisation en-tête / corps refusée (poste client suspect)
+title: Tentative de désynchronisation en-tête / corps refusée (poste à vérifier)
 id: 2c9d0b7e-5a41-4f3c-8e62-9b1a7d4c0f58
 status: experimental
 description: >
     Alerte CLIENT : un poste a envoyé une requête dont les en-têtes Mcp-*
-    contredisent le corps, refusée par un serveur conforme. Contournement de
-    filtrage probable.
+    contredisent le corps, refusée par un serveur conforme. Poste à vérifier :
+    outil ou client défectueux, ou page piégée passée par un rebinding (hors
+    rebinding, une page ne peut pas envoyer ces en-têtes sans l'accord du
+    serveur).
 references:
     - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
 author: AGRO-Rachidi (MCP-SENTINEL)
 date: 2026-11-10
-modified: 2026-11-10
+modified: 2026-11-12
 tags:
     # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
     - attack.initial-access
