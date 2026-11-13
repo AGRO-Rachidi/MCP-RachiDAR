@@ -290,7 +290,13 @@ fiches réflexes (docs/FICHES_ANALYSTE.md). Reste : afficher sources, confiance 
 corroboration dans le tableau de bord (mission dédiée à l'ergonomie).
 
 ## 19. Regrouper en constats peut faire perdre une détection
-Gravité : MODÉRÉE. Statut : OUVERTE, décision du superviseur attendue (M9.7).
+Gravité : MODÉRÉE. Statut : LIMITE ASSUMÉE (décision du superviseur, 2026-11-12 :
+aucune règle propre à un produit, pas de détection du texte « Session not found »).
+9B.1 : MCP Inspector 0.13.0 ne révèle sa version par AUCUN canal générique (pas
+d'identité MCP, son initialize répond 500 ; pas d'en-tête de version ; /health et
+/config sans version, vérifié sur la cible du labo le 2026-11-13) : la détection par
+version vulnérable connue ne le rattrape pas ; la perte reste documentée. Texte
+d'origine (M9.7) :
 Le principe « seule une faiblesse CONFIRMÉE fait un constat serveur » rend non
 conclusifs les codes 404, 405 et 5xx. Mesuré sur le corpus : 33 flux porteurs
 d'un vrai problème restent signalés, aucun flux n'est perdu au sens des
@@ -353,8 +359,12 @@ docs/DONNEES_PERSONNELLES.md). Plan : corréler l'adresse au poste par une autre
 source (agent de poste, baux DHCP) avant toute action.
 
 ## 24. Étiquettes CVE de produit sur des constats génériques
-Gravité : MODÉRÉE. Statut : OUVERTE, décision du superviseur attendue (posture
-relecteur, M9.7). Hérité depuis 2026-09 et recopié en M9.7 : les règles Sigma
+Gravité : MODÉRÉE. Statut : TRAITÉE (9B.1, décisions 1 et 4) : plus aucune CVE sur
+un événement, un constat générique, une règle Sigma ou un nœud Neo4j sans produit
+identifié (score A : 16 constats étiquetés à tort sur corpus, clients réels, aveugle
+et démo ; score B : 0) ; CVE citées comme « exemple de la classe » ; une CVE n'est
+posée que par VERSION_VULNERABLE_CONNUE (produit ET version identifiés, extrait OSV).
+Texte d'origine (M9.7) : Hérité depuis 2026-09 et recopié en M9.7 : les règles Sigma
 génériques portent `cve.2025-49596` (MCP Inspector) pour tout accès sans
 authentification, `cve.2026-49257` (mcp-pinot) pour toute exposition d'outils,
 `cve.2025-66414` (SDK TypeScript) pour tout rebinding ; le nœud Neo4j d'un serveur

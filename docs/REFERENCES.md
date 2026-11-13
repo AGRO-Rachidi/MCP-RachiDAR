@@ -196,6 +196,20 @@ négocié de la 2.4.0 ; seul le SDK Python a été vu négocier réellement
 - OWASP MCP Top 10, MCP09:2025 « Shadow MCP Servers » :
   https://owasp.org/www-project-mcp-top-10/2025/MCP09-2025%E2%80%93Shadow-MCP-Servers
 
+## Base de vulnérabilités OSV (9B.1)
+
+- Exports OSV : https://osv-vulnerabilities.storage.googleapis.com/npm/all.zip et
+  https://osv-vulnerabilities.storage.googleapis.com/PyPI/all.zip (publiés le
+  2026-11-12, téléchargés le même jour ; empreintes dans datasets/osv-mcp/README.md).
+- Sources et licences, vérifiées le 2026-11-12 sur https://google.github.io/osv.dev/data/ :
+  GitHub Advisory Database (CC-BY 4.0, https://github.com/github/advisory-database),
+  PyPI Advisory Database (CC-BY 4.0, https://github.com/pypa/advisory-database),
+  OpenSSF Malicious Packages (Apache 2.0, https://github.com/ossf/malicious-packages).
+- Identité annoncée par un serveur : `_meta["io.modelcontextprotocol/serverInfo"]`,
+  spécification MCP révision 2026-07-28, page « Overview » (Basic), section
+  « Per-response protocol fields » : « self-reported by the sender and are not
+  verified by the protocol » (lue le 2026-11-12).
+
 ## Rappel de périmètre
 
 Toutes ces cibles tournent exclusivement en local (127.0.0.1, réseau

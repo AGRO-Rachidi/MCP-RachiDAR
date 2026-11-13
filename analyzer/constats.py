@@ -40,12 +40,14 @@ from mcp_common import ecrire_jsonl  # noqa: E402
 RANG = {"INFO": 0, "BASSE": 1, "MOYENNE": 2, "HAUTE": 3, "CRITIQUE": 4}
 REFUS_HTTP = {401, 403, 421}       # 421 : Host refusé par la protection anti-rebinding
 
-# Problèmes : (catégorie, rattachement, libellé, cve).
+# Problèmes : (catégorie, rattachement, libellé, cve). 9B.1 : la colonne cve est
+# VIDE pour tout problème générique ; une CVE n'est posée que par le constat
+# VERSION_VULNERABLE_CONNUE, quand le produit ET sa version sont identifiés.
 PROBLEMES = {
     "ACCES_SANS_AUTH": ("constat", "serveur",
-                        "Serveur MCP accessible sans authentification", "CVE-2025-49596"),
+                        "Serveur MCP accessible sans authentification", None),
     "REBINDING_CONFIRME": ("constat", "serveur",
-                           "Hôte usurpé accepté : rebinding DNS possible", "CVE-2025-66414"),
+                           "Hôte usurpé accepté : rebinding DNS possible", None),
     "DESYNC_ACCEPTEE": ("constat", "serveur",
                         "Requête aux en-têtes contradictoires avec le corps acceptée", None),
     "OUTIL_INTERDIT_EXECUTE": ("constat", "serveur",
@@ -57,7 +59,7 @@ PROBLEMES = {
     "SORTIE_NON_DECLAREE": ("constat", "serveur",
                             "Connexion sortante non déclarée du serveur MCP", None),
     "TENTATIVE_REBINDING": ("alerte_client", "client",
-                            "Tentative de rebinding DNS (Host usurpé) refusée", "CVE-2025-66414"),
+                            "Tentative de rebinding DNS (Host usurpé) refusée", None),
     "TENTATIVE_DESYNC": ("alerte_client", "client",
                          "Tentative de désynchronisation en-tête / corps refusée", None),
     "TENTATIVE_OUTIL_INTERDIT": ("alerte_client", "client",
@@ -83,6 +85,19 @@ PROBLEMES = {
     "SERVEUR_REMPLACE": ("inventaire", "serveur",
                          "Autre identité de serveur à la même adresse (remplacement ou mise à jour)",
                          None),
+    # 9B.1 : nom et version ANNONCÉS identifient un produit dont la version est
+    # affectée par une vulnérabilité publique (extrait OSV versionné).
+    "VERSION_VULNERABLE_CONNUE": ("constat", "serveur",
+                                  "Version annoncée affectée par une vulnérabilité publique (OSV)",
+                                  None),
+}
+
+# 9B.1 : CVE citées comme EXEMPLES DE LA CLASSE de faiblesse (description),
+# jamais posées sur un constat générique (vérifiées : docs/REFERENCES.md).
+EXEMPLES_CLASSE = {
+    "ACCES_SANS_AUTH": "CVE-2025-49596 (MCP Inspector), CVE-2026-49257 (mcp-pinot)",
+    "REBINDING_CONFIRME": "CVE-2025-66414 (SDK MCP TypeScript)",
+    "TENTATIVE_REBINDING": "CVE-2025-66414 (SDK MCP TypeScript)",
 }
 
 # Gravité de l'accès sans authentification selon la PIRE preuve (consigne :
@@ -274,8 +289,14 @@ def _decrire(valeurs):
     return ", ".join(([nom] if nom else []) + autres) or "inconnue"
 
 
-def construire(evenements, graphe=()):
-    """Regroupe les événements bruts en constats, alertes client et inventaire."""
+def construire(evenements, graphe=(), base_vuln="defaut"):
+    """Regroupe les événements bruts en constats, alertes client et inventaire.
+
+    base_vuln : extrait OSV (versions_vulnerables.charger) ; « defaut » charge
+    datasets/osv-mcp/extrait.json.gz s'il existe ; None désactive 9B.1."""
+    if base_vuln == "defaut":
+        import versions_vulnerables as vv
+        base_vuln = vv.charger()
     ep = _epoques(graphe)
     outils = {}                      # (serveur, époque) -> {"listes": set, "appeles": set}
     for g in graphe:
@@ -369,6 +390,42 @@ def construire(evenements, graphe=()):
         a["types_bruts"].update(g["types_bruts"])
         a["nb_evenements"] += g["nb_evenements"]
 
+    # 9B.1 : version vulnérable CONNUE. Pour chaque époque d'identité d'un
+    # serveur où un nom ET une version sont annoncés : produit identifié de façon
+    # générique (aucune règle propre à un produit), puis fiches OSV qui touchent
+    # cette version. Seul cas où une CVE est posée sur un constat.
+    if base_vuln:
+        import versions_vulnerables as vv
+        for srv, (epoques, _c) in ep.items():
+            for i, epoque in enumerate(epoques):
+                v = epoque["valeurs"]
+                produit = vv.identifier_produit(v.get("nom"), base_vuln)
+                if not produit or not v.get("version"):
+                    continue
+                touches = vv.vulnerabilites(produit[0], produit[1], v["version"], base_vuln)
+                if not touches:
+                    continue
+                epo = i if len(epoques) > 1 else None
+                ids = sorted({f["id"] for f, _m in touches})
+                cves = sorted({a for f, _m in touches for a in f["alias"] if a.startswith("CVE-")})
+                sev = max((vv.severite(f) for f, _m in touches), key=RANG.get)
+                approche = any(m == "approche" for _f, m in touches)
+                categorie, rattachement, libelle, _cve = PROBLEMES["VERSION_VULNERABLE_CONNUE"]
+                groupes[("constat", "VERSION_VULNERABLE_CONNUE", srv, epo)] = {
+                    "categorie": categorie, "probleme": "VERSION_VULNERABLE_CONNUE",
+                    "libelle": libelle, "cve": ", ".join(cves) or None,
+                    "rattachement": rattachement, "cible": srv, "epoque": epo,
+                    "serveurs": {srv}, "appelants": set(), "methodes": Counter(),
+                    "types_bruts": Counter(), "severite": sev, "premiere": epoque["debut"],
+                    "derniere": epoque["debut"], "nb_evenements": 0, "preuves": [],
+                    "vulnerabilites": [{"id": f["id"], "alias": f["alias"], "source": f["source"],
+                                        "licence": f["licence"], "resume": f["resume"],
+                                        "comparaison": m} for f, m in touches],
+                    "justifications": {
+                        f"version ANNONCÉE {v['version']} de {produit[0]}:{produit[1]} (identité "
+                        f"déclarative, non vérifiée par le protocole) affectée par {', '.join(ids)}"
+                        + (" ; comparaison de versions APPROCHÉE" if approche else "")}}
+
     # 9B.5 : une entrée d'inventaire par changement d'identité à une adresse.
     for srv, (epoques, _c) in ep.items():
         for i in range(1, len(epoques)):
@@ -407,6 +464,9 @@ def construire(evenements, graphe=()):
             "nb_evenements": g["nb_evenements"], "premiere": g["premiere"],
             "derniere": g["derniere"], "justification": sorted(g["justifications"]),
             "preuves": g["preuves"], "identite": identite,
+            # 9B.1 : CVE de produit citées seulement comme exemples de la classe.
+            "exemple_de_la_classe": EXEMPLES_CLASSE.get(g["probleme"]),
+            "vulnerabilites": g.get("vulnerabilites"),
         })
     ordre = {"constat": 0, "alerte_client": 1, "inventaire": 2}
     sortie.sort(key=lambda x: (ordre[x["categorie"]], -RANG[x["severite"]], str(x["cible"])))

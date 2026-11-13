@@ -120,7 +120,7 @@
   <div class="section active" id="section-inventaire">
     <div class="refresh-bar"><h2>Inventaire des serveurs MCP</h2><button class="refresh-btn" onclick="chargerInventaire()">&#8635; Actualiser</button></div>
     <div class="card" style="padding:0;overflow:hidden">
-      <table><thead><tr><th>Serveur MCP</th><th>H&#244;te</th><th>Auth</th><th>Inventori&#233;</th><th>D&#233;clar&#233;</th><th>CVE d&#233;tect&#233;es</th><th>Agents</th><th>Outils</th><th>Premi&#232;re vue</th><th>Derni&#232;re vue</th><th>Dur&#233;e de vie</th><th>Obs.</th><th>Alertes</th><th>Statut</th></tr></thead>
+      <table><thead><tr><th>Serveur MCP</th><th>H&#244;te</th><th>Auth</th><th>Inventori&#233;</th><th>D&#233;clar&#233;</th><th>CVE (produit identifi&#233;)</th><th>Agents</th><th>Outils</th><th>Premi&#232;re vue</th><th>Derni&#232;re vue</th><th>Dur&#233;e de vie</th><th>Obs.</th><th>Alertes</th><th>Statut</th></tr></thead>
       <tbody id="inv-body"><tr><td colspan="14" class="empty"><span class="spinner"></span> Chargement&#8230;</td></tr></tbody></table>
     </div>
   </div>
@@ -182,7 +182,7 @@
         <div class="health-grid" id="health-grid"><div class="health-item"><span class="spinner"></span> V&#233;rification&#8230;</div></div>
       </div>
       <div class="about-card" style="grid-column:1/-1">
-        <h3>CVE couvertes</h3>
+        <h3>CVE cit&#233;es comme exemples de classes</h3>
         <table class="cve-table">
           <thead><tr><th>Identifiant</th><th>Classe d'attaque</th><th>Description</th><th>CVSS</th><th>R&#233;f&#233;rence</th></tr></thead>
           <tbody id="cve-tbody"><tr><td colspan="5" class="empty"><span class="spinner"></span></td></tr></tbody>
@@ -291,7 +291,9 @@ async function chargerAlertes(filtre){
       const ts=esc(String(k.derniere||"").slice(11,19));
       const sev=esc(k.severite||"\u2014");
       const cl=col[sev]||"var(--text-dim)";
-      const cveLink=k.cve?'<a href="https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(k.cve)+'" target="_blank" rel="noopener" style="color:'+cl+';font-family:monospace;font-size:.78rem">'+esc(k.cve)+' &#8599;</a>':"&#8212;";
+      // 9B.1 : une CVE n'est attribuée que si le produit et sa version sont
+      // identifiés (un lien par CVE) ; sinon, simple exemple de la classe.
+      const cveLink=k.cve?String(k.cve).split(", ").map(c=>'<a href="https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(c)+'" target="_blank" rel="noopener" style="color:'+cl+';font-family:monospace;font-size:.78rem">'+esc(c)+' &#8599;</a>').join("<br>"):(k.exemple_de_la_classe?'<span style="font-size:.72rem;color:var(--text-dim)">exemple de la classe : '+esc(k.exemple_de_la_classe)+'</span>':"&#8212;");
       const nature=k.categorie==="alerte_client"?'<span class="badge b-orange">poste client</span>':'<span class="badge b-rouge">serveur</span>';
       const outils=(k.outils_appeles.length?" &middot; appel\u00e9s : "+esc(k.outils_appeles.join(", ")):"")+(k.outils_listes.length?" &middot; list\u00e9s : "+esc(String(k.outils_listes.length)):"");
       return'<div class="alerte-row"><div class="ts">'+ts+'</div><div>'+nature+' <strong style="color:var(--text)">'+esc(k.libelle)+'</strong><span style="font-size:.76rem;color:var(--text-dim);margin-left:7px">'+esc(k.cible)+' &middot; '+esc(String(k.nb_evenements))+' \u00e9v\u00e9nement(s) &middot; appelants : '+esc(k.appelants.join(", ")||"\u2014")+outils+'</span><br><span style="font-size:.76rem;color:var(--text-dim)">'+esc(k.justification.join(" ; "))+'</span></div><div>'+cveLink+'</div><div><span class="badge" style="color:'+cl+';border:1px solid '+cl+';background:rgba(0,0,0,.2)">'+sev+'</span></div></div>';

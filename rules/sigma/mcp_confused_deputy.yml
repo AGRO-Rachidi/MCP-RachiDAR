@@ -4,17 +4,17 @@ status: experimental
 description: >
     Constat d'accès sans authentification dont la PIRE preuve est un tools/list
     (gravité HAUTE) ou un tools/call (CRITIQUE) accepté sans jeton : n'importe
-    quel client du réseau peut lister ou appeler les outils du serveur.
+    quel client du réseau peut lister ou appeler les outils du serveur. Exemple de
+    la classe (pas une attribution) : CVE-2026-49257 (mcp-pinot).
 references:
     - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
 author: AGRO-Rachidi (MCP-SENTINEL)
 date: 2026-09-18
-modified: 2026-11-10
+modified: 2026-11-13
 tags:
     # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
     - attack.privilege-escalation
     - attack.t1548
-    - cve.2026-49257
 logsource:
     product: mcp-sentinel
     category: mcp-constat

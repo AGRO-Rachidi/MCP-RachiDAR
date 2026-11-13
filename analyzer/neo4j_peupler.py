@@ -134,24 +134,21 @@ def peupler_depuis_alerte(tx, alerte):
 TRAITEMENTS_ALERTE = {
     "AUTH_ABSENTE": lambda tx, a: tx.run("""
         MATCH (s:MCPServer {ip: $ip, port: $port}) SET s.authentifie = false
-        WITH s WHERE NOT $cve IN s.vulnerabilites
-        SET s.vulnerabilites = s.vulnerabilites + [$cve]
-    """, ip=a["serveur_ip"], port=a["serveur_port"], cve="CVE-2025-49596"),
+    """, ip=a["serveur_ip"], port=a["serveur_port"]),
+    # 9B.1 : plus de CVE de PRODUIT ajoutée d'office à n'importe quel serveur ;
+    # s.vulnerabilites ne reçoit que les vulnérabilités d'un produit IDENTIFIÉ
+    # (constat VERSION_VULNERABLE_CONNUE, traiter_constat).
 
     "REBINDING_DNS": lambda tx, a: tx.run("""
         MATCH (s:MCPServer {ip: $ip, port: $port})
         SET s.vulnerable_dns_rebinding = true, s.host_declare = $hd
-        WITH s WHERE NOT $cve IN s.vulnerabilites
-        SET s.vulnerabilites = s.vulnerabilites + [$cve]
     """, ip=a["serveur_ip"], port=a["serveur_port"],
-         hd=a.get("host_declare", "inconnu"), cve="CVE-2025-66414"),
+         hd=a.get("host_declare", "inconnu")),
 
     "INVENTAIRE_OUTILS_EXPOSE": lambda tx, a: tx.run("""
         MATCH (s:MCPServer {ip: $ip, port: $port})
         SET s.outils_exposes_sans_auth = true
-        WITH s WHERE NOT $cve IN s.vulnerabilites
-        SET s.vulnerabilites = s.vulnerabilites + [$cve]
-    """, ip=a["serveur_ip"], port=a["serveur_port"], cve="CVE-2026-49257"),
+    """, ip=a["serveur_ip"], port=a["serveur_port"]),
 
     # Gouvernance (policy/mcp_autorises.yml) et conformité 2026-07-28 : ces
     # marques rendent la politique visible dans l'inventaire du dashboard.
@@ -415,7 +412,7 @@ def proprietes_constat(c):
     p = {k: v for k, v in c.items()
          if isinstance(v, (str, int, float, bool)) or v is None
          or (isinstance(v, list) and all(isinstance(x, (str, int, float)) for x in v))}
-    for k in ("methodes", "evenements_bruts", "preuves", "identite"):   # identite : 9B.5
+    for k in ("methodes", "evenements_bruts", "preuves", "identite", "vulnerabilites"):   # 9B.5, 9B.1
         p[k] = json.dumps(c.get(k), ensure_ascii=False)
     return p
 
@@ -442,6 +439,14 @@ def traiter_constat(tx, c):
         tx.run("""MERGE (s:MCPServer {ip: $ip, port: $port})
                   WITH s MATCH (k:Constat {id: $id}) MERGE (s)-[:A_POUR_CONSTAT]->(k)""",
                ip=ip, port=int(port), id=c["id"])
+        if c["probleme"] == "VERSION_VULNERABLE_CONNUE":
+            # 9B.1 : seules les vulnérabilités d'un produit IDENTIFIÉ entrent dans
+            # s.vulnerabilites (CVE si la fiche en a, sinon identifiant OSV).
+            ids = sorted({x for v in c.get("vulnerabilites") or []
+                          for x in ([a for a in v["alias"] if a.startswith("CVE-")] or [v["id"]])})
+            tx.run("""MATCH (s:MCPServer {ip: $ip, port: $port})
+                      SET s.vulnerabilites = [x IN coalesce(s.vulnerabilites, []) WHERE NOT x IN $ids] + $ids""",
+                   ip=ip, port=int(port), ids=ids)
         if c["probleme"] == "SERVEUR_PROTEGE":
             # M9.7 : serveur noté « protégé » dans l'inventaire (aucune requête
             # sans jeton réussie, sinon cette entrée n'existe pas).

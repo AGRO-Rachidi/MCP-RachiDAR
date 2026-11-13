@@ -1327,3 +1327,19 @@ réécriture de l'historique Git (nettoyage par un nouveau dépôt public en Mis
   supprimée par un remplacement de texte trop large, rétablie avant le passage.
 - Score A/B du volume vu par le SIEM : 1 233 lignes contre 10 (+6 clôtures).
 
+### 9B.1 Version vulnérable connue
+- OSV : archives npm et PyPI téléchargées (reprenable, verrou, intégrité vérifiée par
+  test du zip après coup : l'archive change souvent côté OSV, une reprise sur une
+  archive changée aurait mêlé deux fichiers) ; extrait réduit reproductible ; licences
+  et adresses des sources vérifiées à la source primaire.
+- versions_vulnerables.py (identification générique, plages SemVer sans dépendance,
+  liste explicite des versions PyPI) ; constat VERSION_VULNERABLE_CONNUE ; CVE de
+  produit retirées des événements, constats génériques, Sigma (règle nouvelle
+  mcp_version_vulnerable) et Neo4j ; tableau de bord ajusté ; 6 tests.
+- Mes erreurs, corrigées avant publication : identification d'abord fausse pour s35
+  (`comfyui-mcp` pris pour un autre paquet) : les trois correspondances sont
+  désormais réunies avant de conclure ; un contrôle de plage d'abord mal écrit (il
+  testait « une fiche quelconque » au lieu de « cette fiche »), le calcul était juste.
+- Constats : identité déclarative fausse chez 2 serveurs tiers sur 8 ; MCP Inspector
+  0.13.0 ne révèle pas sa version ; son /config livre l'environnement sans jeton.
+

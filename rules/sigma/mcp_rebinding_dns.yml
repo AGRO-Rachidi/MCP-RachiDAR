@@ -4,17 +4,17 @@ status: experimental
 description: >
     Constat : le serveur a ACCEPTÉ une requête dont l'en-tête Host ne correspond à
     aucun de ses noms légitimes. Les indices HOTES_MULTIPLES du même serveur sont
-    rattachés à ce constat comme preuves.
+    rattachés à ce constat comme preuves. Exemple de la classe (pas une
+    attribution) : CVE-2025-66414 (SDK MCP TypeScript).
 references:
     - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
 author: AGRO-Rachidi (MCP-SENTINEL)
 date: 2026-09-18
-modified: 2026-11-10
+modified: 2026-11-13
 tags:
     # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
     - attack.initial-access
     - attack.t1189
-    - cve.2025-66414
 logsource:
     product: mcp-sentinel
     category: mcp-constat

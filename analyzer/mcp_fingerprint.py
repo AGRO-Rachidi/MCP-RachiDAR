@@ -147,7 +147,8 @@ def _alerte(ts_iso, type_, cve, severite, serveur, client, methode, version,
     """Construit une alerte au schéma commun (PCAP et Zeek)."""
     a = {
         "timestamp": ts_iso, "source": "mcp-sentinel", "type": type_,
-        "cve": cve, "severite": severite,
+        # 9B.1 : CVE de produit = exemple de la classe, jamais posée sur l'événement.
+        "cve": None, "exemple_classe_cve": cve, "severite": severite,
         "serveur_ip": serveur[0], "serveur_port": serveur[1],
         "client_ip": client[0], "client_port": client[1],
         "methode": methode,

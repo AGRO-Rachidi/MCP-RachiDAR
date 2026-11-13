@@ -57,7 +57,11 @@ const application = app({ host: "0.0.0.0", allowedHosts: HOTES });
 // par createMcpExpressApp) : sert à voir comment nous lisons son refus de Host.
 const barriereJeton = process.env.AUTH === "0" ? [] : [requireBearerAuth({ verifier })];
 application.post("/mcp", ...barriereJeton, async (req, res) => {
-  const serveur = new McpServer({ name: `sentinel-ts-barrieres-${GEN}`, version: "1.0.0" });
+  // 9B.1 (labo seulement) : identité ANNONCÉE choisie par variables d'environnement,
+  // pour vérifier la détection d'une version vulnérable connue. L'identité MCP est
+  // déclarative : n'importe quel serveur peut annoncer n'importe quel nom.
+  const serveur = new McpServer({ name: process.env.NOM_ANNONCE || `sentinel-ts-barrieres-${GEN}`,
+                                  version: process.env.VERSION_ANNONCEE || "1.0.0" });
   serveur.registerTool("echo", { description: "Renvoie le message reçu.",
     inputSchema: GEN === "v1" ? { message: z.string() } : z.object({ message: z.string() }) },
     async ({ message }) => ({ content: [{ type: "text", text: message }] }));

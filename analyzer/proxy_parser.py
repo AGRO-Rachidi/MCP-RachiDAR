@@ -217,7 +217,9 @@ def analyser_journal_proxy(chemin, chemin_log=None, politique=None,
         nouvelles = []
         for t in types:
             cve, severite, detail = META_ALERTES[t]
-            alerte = {"type": t, "cve": cve, "severite": severite, "detail": detail}
+            # 9B.1 : CVE de produit = exemple de la classe, jamais posée sur l'événement.
+            alerte = {"type": t, "cve": None, "exemple_classe_cve": cve, "severite": severite,
+                      "detail": detail}
             if t == "REBINDING_DNS":
                 alerte["host_declare"] = ev["host_declare"]
                 alerte["ip_reelle"] = serveur[0]

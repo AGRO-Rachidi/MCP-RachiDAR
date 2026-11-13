@@ -1178,6 +1178,52 @@ SNI (2 sur 3 poignées de main), sans règle qui l'exploite (piste).
 
 ## Mission 9-bis : consolidation des constats, scores A et B
 
+### 9B.1 Version vulnérable connue ; CVE seulement si le produit est identifié
+
+Base : extrait OSV versionné (`datasets/osv-mcp/`, 366 fiches touchant 20 858 paquets MCP
+du registre, sources et licences vérifiées dans chaque fiche, reconstruit à l'identique).
+Identification GÉNÉRIQUE du produit à partir du nom annoncé (nom exact de paquet, nom
+de serveur du registre, ou nom sans « @auteur/ » s'il désigne UN seul paquet ; plusieurs
+candidats = ambigu = pas de CVE).
+
+**Ce que révèlent les serveurs tiers de M9.6** (identités relevées par la sonde PCAP) :
+8 sur 10 annoncent un nom et une version (s03 refuse sans jeton, s14 échoue) ;
+identification : 6 justes, 0 fausse, 2 refusées pour ambiguïté (`comfyui-mcp` : deux
+paquets ; `placeroot` : npm et PyPI). Version ANNONCÉE différente du paquet installé
+pour 2 serveurs sur 8 (s20 annonce 1.0.0 pour 1.3.9 ; s35 0.2.0 pour 0.2.1) :
+l'identité est déclarative ET parfois fausse. Aucun des 10 n'a de version vulnérable
+connue.
+
+**MCP Inspector 0.13.0** (cible du labo, lectures seulement, jamais le point d'entrée
+vulnérable) : aucune identité MCP (initialize : `500 {}`), aucun en-tête de version
+(`X-Powered-By: Express`), `/health` et `/config` sans version. Il ne révèle pas sa
+version : la perte de M9.7 reste documentée (objection 19). Observé au passage :
+`/config` livre sans authentification l'environnement du proxy (HOME, PATH).
+
+**Démonstration** `scripts/demo_version_vulnerable.sh` (trafic GÉNÉRÉ PAR NOUS) : serveur
+du labo annonçant `@cyanheads/git-mcp-server` 2.1.4, puis 2.1.5 à la même adresse
+(fiche réelle GHSA-3q26-f695-pp76, alias CVE-2025-53107, HIGH, corrigée en 2.1.5) :
+
+| Score | Constat « accès sans authentification » | VERSION_VULNERABLE_CONNUE |
+|---|---|---|
+| A (code avant 9B.1, commit 26e8dc0) | porte CVE-2025-49596 (MCP Inspector) : fausse attribution | aucun |
+| B | aucune CVE (exemple de la classe en description) | CVE-2025-53107, HAUTE, version 2.1.4 seulement ; rien pour 2.1.5 |
+
+**Étiquettes CVE, mêmes données** (`constats avec CVE / constats présentés`) :
+
+| Jeu | A | B |
+|---|---|---|
+| corpus de développement | 8/19 (CVE-2025-49596 : 5, CVE-2025-66414 : 3) | 0/19 |
+| clients réels | 3/5 | 0/5 |
+| test à l'aveugle | 3/10 | 0/10 |
+| démonstration corrigée (journal enregistré avant 9B.1) | 2/6 | 0/6 |
+
+Non-régression des constats (PCAP et Zeek) : identique (33 / 0 / 6). Limites : identité
+déclarative et parfois fausse ; instantané daté du 2026-11-12 ; comparaison PyPI
+approchée sans liste de versions (signalée) ; un serveur qui n'annonce pas son nom, ou
+sous un nom ambigu, n'est jamais rattaché à une CVE (choix volontaire : pas de fausse
+attribution) ; serveurs hors registre MCP non couverts.
+
 ### 9B.2 Fenêtre glissante entre les fragments en direct (objection 20)
 
 En direct, chaque fragment de 5 s du http.log est désormais analysé AVEC les lignes

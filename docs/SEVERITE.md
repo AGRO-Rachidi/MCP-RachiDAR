@@ -316,6 +316,17 @@ Ce que cela veut dire, et ne veut pas dire :
 | Paires NON fusionnées : SERVEUR_NON_DECLARE et ACCES_SANS_AUTH | deux constats | deux responsables différents (gouvernance : déclarer ; technique : protéger) |
 | Paires NON fusionnées : TENTATIVE_* (client) et constat du serveur visé | une alerte client et un constat | deux équipements différents à traiter (le poste, le serveur) |
 
+### Version vulnérable connue et CVE (9B.1)
+
+Une CVE n'est posée que sur le constat VERSION_VULNERABLE_CONNUE : le nom ANNONCÉ par
+le serveur identifie sans ambiguïté un paquet npm ou PyPI du registre MCP, et sa
+version ANNONCÉE est affectée par une fiche de l'extrait OSV versionné
+(datasets/osv-mcp/). Sévérité : celle déclarée par la fiche (LOW BASSE, MODERATE
+MOYENNE, HIGH HAUTE, CRITICAL CRITIQUE ; MOYENNE si absente ; CRITIQUE pour un paquet
+malveillant). Partout ailleurs (événements, constats génériques, Sigma, Neo4j), les
+CVE de produits ne sont plus que des « exemples de la classe » dans la description.
+L'identité étant déclarative, le constat demande de confirmer la version installée.
+
 ### Identité du serveur (9B.5)
 
 Un constat est identifié par (catégorie, problème, cible) et, si l'identité VISIBLE du

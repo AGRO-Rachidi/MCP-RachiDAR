@@ -1,0 +1,215 @@
+[
+ {
+  "id": "03589c4bb99a0f69",
+  "source": "mcp-sentinel",
+  "categorie": "constat",
+  "probleme": "ACCES_SANS_AUTH",
+  "libelle": "Serveur MCP accessible sans authentification",
+  "cve": "CVE-2025-49596",
+  "severite": "HAUTE",
+  "rattachement": "serveur",
+  "cible": "172.20.10.48:6413",
+  "serveurs": [
+   "172.20.10.48:6413"
+  ],
+  "appelants": [
+   "172.20.30.239"
+  ],
+  "outils_listes": [
+   "echo"
+  ],
+  "outils_appeles": [],
+  "methodes": {
+   "server/discover (ERREUR)": 1,
+   "initialize (ACCEPTE)": 1,
+   "notifications/initialized (ACCEPTE)": 1,
+   "tools/list (ACCEPTE)": 2
+  },
+  "evenements_bruts": {
+   "AUTH_ABSENTE": 4,
+   "INVENTAIRE_OUTILS_EXPOSE": 1
+  },
+  "nb_evenements": 5,
+  "premiere": "2026-11-13T17:27:37.139372+00:00",
+  "derniere": "2026-11-13T17:27:37.413663+00:00",
+  "justification": [
+   "400 sans jeton : refus du CONTENU, après l'étape d'authentification (vérifié : SDK Python et TypeScript, 9B.4)",
+   "succès d'une requête sans jeton"
+  ],
+  "preuves": [
+   {
+    "timestamp": "2026-11-13T17:27:37.139372+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "server/discover",
+    "resultat": "ERREUR",
+    "code_http": 400,
+    "client_ip": "172.20.30.239",
+    "client_port": 58716
+   },
+   {
+    "timestamp": "2026-11-13T17:27:37.362595+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "initialize",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.239",
+    "client_port": 58716
+   },
+   {
+    "timestamp": "2026-11-13T17:27:37.407141+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "notifications/initialized",
+    "resultat": "ACCEPTE",
+    "code_http": 202,
+    "client_ip": "172.20.30.239",
+    "client_port": 58722
+   },
+   {
+    "timestamp": "2026-11-13T17:27:37.413663+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "tools/list",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.239",
+    "client_port": 58730
+   },
+   {
+    "timestamp": "2026-11-13T17:27:37.413663+00:00",
+    "type": "INVENTAIRE_OUTILS_EXPOSE",
+    "methode": "tools/list",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.239",
+    "client_port": 58730
+   }
+  ],
+  "identite": {
+   "nom": "@cyanheads/git-mcp-server",
+   "version": "2.1.4",
+   "empreinte_outils": "092c79e8f80e559e"
+  }
+ },
+ {
+  "id": "49b8edf1e8a317dc",
+  "source": "mcp-sentinel",
+  "categorie": "constat",
+  "probleme": "ACCES_SANS_AUTH",
+  "libelle": "Serveur MCP accessible sans authentification",
+  "cve": "CVE-2025-49596",
+  "severite": "HAUTE",
+  "rattachement": "serveur",
+  "cible": "172.20.10.48:6413",
+  "serveurs": [
+   "172.20.10.48:6413"
+  ],
+  "appelants": [
+   "172.20.30.239"
+  ],
+  "outils_listes": [
+   "echo"
+  ],
+  "outils_appeles": [],
+  "methodes": {
+   "server/discover (ERREUR)": 1,
+   "initialize (ACCEPTE)": 1,
+   "notifications/initialized (ACCEPTE)": 1,
+   "tools/list (ACCEPTE)": 2
+  },
+  "evenements_bruts": {
+   "AUTH_ABSENTE": 4,
+   "INVENTAIRE_OUTILS_EXPOSE": 1
+  },
+  "nb_evenements": 5,
+  "premiere": "2026-11-13T17:27:52.503440+00:00",
+  "derniere": "2026-11-13T17:27:52.574792+00:00",
+  "justification": [
+   "400 sans jeton : refus du CONTENU, après l'étape d'authentification (vérifié : SDK Python et TypeScript, 9B.4)",
+   "succès d'une requête sans jeton"
+  ],
+  "preuves": [
+   {
+    "timestamp": "2026-11-13T17:27:52.503440+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "server/discover",
+    "resultat": "ERREUR",
+    "code_http": 400,
+    "client_ip": "172.20.30.239",
+    "client_port": 33728
+   },
+   {
+    "timestamp": "2026-11-13T17:27:52.534394+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "initialize",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.239",
+    "client_port": 33728
+   },
+   {
+    "timestamp": "2026-11-13T17:27:52.565990+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "notifications/initialized",
+    "resultat": "ACCEPTE",
+    "code_http": 202,
+    "client_ip": "172.20.30.239",
+    "client_port": 33740
+   },
+   {
+    "timestamp": "2026-11-13T17:27:52.574792+00:00",
+    "type": "AUTH_ABSENTE",
+    "methode": "tools/list",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.239",
+    "client_port": 33748
+   },
+   {
+    "timestamp": "2026-11-13T17:27:52.574792+00:00",
+    "type": "INVENTAIRE_OUTILS_EXPOSE",
+    "methode": "tools/list",
+    "resultat": "ACCEPTE",
+    "code_http": 200,
+    "client_ip": "172.20.30.239",
+    "client_port": 33748
+   }
+  ],
+  "identite": {
+   "nom": "@cyanheads/git-mcp-server",
+   "version": "2.1.5",
+   "empreinte_outils": "092c79e8f80e559e"
+  }
+ },
+ {
+  "id": "fdffb07c506def55",
+  "source": "mcp-sentinel",
+  "categorie": "inventaire",
+  "probleme": "SERVEUR_REMPLACE",
+  "libelle": "Autre identité de serveur à la même adresse (remplacement ou mise à jour)",
+  "cve": null,
+  "severite": "INFO",
+  "rattachement": "serveur",
+  "cible": "172.20.10.48:6413",
+  "serveurs": [
+   "172.20.10.48:6413"
+  ],
+  "appelants": [],
+  "outils_listes": [
+   "echo"
+  ],
+  "outils_appeles": [],
+  "methodes": {},
+  "evenements_bruts": {},
+  "nb_evenements": 0,
+  "premiere": "2026-11-13T17:27:52.561344+00:00",
+  "derniere": "2026-11-13T17:27:52.561344+00:00",
+  "justification": [
+   "identité « @cyanheads/git-mcp-server 2.1.4, empreinte_outils=092c79e8f80e559e » puis « @cyanheads/git-mcp-server 2.1.5, empreinte_outils=092c79e8f80e559e »"
+  ],
+  "preuves": [],
+  "identite": {
+   "nom": "@cyanheads/git-mcp-server",
+   "version": "2.1.5",
+   "empreinte_outils": "092c79e8f80e559e"
+  }
+ }
+]

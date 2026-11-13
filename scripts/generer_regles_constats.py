@@ -23,7 +23,10 @@ DATES = {"mcp_auth_absente.yml": "2026-09-18", "mcp_confused_deputy.yml": "2026-
          "mcp_externe_utilise.yml": "2026-11-09"}
 # Date de DERNIÈRE MODIFICATION quand elle diffère de la réécriture de M9.7.
 MODIFIEES = {"mcp_tentative_rebinding.yml": "2026-11-12",   # 9B.7 : formulation
-             "mcp_tentative_desync.yml": "2026-11-12"}
+             "mcp_tentative_desync.yml": "2026-11-12",
+             # 9B.1 : étiquettes CVE de produit retirées des règles génériques.
+             "mcp_auth_absente.yml": "2026-11-13", "mcp_confused_deputy.yml": "2026-11-13",
+             "mcp_rebinding_dns.yml": "2026-11-13", "mcp_version_vulnerable.yml": "2026-11-13"}
 
 REGLES = [
     # (fichier, id, titre, description, catégorie, problèmes, filtre sévérité, tags, niveau, faux positifs, statut)
@@ -32,25 +35,28 @@ REGLES = [
      "Constat : un serveur MCP a servi au moins une requête SANS jeton (succès, ou "
      "erreur produite par sa couche MCP sans barrière d'authentification). Depuis "
      "M9.7, une requête sans jeton REFUSÉE (401/403) ne produit aucun constat : c'est "
-     "le début normal du parcours d'autorisation OAuth.",
+     "le début normal du parcours d'autorisation OAuth. Exemple de la classe (pas une "
+     "attribution) : CVE-2025-49596 (MCP Inspector).",
      "constat", ["ACCES_SANS_AUTH"], None,
-     ["attack.initial-access", "attack.t1190", "cve.2025-49596"], "high",
+     ["attack.initial-access", "attack.t1190"], "high",
      ["Serveur de développement local volontairement sans authentification"], "experimental"),
     ("mcp_confused_deputy.yml", "c3d4e5f6-a7b8-9012-cdef-123456789012",
      "Outils MCP exposés sans authentification, confused deputy (CVE-2026-49257)",
      "Constat d'accès sans authentification dont la PIRE preuve est un tools/list "
      "(gravité HAUTE) ou un tools/call (CRITIQUE) accepté sans jeton : n'importe "
-     "quel client du réseau peut lister ou appeler les outils du serveur.",
+     "quel client du réseau peut lister ou appeler les outils du serveur. Exemple de "
+     "la classe (pas une attribution) : CVE-2026-49257 (mcp-pinot).",
      "constat", ["ACCES_SANS_AUTH"], ["HAUTE", "CRITIQUE"],
-     ["attack.privilege-escalation", "attack.t1548", "cve.2026-49257"], "critical",
+     ["attack.privilege-escalation", "attack.t1548"], "critical",
      ["Serveur de démonstration sans données réelles"], "experimental"),
     ("mcp_rebinding_dns.yml", "b2c3d4e5-f6a7-8901-bcde-f12345678901",
      "Rebinding DNS confirmé sur un serveur MCP (CVE-2025-66414)",
      "Constat : le serveur a ACCEPTÉ une requête dont l'en-tête Host ne correspond à "
      "aucun de ses noms légitimes. Les indices HOTES_MULTIPLES du même serveur sont "
-     "rattachés à ce constat comme preuves.",
+     "rattachés à ce constat comme preuves. Exemple de la classe (pas une "
+     "attribution) : CVE-2025-66414 (SDK MCP TypeScript).",
      "constat", ["REBINDING_CONFIRME"], None,
-     ["attack.initial-access", "attack.t1189", "cve.2025-66414"], "high",
+     ["attack.initial-access", "attack.t1189"], "high",
      ["Nom interne légitime absent de la politique (noms_dns, domaines_internes)"], "experimental"),
     ("mcp_tentative_rebinding.yml", "7a1e6c4b-2f0d-4c8e-9b51-3d2f8a6e1c07",
      "Tentative de rebinding DNS refusée (poste à vérifier, souvent victime d'une page piégée)",
@@ -109,6 +115,16 @@ REGLES = [
      "alerte_client", ["USAGE_MCP_EXTERNE"], None, ["attack.exfiltration", "attack.t1567"],
      "low", ["Service MCP externe autorisé mais pas encore listé dans la politique"],
      "experimental"),
+    ("mcp_version_vulnerable.yml", "6e2c9a41-3b7d-4f58-a0c2-9d14e8b6f357",
+     "Version annoncée d'un serveur MCP affectée par une vulnérabilité publique",
+     "Constat : le nom et la version ANNONCÉS par le serveur identifient sans "
+     "ambiguïté un paquet npm ou PyPI du registre MCP, et cette version est affectée "
+     "par une fiche OSV (champ cve : CVE de la fiche). Identité déclarative, non "
+     "vérifiée par le protocole : confirmer la version installée avant toute action.",
+     "constat", ["VERSION_VULNERABLE_CONNUE"], None,
+     ["attack.initial-access", "attack.t1190"], "high",
+     ["Version annoncée différente de la version installée (mesuré en M9.6)",
+      "Nom annoncé identique à celui d'un autre produit"], "experimental"),
     ("mcp_hotes_multiples.yml", "44fb49e9-ea9a-40a6-a3fa-6184ec6957d2",
      "Serveur MCP vu sous plusieurs identités d'hôte (DÉPRÉCIÉE, M9.7)",
      "Règle DÉPRÉCIÉE : depuis M9.7, l'indice HOTES_MULTIPLES est une PREUVE rattachée "
@@ -131,7 +147,8 @@ def ecrire(fichier, ident, titre, desc, cat, problemes, sev, tags, niveau, fp, s
     lignes.append(ligne.rstrip())
     # Adresse du dépôt lue dans « git remote » (git@github.com:AGRO-Rachidi/MCP-Sentinel.git).
     lignes += ["references:", "    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md",
-               "author: AGRO-Rachidi (MCP-SENTINEL)", f"date: {DATES.get(fichier, '2026-11-10')}",
+               "author: AGRO-Rachidi (MCP-SENTINEL)",
+               f"date: {DATES.get(fichier, '2026-11-13' if fichier == 'mcp_version_vulnerable.yml' else '2026-11-10')}",
                f"modified: {MODIFIEES.get(fichier, '2026-11-10')}", "tags:",
                "    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md."]
     lignes += [f"    - {t}" for t in tags]

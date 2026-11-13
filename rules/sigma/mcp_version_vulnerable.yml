@@ -1,0 +1,39 @@
+title: Version annoncée d'un serveur MCP affectée par une vulnérabilité publique
+id: 6e2c9a41-3b7d-4f58-a0c2-9d14e8b6f357
+status: experimental
+description: >
+    Constat : le nom et la version ANNONCÉS par le serveur identifient sans
+    ambiguïté un paquet npm ou PyPI du registre MCP, et cette version est affectée
+    par une fiche OSV (champ cve : CVE de la fiche). Identité déclarative, non
+    vérifiée par le protocole : confirmer la version installée avant toute action.
+references:
+    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-SENTINEL)
+date: 2026-11-13
+modified: 2026-11-13
+tags:
+    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    product: mcp-sentinel
+    category: mcp-constat
+detection:
+    selection:
+        source: mcp-sentinel
+        categorie: constat
+        probleme: VERSION_VULNERABLE_CONNUE
+    condition: selection
+fields:
+    - derniere
+    - cible
+    - severite
+    - libelle
+    - appelants
+    - outils_appeles
+    - nb_evenements
+    - justification
+falsepositives:
+    - Version annoncée différente de la version installée (mesuré en M9.6)
+    - Nom annoncé identique à celui d'un autre produit
+level: high

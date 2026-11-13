@@ -38,5 +38,8 @@ source:mcp\-sentinel AND categorie:alerte_client AND probleme:TENTATIVE_DESYNC
 # mcp_tentative_rebinding.yml
 source:mcp\-sentinel AND categorie:alerte_client AND probleme:TENTATIVE_REBINDING
 
+# mcp_version_vulnerable.yml (9B.1, ajoutée le 2026-11-13)
+source:mcp\-sentinel AND categorie:constat AND probleme:VERSION_VULNERABLE_CONNUE
+
 # mcp_tls_observe.yml
 (source:mcp\-sentinel AND type:MCP_TLS_OBSERVE) AND (mcp_probable_par_sni:true OR ja3_inattendu:true)
