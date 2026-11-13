@@ -21,6 +21,9 @@ cd "$(dirname "$0")/.."
 DUREE="${1:-1800}"
 PY="$HOME/anaconda3/bin/python"
 POL="policy/mcp_autorises.yml"
+# Décision 4 : la fenêtre glissante (9B.2) se lit dans la politique.
+FENETRE_GLISSANTE="${FENETRE_GLISSANTE:-$("$PY" -c "import sys; sys.path.insert(0, 'analyzer'); from politique import Politique; print(Politique.charger('$POL').fenetre_glissante)")}"
+export FENETRE_GLISSANTE
 RESEAU="mcp-sentinel-net"
 IMG_CLIENT="curlimages/curl:8.10.1"
 # Dossier de sortie : docs/demo par défaut (preuves de M6.5) ; DEMO=... pour

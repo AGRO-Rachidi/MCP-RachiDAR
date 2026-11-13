@@ -1354,3 +1354,30 @@ réécriture de l'historique Git (nettoyage par un nouveau dépôt public en Mis
 - pytest 322, Sigma 0 erreur (14 règles), corpus 48/48, non-régression PCAP et Zeek
   identique, contrôle des fuites 0.
 
+## Mission 10 : sécurité de MCP-SENTINEL lui-même (2026-11-13 et suivants)
+
+Mission 9-bis validée par le superviseur, fusionnée et poussée par AGRO. Décisions
+recopiées mot pour mot dans FEUILLE_DE_ROUTE.md : formulation de TENTATIVE_DESYNC
+validée ; logcollector de Wazuh à mesurer en M11.6 ; identité déclarative à traiter
+en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13.7.
+
+### M10.0 Vérification ponctuelle : route /config de MCP Inspector (point 5)
+- Constat de la 9-bis : sur 0.13.0, GET /config livre sans jeton l'environnement du
+  proxy (HOME, PATH).
+- Vérifié en LECTURE SEULE (GET sans jeton), dans le laboratoire uniquement, le
+  2026-11-13 :
+  - 0.14.1 (cible du labo) : /config répond 401 « Authentication required » ;
+    seul /health est public ({"status":"ok"}).
+  - 2.15.0 (dernière version publiée, sortie le 2026-11-12 ; image figée
+    targets/mcp-inspector-2.15.0, 314 Mo, scripts d'installation non exécutés) :
+    /api/config et /api/health répondent 401 (jeton x-mcp-remote-auth exigé) ;
+    /config répond 200 mais c'est la page de l'application, identique à « / »
+    (591 octets, aucune variable d'environnement : recherche de HOME, PATH,
+    /root, defaultEnvironment, defaultCommand, jeton : 0 occurrence).
+- Conclusion : la fuite de /config est COUVERTE par la correction connue (0.14.1,
+  CVE-2025-49596) ; aucune divulgation à faire.
+- Observé : la 2.15.0 REFUSE d'écouter sur toutes les interfaces sans
+  DANGEROUSLY_BIND_ALL_INTERFACES=true (durcissement contre le rebinding). Mon
+  premier Dockerfile forçait HOST=0.0.0.0 (recopié de la cible 0.13.0) : retiré,
+  le test porte sur la configuration PAR DÉFAUT, sans contournement.
+

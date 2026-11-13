@@ -59,8 +59,10 @@ echo "      Constats (état, réécrit à chaque passage) -> $LOG_CONSTATS"
 # AJOUT SEUL (création, hausse de sévérité, clôture d'un constat), jamais
 # l'instantané ci-dessus. L'état entre deux passages est gardé à côté.
 LOG_EVT_CONSTATS="${LOG_EVT_CONSTATS:-logs/mcp-sentinel-constats-evenements.log}"
+# Décision 4 : délai de clôture lu dans la politique (défaut 24 h).
+DELAI_CLOTURE=$("$PY" -c "import sys; sys.path.insert(0, 'analyzer'); from politique import Politique; print(Politique.charger('$POLITIQUE').delai_cloture)")
 "$PY" analyzer/transitions_constats.py "$LOG_CONSTATS" --etat logs/etat-constats.json \
-    --sortie "$LOG_EVT_CONSTATS"
+    --sortie "$LOG_EVT_CONSTATS" --delai-cloture "$DELAI_CLOTURE"
 echo "      Événements de constats pour le SIEM (ajout seul) -> $LOG_EVT_CONSTATS"
 
 echo "[2/4] Validation fonctionnelle (corpus interne) + règles Sigma"

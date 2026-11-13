@@ -132,3 +132,9 @@ sonde_active:
   # chaque adresse des plages, et plafond d'adresses par cycle.
   ports_balayage: [6400, 6401, 6402]
   adresses_max_balayage: 64
+
+# --- Délais (décision 4 du superviseur, 2026-11-13) -------------------------------
+# Choix de conception à valider par des analystes (M13.7).
+delais:
+  fenetre_glissante_secondes: 60    # démo en direct : lignes déjà lues revues (9B.2)
+  cloture_constat_secondes: 86400   # constat clos après 24 h sans nouvelle preuve (9B.3)
