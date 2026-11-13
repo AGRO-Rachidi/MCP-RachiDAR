@@ -41,6 +41,14 @@ NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "change-me-in-env-file")
 FLASK_HOST  = os.getenv("FLASK_HOST",  "127.0.0.1")
 FLASK_PORT  = int(os.getenv("FLASK_PORT",  "5000"))
 FLASK_DEBUG = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+# ---- Sécurité du tableau de bord (M10.2) ----
+# Noms d'hôte acceptés dans l'en-tête Host (tout autre : 421, contre le rebinding).
+FLASK_HOTES = [h for h in os.getenv("FLASK_HOTES", "127.0.0.1,localhost").split(",") if h.strip()]
+# TLS : certificat et clé (chemins) ; vides = HTTP sur la boucle locale.
+FLASK_TLS_CERT = os.getenv("FLASK_TLS_CERT", "")
+FLASK_TLS_CLE = os.getenv("FLASK_TLS_CLE", "")
+# Comptes (hachés) : fichier HORS du dépôt, créé par scripts/gerer_utilisateurs.py.
+FICHIER_COMPTES = os.getenv("MCP_SENTINEL_COMPTES", str(RACINE_PROJET / "secrets" / "comptes.json"))
 
 # ---- Fichiers de log ----
 LOG_ALERTES = RACINE_PROJET / os.getenv(

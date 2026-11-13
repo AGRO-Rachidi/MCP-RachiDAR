@@ -1397,3 +1397,26 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
   cyclonedx-bom ; Hypothesis isolé seul (6,7 Mo) pour ne pas remplacer des paquets
   d'Anaconda (conflits de versions signalés par pip).
 
+### M10.2 Durcissement du tableau de bord, et premier volet de l'auto-pentest (M10.6)
+- Score A mesuré AVANT toute correction (règle des deux scores) ; puis rejoué avec le
+  programme d'attaque complet sur le code d'avant (git archive de 0bf9b5f) : 9/12.
+  Score B : 0/12.
+- Constat de fond : le tableau de bord, qui écoute sur 127.0.0.1, était exposé au
+  rebinding DNS que MCP-SENTINEL détecte chez les autres (T5, T10 : une page piégée
+  arrêtait réellement un conteneur du labo).
+- Corrections : dashboard/securite.py (Host, session, CSRF, rôles, en-têtes,
+  verrouillage, scrypt) ; dashboard/intermediaire_docker.py (seul accès à Docker,
+  liste fermée, socket 600) ; script sorti de la page (app.js), plus aucun onclick ;
+  vis.js local (SHA-512 vérifiées contre cdnjs) ; validation des entrées ; messages
+  génériques ; TLS ; page de connexion ; scripts/gerer_utilisateurs.py ; démo en
+  continu adaptée (compte lecteur jetable). Tests : 10 de sécurité, 3 d'injection
+  Cypher (16 fonctions de peuplement, valeurs piégées), test d'affichage adapté.
+- Mes erreurs, corrigées avant publication : deux défauts du programme d'attaque
+  (vérification T7 qui collait le nom piégé dans la requête ; outil piégé attaché à un
+  serveur absent) ; T6 d'abord mal prouvé (preuve « > ») ; T3/T4 « protégés » par la
+  seule absence de session, d'où l'essai T12 (session de la victime) ; banc qui
+  plantait sur l'ancien code (pas de formulaire de connexion) ; test qui cherchait le
+  mot « onclick » au lieu d'un attribut ; vérification TLS faussée par ma propre ligne
+  de commande (variable perdue dans un sous-shell ; tableau de bord de test resté
+  actif, retrouvé par son port et arrêté) ; hachage leurre recalculé à chaque essai.
+

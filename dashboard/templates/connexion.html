@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MCP-SENTINEL : connexion</title>
+  <!-- M10.2 : page sans aucun script ; formulaire protégé par un jeton CSRF. -->
+  <style>
+    body{font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3;display:flex;
+         align-items:center;justify-content:center;min-height:100vh;margin:0}
+    form{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:28px;width:300px}
+    h1{font-size:1.1rem;margin:0 0 18px}
+    label{display:block;font-size:.85rem;margin:10px 0 4px}
+    input{width:100%;box-sizing:border-box;padding:8px;background:#0d1117;color:#e6edf3;
+          border:1px solid #30363d;border-radius:6px}
+    button{margin-top:18px;width:100%;padding:9px;background:#238636;color:#fff;border:0;
+           border-radius:6px;font-weight:600;cursor:pointer}
+    .erreur{color:#f85149;font-size:.85rem;margin-top:12px}
+  </style>
+</head>
+<body>
+  <form method="post" action="/connexion" autocomplete="off">
+    <h1>&#128737; MCP-SENTINEL</h1>
+    <input type="hidden" name="jeton_csrf" value="{{ jeton_csrf }}">
+    <label for="nom">Compte</label>
+    <input id="nom" name="nom" required maxlength="64">
+    <label for="mdp">Mot de passe</label>
+    <input id="mdp" name="mot_de_passe" type="password" required>
+    <button type="submit">Se connecter</button>
+    {% if erreur %}<div class="erreur">{{ erreur }}</div>{% endif %}
+  </form>
+</body>
+</html>

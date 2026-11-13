@@ -19,10 +19,12 @@ Accès : http://localhost:5000
 import json
 import csv
 import io
+import ipaddress
 from pathlib import Path
-from flask import Flask, render_template, jsonify, request, Response
+from flask import Flask, render_template, jsonify, request, Response, redirect, session
 from neo4j import GraphDatabase
-import docker as docker_lib
+# M10.2 : PLUS d'import de la bibliothèque Docker ici. Le tableau de bord passe
+# par un intermédiaire limité (dashboard/intermediaire_docker.py).
 
 # Configuration centralisée, plus de valeurs hardcodées ici
 import sys
@@ -30,7 +32,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parent.parent / "analyzer"))
 from config import (
     NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD,
-    FLASK_HOST, FLASK_PORT, FLASK_DEBUG,
+    FLASK_HOST, FLASK_PORT, FLASK_DEBUG, FLASK_HOTES, FLASK_TLS_CERT, FLASK_TLS_CLE,
+    FICHIER_COMPTES,
     LOG_ALERTES, LOG_GRAPHE, MAPPING_CONTENEURS,
     VERSION, NOM, DESCRIPTION, AUTEUR, INSTITUTION,
     DEPOT_GITHUB, DATE_BUILD, CVE_REFERENCES
@@ -42,7 +45,12 @@ import agregation as ag
 # événements bruts restent consultables (/api/alertes) pour l'enquête.
 import constats as cst
 
+import securite as sec                  # M10.2 : authentification, CSRF, Host, en-têtes
+import intermediaire_docker as inter    # M10.2 : seul accès (limité) à Docker
+
 app = Flask(__name__)
+sec.installer(app, FLASK_HOTES, tls=bool(FLASK_TLS_CERT and FLASK_TLS_CLE))
+comptes = sec.Comptes(FICHIER_COMPTES)
 
 ORDRE_SEVERITE = {"CRITIQUE": 0, "HAUTE": 1, "MOYENNE": 2, "BASSE": 3}
 
@@ -60,11 +68,17 @@ def neo4j_driver():
         return None
 
 
-def docker_client():
-    try:
-        return docker_lib.from_env()
-    except Exception:
+def cible_valide(data):
+    """(ip, port) validés, ou None : adresse IP syntaxiquement valide, port entier
+    de 1 à 65535 (avant M10.2 : erreur 500 sur un port non numérique)."""
+    if not isinstance(data, dict):
         return None
+    try:
+        ip = str(ipaddress.ip_address(str(data.get("ip", ""))))
+        port = int(str(data.get("port", "")))
+    except ValueError:
+        return None
+    return (ip, port) if 1 <= port <= 65535 else None
 
 
 def lire_alertes():
@@ -114,9 +128,37 @@ def lire_constats():
 # Routes principales
 # ---------------------------------------------------------------------------
 
+@app.route("/connexion", methods=["GET", "POST"])
+def connexion():
+    """Formulaire de connexion. Protégé par un jeton CSRF propre (session encore
+    anonyme), et par le verrouillage après échecs (par compte et par adresse)."""
+    erreur = None
+    if request.method == "POST":
+        jeton = request.form.get("jeton_csrf", "")
+        import hmac
+        if not hmac.compare_digest(jeton, session.get("jeton_csrf", "")):
+            erreur = "Formulaire expiré, recommencez."
+        else:
+            nom = request.form.get("nom", "")[:64]
+            role = comptes.verifier(nom, request.form.get("mot_de_passe", ""), request.remote_addr or "?")
+            if role:
+                sec.ouvrir_session(nom, role)
+                return redirect("/")
+            erreur = "Identifiants refusés (ou compte verrouillé 15 minutes après 5 échecs)."
+    return render_template("connexion.html", jeton_csrf=sec.jeton_avant_connexion(), erreur=erreur), \
+        (401 if erreur else 200)
+
+
+@app.route("/deconnexion", methods=["POST"])
+def deconnexion():
+    session.clear()
+    return redirect("/connexion")
+
+
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", jeton_csrf=session.get("jeton_csrf", ""),
+                           utilisateur=session.get("utilisateur", ""), role=session.get("role", ""))
 
 
 # ---------------------------------------------------------------------------
@@ -139,9 +181,8 @@ def api_health():
     if d:
         sante["neo4j"] = True
         d.close()
-    c = docker_client()
-    if c:
-        sante["docker"] = True
+    # Docker vu À TRAVERS l'intermédiaire limité (le tableau de bord n'y accède plus).
+    sante["docker"] = bool(inter.demander({"action": "ping"}, delai=2).get("succes"))
     sante["tout_ok"] = all([
         sante["neo4j"], sante["log_alertes"], sante["docker"]
     ])
@@ -286,7 +327,8 @@ def api_inventaire():
                 })
         return jsonify({"serveurs": serveurs})
     except Exception as e:
-        return jsonify({"erreur": str(e), "serveurs": []})
+        app.logger.error("inventaire : %s", type(e).__name__)   # M10.2 : pas de détail au client
+        return jsonify({"erreur": "erreur de lecture", "serveurs": []}), 500
     finally:
         d.close()
 
@@ -463,7 +505,8 @@ def api_graphe():
 
         return jsonify({"nodes": list(nodes.values()), "edges": edges})
     except Exception as e:
-        return jsonify({"erreur": str(e), "nodes": [], "edges": []})
+        app.logger.error("graphe : %s", type(e).__name__)       # M10.2 : pas de détail au client
+        return jsonify({"erreur": "erreur de lecture", "nodes": [], "edges": []}), 500
     finally:
         d.close()
 
@@ -473,97 +516,65 @@ def api_graphe():
 # ---------------------------------------------------------------------------
 
 @app.route("/api/soar/surveiller", methods=["POST"])
+@sec.exiger_role("analyste")
 def soar_surveiller():
-    data = request.json or {}
-    ip, port = data.get("ip"), int(data.get("port", 0))
+    return _marquer("SET srv.surveillance_renforcee = true, srv.statut = 'surveille'",
+                    "ajouté à la surveillance renforcée")
+
+
+@app.route("/api/soar/inventorier", methods=["POST"])
+@sec.exiger_role("analyste")
+def soar_inventorier():
+    return _marquer("SET srv.inventorie = true", "enregistré dans l'inventaire officiel")
+
+
+def _marquer(affectation, texte):
+    """Marque un serveur dans Neo4j. M10.2 : entrée validée (400), requête
+    paramétrée, message d'erreur générique (avant : texte brut de l'exception)."""
+    cible = cible_valide(request.get_json(silent=True))
+    if not cible:
+        return jsonify({"succes": False, "message": "adresse ou port invalide"}), 400
+    ip, port = cible
     d = neo4j_driver()
     if not d:
-        return jsonify({"succes": False, "message": "Neo4j indisponible."})
+        return jsonify({"succes": False, "message": "Neo4j indisponible."}), 503
     try:
         with d.session() as s:
-            s.run("""
-                MATCH (srv:MCPServer {ip: $ip, port: $port})
-                SET srv.surveillance_renforcee = true, srv.statut = "surveille"
-            """, ip=ip, port=port)
-        return jsonify({
-            "succes": True,
-            "message": f"Serveur {ip}:{port} ajouté à la surveillance renforcée."
-        })
-    except Exception as e:
-        return jsonify({"succes": False, "message": str(e)})
+            # affectation : texte FIXE choisi par le code, jamais par la requête.
+            s.run("MATCH (srv:MCPServer {ip: $ip, port: $port}) " + affectation, ip=ip, port=port)
+        return jsonify({"succes": True, "message": f"Serveur {ip}:{port} {texte}."})
+    except Exception as e:                       # noqa: BLE001
+        app.logger.error("SOAR : %s", type(e).__name__)
+        return jsonify({"succes": False, "message": "échec de l'action"}), 500
     finally:
         d.close()
 
 
 @app.route("/api/soar/isoler", methods=["POST"])
+@sec.exiger_role("administrateur")
 def soar_isoler():
-    data = request.json or {}
-    ip, port = data.get("ip"), int(data.get("port", 0))
+    cible = cible_valide(request.get_json(silent=True))
+    if not cible:
+        return jsonify({"succes": False, "message": "adresse ou port invalide"}), 400
+    ip, port = cible
     conteneur = MAPPING_CONTENEURS.get((ip, port))
     if not conteneur:
-        return jsonify({
-            "succes": False,
-            "message": (
-                f"Aucun conteneur connu pour {ip}:{port}. "
-                "Action manuelle requise sur le pare-feu réseau."
-            )
-        })
-    client = docker_client()
-    if not client:
-        return jsonify({
-            "succes": False,
-            "message": "Docker inaccessible. Vérifiez /var/run/docker.sock."
-        })
-    try:
-        container = client.containers.get(conteneur)
-        container.stop(timeout=5)
+        return jsonify({"succes": False, "message": (
+            f"Aucun conteneur connu pour {ip}:{port}. Action manuelle requise sur le pare-feu réseau.")})
+    # M10.2 : demande à l'intermédiaire LIMITÉ (seul à parler au démon Docker,
+    # seulement pour arrêter un conteneur de la liste autorisée).
+    r = inter.demander({"action": "arreter", "conteneur": conteneur})
+    if r.get("succes"):
         d = neo4j_driver()
         if d:
             try:
                 with d.session() as s:
-                    s.run("""
-                        MATCH (srv:MCPServer {ip: $ip, port: $port})
-                        SET srv.statut = "isole"
-                    """, ip=ip, port=port)
+                    s.run("MATCH (srv:MCPServer {ip: $ip, port: $port}) SET srv.statut = 'isole'",
+                          ip=ip, port=port)
             finally:
                 d.close()
-        return jsonify({
-            "succes": True,
-            "message": (
-                f"Conteneur '{conteneur}' arrêté. "
-                f"Serveur {ip}:{port} isolé du réseau."
-            )
-        })
-    except docker_lib.errors.NotFound:
-        return jsonify({
-            "succes": False,
-            "message": f"Conteneur '{conteneur}' introuvable ou déjà arrêté."
-        })
-    except Exception as e:
-        return jsonify({"succes": False, "message": str(e)})
-
-
-@app.route("/api/soar/inventorier", methods=["POST"])
-def soar_inventorier():
-    data = request.json or {}
-    ip, port = data.get("ip"), int(data.get("port", 0))
-    d = neo4j_driver()
-    if not d:
-        return jsonify({"succes": False, "message": "Neo4j indisponible."})
-    try:
-        with d.session() as s:
-            s.run("""
-                MATCH (srv:MCPServer {ip: $ip, port: $port})
-                SET srv.inventorie = true
-            """, ip=ip, port=port)
-        return jsonify({
-            "succes": True,
-            "message": f"Serveur {ip}:{port} enregistré dans l'inventaire officiel."
-        })
-    except Exception as e:
-        return jsonify({"succes": False, "message": str(e)})
-    finally:
-        d.close()
+        return jsonify({"succes": True, "message": f"Conteneur '{conteneur}' arrêté. Serveur {ip}:{port} isolé."})
+    return jsonify({"succes": False, "message": r.get("message", "échec de l'isolement")})
 
 
 # ---------------------------------------------------------------------------
@@ -574,4 +585,6 @@ if __name__ == "__main__":
     print(f"[{NOM} v{VERSION}] Dashboard SOAR, http://{FLASK_HOST}:{FLASK_PORT}")
     print(f"[{NOM}] Neo4j  : {NEO4J_URI}")
     print(f"[{NOM}] Log    : {LOG_ALERTES}")
-    app.run(host=FLASK_HOST, port=FLASK_PORT, debug=FLASK_DEBUG)
+    # M10.2 : TLS si un certificat est configuré (FLASK_TLS_CERT, FLASK_TLS_CLE).
+    contexte = (FLASK_TLS_CERT, FLASK_TLS_CLE) if FLASK_TLS_CERT and FLASK_TLS_CLE else None
+    app.run(host=FLASK_HOST, port=FLASK_PORT, debug=FLASK_DEBUG, ssl_context=contexte)

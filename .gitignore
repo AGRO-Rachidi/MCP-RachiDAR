@@ -40,3 +40,7 @@ mesures/
 # Données tierces téléchargées (licence propre, jamais versionnées)
 donnees_tierces/
 FEUILLE_DE_ROUTE.md
+
+# M10.2 : comptes du tableau de bord (hachés, mais jamais versionnés) et socket de l'intermédiaire Docker
+secrets/
+run/

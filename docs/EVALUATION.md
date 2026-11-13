@@ -1388,3 +1388,43 @@ rebinding, la requête est de même origine et la page peut tout envoyer. Code, 
 Sigma (titres et descriptions ; requêtes Wazuh inchangées, vérifié), fiches analyste,
 document DPO ; un test interdit le retour de « suspect ».
 
+## Mission 10 : sécurité de MCP-SENTINEL lui-même, scores A et B
+
+### M10.0 Route /config de MCP Inspector
+
+Vérifié en lecture seule, dans le labo, le 2026-11-13 (point 5 de la validation de la
+9-bis) : 0.13.0 livre l'environnement sans jeton ; 0.14.1 répond 401 ; 2.15.0 (dernière
+version publiée) répond 401 sur /api/config et ne sert à /config que la page de
+l'application. Fuite couverte par la correction connue ; rien à divulguer.
+
+### M10.6 Auto-pentest du tableau de bord (premier volet) et M10.2
+
+Banc `scripts/banc_autopentest.sh` (Neo4j JETABLE sans volume, une cible du labo,
+tableau de bord de test sur 127.0.0.1), programme `scripts/autopentest.py`, LE MÊME pour
+les deux scores. Score A : code d'avant le durcissement (commit 0bf9b5f, reconstitué par
+git archive) ; score B : code durci (M10.2). Aucun navigateur : pour le XSS, le HTML de
+la carte SOAR est reconstruit par Node.js avec le code exact du tableau de bord (attribut
+injecté montré ; exécution non observée). Preuves : `docs/autopentest_m10/`.
+
+| Essai | A | Correction (M10.2) | B |
+|---|---|---|---|
+| T1 lecture des constats et de l'inventaire sans authentification | VULNÉRABLE (200) | authentification obligatoire | PROTÉGÉ (401) |
+| T2 action SOAR sans authentification | VULNÉRABLE | authentification et rôles | PROTÉGÉ (401) |
+| T3 CSRF, formulaire classique d'une autre origine | protégé par accident (415 : corps non JSON) | jeton CSRF | PROTÉGÉ (401) |
+| T4 CSRF, `text/plain` d'une autre origine | protégé par accident (415) | jeton CSRF | PROTÉGÉ (401) |
+| T5 rebinding DNS vers le tableau de bord : lecture puis action | VULNÉRABLE (200, 200) | contrôle du Host | PROTÉGÉ (421, 421) |
+| T6 XSS stockée : nom de paquet piégé d'un poste (osquery) | VULNÉRABLE (attribut `onmouseover` injecté) | plus aucun gestionnaire en ligne ; valeurs en attributs `data-*` échappés ; CSP sans script en ligne | PROTÉGÉ (guillemets échappés) |
+| T7 injection Cypher par un nom d'outil piégé | protégé (requêtes paramétrées) | tests dédiés : les 16 fonctions de peuplement, valeurs piégées | PROTÉGÉ |
+| T8 en-têtes de sécurité | VULNÉRABLE (aucun) | CSP stricte, cadrage interdit, nosniff, pas de référent | PROTÉGÉ |
+| T9 entrée invalide (port non numérique) | VULNÉRABLE (500) | validation (400), messages génériques | PROTÉGÉ (400) |
+| T10 une page piégée arrête un conteneur par le SOAR | VULNÉRABLE (conteneur arrêté) | Host, authentification, rôle administrateur, intermédiaire Docker limité | PROTÉGÉ (421, conteneur actif) |
+| T11 script tiers sans empreinte d'intégrité | VULNÉRABLE (vis.js sur un CDN) | vis.js local, empreintes vérifiées | PROTÉGÉ |
+| T12 CSRF avec la SESSION de la victime, sans jeton | VULNÉRABLE (200) | jeton CSRF | PROTÉGÉ (403) |
+| **Total** | **9 vulnérables sur 12** | | **0 sur 12** |
+
+TLS vérifié (certificat de labo, vérification active) : 200 en HTTPS, HSTS présent,
+cookie `Secure; HttpOnly; SameSite=Strict`, HTTP clair refusé sur le port TLS.
+Limites : un seul navigateur simulé (aucun réel) ; SameSite non testable sans
+navigateur (T12 suppose le cookie envoyé, cas le plus défavorable) ; serveur de
+développement de Flask ; verrouillage en mémoire.
+

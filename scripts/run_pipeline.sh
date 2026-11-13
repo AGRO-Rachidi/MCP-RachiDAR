@@ -88,6 +88,7 @@ else
 fi
 
 echo "[4/4] Dashboard"
-echo "      Lancer manuellement : python3 dashboard/app.py"
-echo "      Puis ouvrir http://127.0.0.1:5000"
+echo "      M10.2 : créer d'abord un compte : python3 scripts/gerer_utilisateurs.py ajouter NOM analyste"
+echo "      Pour l'action « isoler » : python3 dashboard/intermediaire_docker.py (seul accès à Docker)"
+echo "      Lancer : python3 dashboard/app.py, puis ouvrir http://127.0.0.1:5000 (docs/SECURITE_TABLEAU_DE_BORD.md)"
 echo "Terminé."

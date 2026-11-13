@@ -62,10 +62,20 @@ docker run -d --rm --name demo-zeek --net=host --cap-add=NET_RAW --cap-add=NET_A
     zeek -C -i "$BR" /data/zeek-mcp-sentinel/scripts LogAscii::use_json=T >/dev/null 2>&1
 
 echo "[demo] 3. Dashboard (Flask) en fond"
+# M10.2 : le tableau de bord exige une session. Compte LECTEUR jetable (mot de
+# passe tiré au hasard, seulement haché, dans le dossier temporaire de la démo),
+# connexion comme un analyste (jeton CSRF puis cookie), instantanés avec la session.
+export MCP_SENTINEL_COMPTES="$LOGS_ZEEK/comptes.json"
+MDP_DEMO=$("$PY" -c 'import secrets;print(secrets.token_urlsafe(18))')
+"$PY" -c "import sys; sys.path.insert(0, 'dashboard'); import securite as s; s.Comptes('$MCP_SENTINEL_COMPTES').ajouter('demo', '$MDP_DEMO', 'lecteur')"
 NEO4J_PASSWORD="${NEO4J_PASSWORD:-change-me-in-env-file}" \
     LOG_ALERTES_PATH="$ALERTES" "$PY" dashboard/app.py >logs/demo-dashboard.log 2>&1 &
 DASH=$!
-for _ in $(seq 1 30); do curl -s -o /dev/null -m 2 http://localhost:5000/ 2>/dev/null && break; sleep 1; done
+for _ in $(seq 1 30); do curl -s -o /dev/null -m 2 http://localhost:5000/connexion 2>/dev/null && break; sleep 1; done
+COOKIES="$LOGS_ZEEK/cookies.txt"
+JETON=$(curl -s -c "$COOKIES" http://localhost:5000/connexion | sed -n 's/.*name="jeton_csrf" value="\([^"]*\)".*/\1/p')
+curl -s -b "$COOKIES" -c "$COOKIES" -o /dev/null --data-urlencode "jeton_csrf=$JETON" \
+    --data-urlencode "nom=demo" --data-urlencode "mot_de_passe=$MDP_DEMO" http://localhost:5000/connexion
 
 FIN=$(( $(date +%s) + DUREE ))
 
@@ -86,8 +96,8 @@ FIN=$(( $(date +%s) + DUREE ))
 (
   i=0
   while [ "$(date +%s)" -lt "$FIN" ]; do
-    curl -s -m 5 http://localhost:5000/            > "$DEMO/dashboard-$(printf '%02d' $i).html" 2>/dev/null || true
-    curl -s -m 5 http://localhost:5000/api/health  > "$DEMO/health-$(printf '%02d' $i).json" 2>/dev/null || true
+    curl -s -m 5 -b "$COOKIES" http://localhost:5000/            > "$DEMO/dashboard-$(printf '%02d' $i).html" 2>/dev/null || true
+    curl -s -m 5 -b "$COOKIES" http://localhost:5000/api/health  > "$DEMO/health-$(printf '%02d' $i).json" 2>/dev/null || true
     i=$((i+1)); sleep 300
   done
 ) & PIDS+=($!)
@@ -160,7 +170,7 @@ echo "[demo] fin de la fenêtre ; dernier passage pipeline + instantané"
 # seconde fois au journal cumulatif).
 wait "$PIPELINE" 2>/dev/null || true
 traiter_fragment
-curl -s -m 5 http://localhost:5000/ > "$DEMO/dashboard-final.html" 2>/dev/null || true
+curl -s -m 5 -b "$COOKIES" http://localhost:5000/ > "$DEMO/dashboard-final.html" 2>/dev/null || true
 echo "[demo] alertes totales : $(grep -c . "$ALERTES" 2>/dev/null || echo 0)"
 echo "[demo] latences : $DEMO/latences.csv"
 cat "$DEMO/latences.csv"
