@@ -16,6 +16,9 @@ sur du trafic qu'il n'a pas servi à régler.
   sonde active (M9.1), registre MCP (M9.2), postes (M9.3), pistes
   expérimentales (M9.4), fusion et couverture (M9.5), décisions du point
   d'étape, serveurs tiers (M9.6, docs/SERVEURS_TIERS.md) et constats (M9.7).
+- Partie 8 : mission 9-bis, en fin de document : versions vulnérables connues (9B.1),
+  fenêtre glissante (9B.2), événements SIEM et Wazuh (9B.3), ordre des barrières
+  (9B.4), identité du serveur (9B.5), rebinding en HTTPS (9B.6), formulation (9B.7).
 
 ## Convention de score A / B (Mission 7)
 

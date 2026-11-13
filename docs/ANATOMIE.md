@@ -254,6 +254,31 @@ rassemble ce qu'ils voient.
   parlent désormais en constats. Guide pour écrire sa politique :
   docs/ECRIRE_SA_POLITIQUE.md.
 
+## Mise à jour (mission 9-bis : consolidation des constats)
+
+- **La carte d'identité des serveurs** (9B.5) : quand un serveur dit son nom et sa
+  version, ou montre son certificat, MCP-SENTINEL les note. Deux logiciels qui se
+  succèdent à la même adresse ne sont plus mélangés dans le même dossier. Mais une
+  carte d'identité MCP est DÉCLARATIVE : le serveur l'écrit lui-même (2 serveurs
+  tiers sur 8 annonçaient une version fausse).
+- **Le registre des produits rappelés** (9B.1) : comme un garagiste qui compare le
+  modèle d'une voiture à la liste des rappels du constructeur, on compare le produit
+  et la version annoncés à une base publique de vulnérabilités (OSV), figée et datée.
+  Une CVE n'est plus jamais collée « au hasard » sur un serveur : seulement si le
+  produit et sa version sont identifiés (docs/SEVERITE.md).
+- **Le registre d'état civil vers le SIEM** (9B.3) : on n'écrit plus chaque jour que
+  quelqu'un existe, seulement sa naissance, ses changements et sa fin : Wazuh reçoit
+  un événement par transition de constat, jamais l'état complet recopié.
+- **Le péage qui ne s'efface plus** (9B.2) : en direct, chaque tranche de 5 s revoit
+  aussi la minute précédente ; une rafale coupée en deux est vue entière.
+- **Le nom sur l'enveloppe chiffrée** (9B.6) : en HTTPS, le contenu est illisible,
+  mais le nom demandé dans la poignée de main trahit une tentative de rebinding.
+- **L'ordre des contrôles** (9B.4) : chaque SDK place ses barrières dans un ordre
+  différent (TypeScript lit le JSON avant le jeton, Python vérifie le jeton d'abord) ;
+  un refus « Host » ne prouve plus jamais une authentification.
+- **Les mots justes** (9B.7) : un poste qui tente un rebinding est « à vérifier,
+  souvent victime d'une page piégée », jamais « suspect ».
+
 ## Pour aller plus loin
 
 - `docs/ARCHITECTURE.md` : pourquoi deux sondes (Python pour la recherche

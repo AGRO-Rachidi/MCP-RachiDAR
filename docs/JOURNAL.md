@@ -1343,3 +1343,14 @@ réécriture de l'historique Git (nettoyage par un nouveau dépôt public en Mis
 - Constats : identité déclarative fausse chez 2 serveurs tiers sur 8 ; MCP Inspector
   0.13.0 ne révèle pas sa version ; son /config livre l'environnement sans jeton.
 
+### Clôture de la mission 9-bis (2026-11-13)
+- Commits : e9d1040 (9B.7, 9B.4), 377c59d (9B.5), c83287b (9B.2, 9B.6), 26e8dc0 (9B.3),
+  ddc1ea9 (9B.1), puis clôture ; tag local v0.9.6.
+- Quatre postures : fiches analyste (version vulnérable, serveur remplacé, rebinding
+  HTTPS, niveaux Wazuh) et document DPO (événements SIEM, extrait OSV) complétés ;
+  modèle de menace complété (fausse identité, changement d'identité, rafale étalée,
+  absence de SNI, fichiers d'état) ; objections 25 et 26 écrites.
+- Objections : 20, 21, 24 traitées ; 19 limite assumée ; 25, 26 nouvelles.
+- pytest 322, Sigma 0 erreur (14 règles), corpus 48/48, non-régression PCAP et Zeek
+  identique, contrôle des fuites 0.
+

@@ -127,3 +127,44 @@ le reste est dans le journal brut, `/api/alertes`). Principe : docs/SEVERITE.md.
   Inspector : la version vulnérable 0.13.0 (CVE-2025-49596) répond « 404 Session
   not found » sans jeton et n'apparaît QUE là (objection 19). Vérifier la
   version de tout MCP Inspector inventorié.
+
+## Ajouts de la mission 9-bis
+
+### Constat VERSION_VULNERABLE_CONNUE (version annoncée vulnérable)
+
+- **Sens** : le nom et la version ANNONCÉS par le serveur désignent sans ambiguïté un
+  paquet npm ou PyPI du registre MCP, et cette version est touchée par une fiche
+  publique (champ `cve`, détail dans `vulnerabilites` : identifiant, source, résumé).
+- **Vérifier d'abord** : la version RÉELLEMENT installée (gestionnaire de paquets du
+  poste ou du serveur). L'identité est déclarative : 2 serveurs tiers sur 8 annonçaient
+  une version fausse en M9.6. Une mention « comparaison APPROCHÉE » dans la
+  justification appelle une vérification manuelle de la fiche.
+- **Ne pas conclure** : à une exploitation. Le constat dit « version connue pour être
+  vulnérable », pas « attaque en cours ».
+- **Escalader** : version installée confirmée vulnérable, surtout si le serveur porte
+  aussi un constat d'accès sans authentification ; fiche « MAL- » (paquet malveillant) :
+  toujours, et isoler le poste ou le serveur selon la procédure.
+
+### Inventaire SERVEUR_REMPLACE
+
+- **Sens** : à la même adresse, l'identité visible du serveur a changé (nom, version,
+  certificat ou liste d'outils). Souvent une mise à jour normale.
+- **Vérifier** : la justification donne l'avant et l'après. Mise à jour prévue ?
+  Nouvelle liste d'outils attendue ?
+- **Escalader** : changement non annoncé de logiciel, ou outils nouveaux qui agissent
+  (écrire, supprimer, envoyer) : un serveur légitime remplacé par un autre à la même
+  adresse est une technique d'attaque connue.
+
+### TENTATIVE_REBINDING en HTTPS (nom TLS inconnu, 9B.6)
+
+- Même fiche que TENTATIVE_REBINDING : poste à vérifier, souvent victime d'une page
+  piégée. En HTTPS, la preuve est le NOM demandé dans la poignée de main (champ `sni`
+  de l'événement brut) vers un serveur déclaré ; le navigateur a refusé le certificat,
+  le serveur est sain.
+
+### Événements Wazuh (9B.3)
+
+- Une alerte Wazuh MCP-SENTINEL correspond à une TRANSITION d'un constat : CREATION,
+  HAUSSE (la sévérité a monté : relire en priorité), CLOTURE (plus de nouvelle preuve
+  depuis 24 h ; ne signifie pas « corrigé »).
+- Niveaux : 12 CRITIQUE, 10 HAUTE, 7 MOYENNE, 4 BASSE, 3 clôture.

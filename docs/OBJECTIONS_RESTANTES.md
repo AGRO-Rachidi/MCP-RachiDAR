@@ -374,6 +374,26 @@ vérifiées (docs/REFERENCES.md), mais l'étiquette laisse croire que chaque ale
 EST cette CVE. Options : garder les CVE comme « exemple de la classe » dans la
 description seulement ; ou ne les poser que si le produit est identifié.
 
+## 25. Portée des mesures de la mission 9-bis
+Gravité : MODÉRÉE. Statut : LIMITE (posture relecteur, 9-bis). L'identification d'un
+produit par son nom annoncé repose sur 8 identités réelles (M9.6) ; la détection d'une
+version vulnérable n'est montrée que par une démonstration CONTRÔLÉE (un serveur du
+labo qui annonce l'identité d'un vrai paquet), aucun serveur réellement vulnérable
+n'ayant été observé ; l'ordre des barrières n'est mesuré que sur une version de chaque
+SDK (Python 2.3.0, TypeScript 1.32.2 et 2.4.0) et un serveur tiers protégé ; la fenêtre
+glissante (60 s) et le délai de clôture (24 h) sont des choix. Plan : identités et
+versions de serveurs réels en plus grand nombre (M14, corpus agrandi), validation des
+délais avec des analystes (M13.7).
+
+## 26. L'identité d'un serveur est déclarative et peut mentir
+Gravité : MODÉRÉE. Statut : LIMITE (posture pentesteur, 9-bis). Mesuré : 2 serveurs
+tiers sur 8 annoncent une version différente du paquet installé, sans malveillance. Un
+serveur malveillant peut annoncer n'importe quel nom ou version : fausse alerte de
+version vulnérable, vraie vulnérabilité masquée, constats éclatés (docs/MODELE_DE_MENACE.md).
+Parade : identité jamais utilisée pour une décision de sécurité, constat qui demande de
+confirmer la version installée. Plan : recouper avec l'inventaire du poste (osquery,
+M9.3 : version du paquet réellement installé) dans la fusion (M9.5).
+
 ## Synthèse pour l'article
 
 L'objection 3 reste une LIMITE DÉFINITIVE de toute sonde réseau passive ;
@@ -399,3 +419,10 @@ l'Inspector vulnérable par le principe des constats) ; objection 20 nouvelle
 M9.7 : fiches analyste et document DPO mis à jour pour les constats (traité) ;
 objections 21 à 24 nouvelles (SIEM et état, portée des mesures, fausse
 accusation d'un poste, étiquettes CVE).
+
+Bilan après la mission 9-bis : objections 20 (fenêtre glissante), 21 (événements SIEM)
+et 24 (étiquettes CVE) TRAITÉES ; 19 devenue LIMITE ASSUMÉE (décision du superviseur ;
+MCP Inspector 0.13.0 ne révèle pas sa version) ; 25 et 26 nouvelles (portée des
+mesures ; identité déclarative). Quatre postures de la 9-bis : fiches analyste et
+document DPO complétés (traité) ; menaces contre l'outil complétées dans
+docs/MODELE_DE_MENACE.md.
