@@ -319,7 +319,11 @@ limite ne s'applique pas. Plan : fenêtre glissante conservée entre fragments
 (état par couple poste et serveur), puis mesure A/B avec une rafale volontaire.
 
 ## 21. Un constat est un ÉTAT, un SIEM lit des ÉVÉNEMENTS
-Gravité : MODÉRÉE. Statut : OUVERTE (posture analyste SOC, M9.7). Le pipeline
+Gravité : MODÉRÉE. Statut : TRAITÉE (9B.3, décision 3 du superviseur) : journal
+d'événements en AJOUT SEUL (création, hausse, clôture), règles du manager Wazuh
+validées par wazuh-logtest (16 événements, 16 bonnes règles). Reste : la lecture
+du fichier par le collecteur de Wazuh (logcollector) n'a pas été mesurée (manager
+seul, sans agent). Texte d'origine (M9.7) : Le pipeline
 VIDE puis réécrit `logs/mcp-sentinel-constats.log` à chaque passage
 (scripts/run_pipeline.sh). Un collecteur qui suit la fin d'un fichier (Wazuh)
 pourrait relire tous les constats à chaque passage (doublons) ou en manquer

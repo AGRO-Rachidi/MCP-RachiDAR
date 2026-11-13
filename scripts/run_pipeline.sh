@@ -54,7 +54,14 @@ echo "      Événements bruts -> $LOG_ALERTES ; graphe -> $LOG_GRAPHE"
 LOG_CONSTATS="${LOG_CONSTATS:-logs/mcp-sentinel-constats.log}"
 : > "$LOG_CONSTATS"
 "$PY" analyzer/constats.py "$LOG_ALERTES" -g "$LOG_GRAPHE" -o "$LOG_CONSTATS"
-echo "      Constats -> $LOG_CONSTATS"
+echo "      Constats (état, réécrit à chaque passage) -> $LOG_CONSTATS"
+# 9B.3 : ce que le SIEM (Wazuh) doit suivre, c'est ce journal d'ÉVÉNEMENTS en
+# AJOUT SEUL (création, hausse de sévérité, clôture d'un constat), jamais
+# l'instantané ci-dessus. L'état entre deux passages est gardé à côté.
+LOG_EVT_CONSTATS="${LOG_EVT_CONSTATS:-logs/mcp-sentinel-constats-evenements.log}"
+"$PY" analyzer/transitions_constats.py "$LOG_CONSTATS" --etat logs/etat-constats.json \
+    --sortie "$LOG_EVT_CONSTATS"
+echo "      Événements de constats pour le SIEM (ajout seul) -> $LOG_EVT_CONSTATS"
 
 echo "[2/4] Validation fonctionnelle (corpus interne) + règles Sigma"
 "$PY" tests/validation_detection.py || true

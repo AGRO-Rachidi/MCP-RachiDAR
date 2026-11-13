@@ -1201,6 +1201,38 @@ analysé seul. Limites : la fenêtre (60 s) borne ce que
 voient les règles sans fenêtre propre (HOTES_MULTIPLES) ; sur une capture ou un
 journal complet (évaluations publiées), la limite ne s'appliquait déjà pas.
 
+### 9B.3 Constats vers un SIEM : événements de transition, validés par wazuh-logtest
+
+`analyzer/transitions_constats.py` compare les constats du passage à l'état du passage
+précédent et n'écrit, EN AJOUT SEUL, que les transitions : CREATION, HAUSSE de
+sévérité, CLOTURE (24 h sans nouvelle preuve, ou disparition). Règles du manager Wazuh
+`rules/wazuh/mcp_sentinel_rules.xml` (décodeur JSON intégré, aucun décodeur maison).
+
+Banc `scripts/valider_wazuh.sh` : événements RÉELS (démonstration corrigée de M9.7,
+trafic GÉNÉRÉ PAR NOUS, et serveur tiers s20 de M9.6), un passage après chaque
+événement brut (184 passages), puis un passage deux jours plus tard ; manager JETABLE
+`wazuh/wazuh-manager:4.14.0`
+(`sha256:d2387a8304391600154c7b8604b390c8b798ec1403b5f1f707703bafdb230f84`, déjà
+présente sur la machine ; le conteneur Wazuh existant n'est pas touché), sans réseau,
+sans indexeur ; mémoire du manager 384 Mo, 3,8 Go encore disponibles. Preuves :
+`docs/wazuh_9b3/`.
+
+- 16 transitions (7 créations, 2 hausses, 7 clôtures), 16 réponses de wazuh-logtest,
+  16 règles conformes (CRITIQUE 100701 niveau 12, HAUTE 100702 niveau 10, MOYENNE
+  100703 niveau 7, BASSE 100704 niveau 4, clôture 100705 niveau 3).
+- Hausse RÉELLE sur s20 : accès sans authentification créé en BASSE (server/discover
+  refusé en 400), puis MOYENNE (initialize accepté), puis HAUTE (tools/list accepté).
+- Lignes que le SIEM aurait lues sur les 184 passages : A (instantané réécrit à chaque
+  passage) 1 233 ; B (transitions seules) 10, plus 6 clôtures au passage final.
+- Défauts de MON banc, corrigés avant publication : wazuh-logtest interrogé dès
+  l'apparition de son socket, avant que l'analyseur réponde ; option `-q` muette ;
+  une session par ligne, qui se fermait avant la réponse (seule la dernière était
+  écrite). Les erreurs `dbsync` et `wdb` du journal de ce manager isolé (sans
+  réseau ni base d'agents) n'affectent pas l'analyse des règles.
+- Limites : le collecteur de fichiers de Wazuh (logcollector) n'a pas été mesuré ;
+  le délai de clôture (24 h) est un choix, à valider en M13.7 ; l'événement porte
+  encore les étiquettes CVE génériques des constats (corrigées en 9B.1).
+
 ### 9B.4 Lecture des refus 400/422 et 403 : SDK TypeScript officiels et serveur tiers
 
 Bancs `scripts/banc_ordre_barrieres.sh` (cible `targets/ts-ordre-barrieres`, montée

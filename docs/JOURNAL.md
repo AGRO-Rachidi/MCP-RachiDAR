@@ -1317,3 +1317,13 @@ réécriture de l'historique Git (nettoyage par un nouveau dépôt public en Mis
 - Score A 0, score B 2 (deux sondes) sur la capture HTTPS du point j ; CTU-32 : 0
   (par construction, dit comme tel).
 
+### 9B.3 Constats vers un SIEM
+- transitions_constats.py (création, hausse, clôture ; état atomique ; ajout seul),
+  branché dans run_pipeline.sh ; 4 tests ; règles Wazuh 100700 à 100705.
+- Validation avec le manager seul et wazuh-logtest (consigne) : 16/16 ; mémoire du
+  manager 384 Mo (pas d'arrêt nécessaire).
+- Mes erreurs sur le banc : trois défauts d'interrogation de wazuh-logtest (socket
+  prêt trop tôt, -q muet, session par ligne) ; une écriture du fichier d'événements
+  supprimée par un remplacement de texte trop large, rétablie avant le passage.
+- Score A/B du volume vu par le SIEM : 1 233 lignes contre 10 (+6 clôtures).
+
