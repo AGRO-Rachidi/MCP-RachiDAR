@@ -1381,3 +1381,19 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
   premier Dockerfile forçait HOST=0.0.0.0 (recopié de la cible 0.13.0) : retiré,
   le test porte sur la configuration PAR DÉFAUT, sans contournement.
 
+### M10.1 Modèle de menace de l'outil
+- docs/MODELE_DE_MENACE_OUTIL.md : 5 attaquants, 16 composants, statut « constaté »,
+  « à confirmer » ou « mesuré » pour chaque ligne.
+- Constaté par lecture : requêtes Neo4j toutes paramétrées ; yaml.safe_load partout ;
+  aucun socket Docker monté ni conteneur privilégié. MAIS : tableau de bord sans
+  authentification, sans jeton CSRF, sans en-têtes de sécurité, sans contrôle du Host ;
+  actions SOAR par le démon Docker de l'hôte ; adresse et port insérés tels quels dans
+  des attributs onclick (piste de XSS stockée) ; vis.js 4.21.0 chargé depuis un CDN
+  sans empreinte d'intégrité ; conteneurs sans utilisateur non root ni capacités
+  retirées ; Flask épinglé 3.1.0 dans requirements.txt mais 3.0.3 exécuté.
+- Outils de la mission (accord d'AGRO) : versions publiées depuis au moins deux
+  semaines, dossier jetable mesures/outils-securite/. Mon estimation annoncée
+  (« environ 1 Mo ») était fausse : 90 Mo avec les dépendances de pip-audit et
+  cyclonedx-bom ; Hypothesis isolé seul (6,7 Mo) pour ne pas remplacer des paquets
+  d'Anaconda (conflits de versions signalés par pip).
+
