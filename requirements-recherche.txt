@@ -1,0 +1,17 @@
+# MCP-SENTINEL : dépendances des scripts de RECHERCHE (pas de l'outil)
+#
+# Pourquoi un fichier à part : scripts/classifieur_tls.py (étude M9.4, classifieur
+# TLS jugé non concluant) a besoin de NumPy et scikit-learn. L'outil de détection,
+# lui, n'en a pas besoin : les mettre dans requirements.txt imposerait environ
+# 100 Mo de calcul scientifique à chaque utilisateur.
+# Pourquoi ces versions : ce sont celles qui ont PRODUIT les résultats publiés de
+# M9.4 (Anaconda de la machine de développement) ; les épingler rend l'étude
+# reproductible. Alternatives écartées : les ajouter à requirements.txt (lourd pour
+# tous) ; faire sauter le test d'import en leur absence (cacherait une panne).
+# Oubli corrigé le 2026-11-14 : la CI échouait depuis la mission 9 sur
+# « No module named 'numpy' » (1 test sur 293, puis sur 322).
+#
+# Installation : pip install -r requirements.txt -r requirements-recherche.txt
+
+numpy==1.26.4
+scikit-learn==1.4.2

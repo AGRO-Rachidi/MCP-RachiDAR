@@ -1420,3 +1420,31 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
   de commande (variable perdue dans un sous-shell ; tableau de bord de test resté
   actif, retrouvé par son port et arrêté) ; hachage leurre recalculé à chaque essai.
 
+
+### Correctif : la CI de GitHub échouait depuis la mission 9 (découvert le 2026-11-14)
+- Signalé par AGRO (courriels de GitHub « Run failed »), PAS repéré par moi : je ne
+  lançais les tests que dans l'Anaconda local. Toutes les exécutions depuis la clôture
+  de la mission 9 (2026-11-12, main et mission-9 ; puis main et mission-9bis le
+  2026-11-13) étaient rouges.
+- Cause unique : tests/test_imports_tous_modules.py importe scripts/classifieur_tls.py
+  (étude M9.4), qui exige NumPy et scikit-learn, absents de requirements.txt. Résultat
+  sur GitHub : 1 échec, 292 puis 321 passés. Sigma et contrôle des fuites non atteints
+  (étapes suivantes), donc NON vérifiés par la CI pendant cette période.
+- Portée (règle 8) : aucun chiffre de détection n'est faux ; mais « pytest 293 / 322
+  passés » des missions 9 et 9-bis n'était vrai QUE sur la machine de développement,
+  pas dans un environnement propre. Les missions ont été validées sur cette base.
+- Correction : requirements-recherche.txt (numpy 1.26.4, scikit-learn 1.4.2, les
+  versions qui ont produit les résultats de M9.4), installé par la CI ; l'outil reste
+  léger. Écartés : les ajouter à requirements.txt (environ 100 Mo pour chaque
+  utilisateur) ; sauter le test en leur absence (cacherait la panne).
+- Vérifié dans un conteneur nu python:3.12.11-slim, avec les seuls fichiers du dépôt
+  (comme GitHub) : pytest 343 passés (dont l'import du script d'audit de M10.3, alors en
+  cours ; 342 sans lui), sigma 0 erreur ; contrôle des fuites sur l'hôte
+  (l'image n'a pas git) : 0 fuite, 2 exceptions justifiées. Preuve :
+  mesures/m10/ci_locale.txt (non versionné). La CI réelle ne sera verte qu'après la
+  poussée par AGRO ; main reste rouge jusqu'à la fusion (ou un report du correctif).
+- Correction de méthode : avant chaque commit, reproduire la CI dans ce conteneur nu,
+  et après chaque poussée d'AGRO, lire « gh run list ».
+- Reste signalé par GitHub : avertissement « Node.js 20 is deprecated » pour
+  actions/checkout@v4 et actions/setup-python@v5 (sans effet aujourd'hui) ; à traiter
+  en M10.5 avec l'épinglage des actions par empreinte.
