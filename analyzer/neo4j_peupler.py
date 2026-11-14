@@ -40,7 +40,8 @@ import constats as cst                  # M9.7 : PRINCIPE et constats (source un
 # Pourquoi : aucun mot de passe en dur dans un fichier versionné.
 URI      = os.getenv("NEO4J_URI",      "bolt://localhost:7687")
 USER     = os.getenv("NEO4J_USER",     "neo4j")
-PASSWORD = os.getenv("NEO4J_PASSWORD", "change-me-in-env-file")
+# M10.3 : plus de valeur de repli (elle était connue de tous) ; contrôlée dans main().
+PASSWORD = os.getenv("NEO4J_PASSWORD") or None
 # Fenêtre d'agrégation des alertes (secondes), configurable (M6.7.2).
 FENETRE_ALERTES = int(os.getenv("MCP_FENETRE_ALERTES", "60"))
 
@@ -498,7 +499,8 @@ def afficher_resume(session):
         print(f"    {r['agent']} --invoke({r['nb']}x, {statut})--> "
               f"{r['outil']} @ {r['serveur_ip']}:{r['serveur_port']}")
 
-    print("\n  Interface graphique : http://localhost:7474")
+    # M10.3 : l'interface web de Neo4j (7474) est coupée ; la carte est celle du tableau de bord.
+    print("\n  Carte du graphe : tableau de bord, http://127.0.0.1:5000")
     print("=" * 68 + "\n")
 
 
@@ -523,6 +525,8 @@ def main():
     chemin_alertes = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("logs/mcp-sentinel.log")
     chemin_graphe  = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("logs/mcp-graph.log")
 
+    if not PASSWORD:
+        sys.exit("[ERREUR] NEO4J_PASSWORD absent : le définir dans .env (voir .env.example)")
     print(f"[COUCHE 4] Connexion à Neo4j sur {URI}...")
     driver = GraphDatabase.driver(URI, auth=(USER, PASSWORD))
 

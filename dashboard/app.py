@@ -60,6 +60,8 @@ ORDRE_SEVERITE = {"CRITIQUE": 0, "HAUTE": 1, "MOYENNE": 2, "BASSE": 3}
 # ---------------------------------------------------------------------------
 
 def neo4j_driver():
+    if not NEO4J_PASSWORD:          # M10.3 : aucun mot de passe de repli
+        return None
     try:
         d = GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD))
         d.verify_connectivity()

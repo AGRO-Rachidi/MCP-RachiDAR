@@ -86,7 +86,7 @@ mcp-sentinel-lab/
 ├── rules/sigma/                # Règles Sigma (13, sur les constats depuis M9.7) ; rules/wazuh/ : requêtes Lucene
 ├── scripts/                    # Capture sans sudo, génération de trafic réel,
 │                               # journaux Zeek, comparaison attendu/obtenu, corpus
-├── tests/                      # pytest (342 tests) + fixtures réelles étiquetées
+├── tests/                      # pytest (347 tests) + fixtures réelles étiquetées
 ├── docs/                       # Références, Zeek, désynchronisation, MITRE,
 │                               # état de l'art, proposition d'évaluation, journal
 └── docker-compose.yml          # Orchestration du labo (ports liés à 127.0.0.1)
@@ -118,7 +118,7 @@ Sans Docker, à partir des captures réelles versionnées :
 ```bash
 git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
 pip install -r requirements.txt --break-system-packages
-pytest -q                                          # 342 tests
+pytest -q                                          # 347 tests
 python3 scripts/evaluer_corpus.py                  # validation sur le corpus public
 sigma check rules/sigma/*.yml                      # 0 erreur attendu
 ```
@@ -172,6 +172,11 @@ docker exec -it sentinel-neo4j cypher-shell -u neo4j -p 'ANCIEN' -d system \
     "ALTER CURRENT USER SET PASSWORD FROM 'ANCIEN' TO 'NOUVEAU';"
 # puis reporter NOUVEAU dans .env (NEO4J_PASSWORD=NOUVEAU), jamais dans le dépôt
 ```
+
+Depuis M10.3, `NEO4J_PASSWORD` est OBLIGATOIRE (aucune valeur par défaut) et le
+conteneur Neo4j tourne durci (non root, lecture seule, sans capacités, interface
+web 7474 coupée) : voir `docs/DURCISSEMENT_DEPLOIEMENT.md` et vérifier avec
+`python3 scripts/audit_deploiement.py --execution`.
 
 L'image est épinglée sur `5.26.31`, la version qui a initialisé le volume du
 labo : démarrer une version plus ancienne sur ces données serait une

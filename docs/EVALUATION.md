@@ -1397,6 +1397,29 @@ Vérifié en lecture seule, dans le labo, le 2026-11-13 (point 5 de la validatio
 version publiée) répond 401 sur /api/config et ne sert à /config que la page de
 l'application. Fuite couverte par la correction connue ; rien à divulguer.
 
+### M10.3 Durcissement du déploiement
+
+Grille `scripts/audit_deploiement.py`, LA MÊME pour les deux scores (25 critères : 9
+sur Neo4j, 7 sur Zeek en direct, 4 sur les secrets, 5 sur le conteneur Neo4j en
+marche). Score A : arbre du commit a1638f7 (git archive) et conteneur d'alors ; score
+B : arbre durci et conteneur recréé sur le VRAI volume (745 nœuds, 738 relations
+intacts, écriture vérifiée). Guide : docs/DURCISSEMENT_DEPLOIEMENT.md ; preuves :
+docs/deploiement_m10/.
+
+| Domaine | A | B |
+|---|---|---|
+| Neo4j (configuration) : non root, lecture seule, capacités, élévation, mémoire, processeur, processus, mot de passe sans repli, ports locaux | 3/9 | 9/9 |
+| Zeek en direct : non root, capacités, élévation, lecture seule, mémoire, processus, code en lecture seule | 1/7 | 6/7 |
+| Secrets : droits de .env, mot de passe différent de l'exemple, clé de session, aucun repli dans le code | 0/4 | 4/4 |
+| Conteneur Neo4j en marche (docker inspect) | 0/5 | 5/5 |
+| **Total** | **4/25** | **24/25** |
+
+Critère rouge restant, publié tel quel : Zeek root (la capture est refusée à un compte
+ordinaire, essai M10.3). La partie « en marche » du score A a été mesurée sur
+l'ancien conteneur avant sa recréation ; le critère « aucun repli dans le code » a été
+élargi au Python AVANT la mesure B et le score A remesuré (toujours rouge : trois
+fichiers). Garde-fou CI : tests/test_audit_deploiement.py.
+
 ### M10.6 Auto-pentest du tableau de bord (premier volet) et M10.2
 
 Banc `scripts/banc_autopentest.sh` (Neo4j JETABLE sans volume, une cible du labo,

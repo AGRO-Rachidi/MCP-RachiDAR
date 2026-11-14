@@ -1,0 +1,131 @@
+{
+ "satisfaits": 24,
+ "total": 25,
+ "criteres": [
+  {
+   "critere": "neo4j : utilisateur non root",
+   "ok": true,
+   "detail": "user=7474:7474"
+  },
+  {
+   "critere": "neo4j : système de fichiers en lecture seule",
+   "ok": true,
+   "detail": "read_only=True"
+  },
+  {
+   "critere": "neo4j : toutes les capacités Linux retirées",
+   "ok": true,
+   "detail": "cap_drop=['ALL'] cap_add=None"
+  },
+  {
+   "critere": "neo4j : pas d'élévation de privilèges",
+   "ok": true,
+   "detail": "security_opt=['no-new-privileges:true']"
+  },
+  {
+   "critere": "neo4j : limite de mémoire",
+   "ok": true,
+   "detail": "mem_limit=1g"
+  },
+  {
+   "critere": "neo4j : limite de processeur",
+   "ok": true,
+   "detail": "cpus=1"
+  },
+  {
+   "critere": "neo4j : limite du nombre de processus",
+   "ok": true,
+   "detail": "pids_limit=512"
+  },
+  {
+   "critere": "neo4j : mot de passe obligatoire, sans valeur de repli",
+   "ok": true,
+   "detail": "NEO4J_AUTH=neo4j/${NEO4J_PASSWORD:?NEO4J_PASSWORD manquant, voir .env.example}"
+  },
+  {
+   "critere": "neo4j : ports liés à 127.0.0.1 seulement",
+   "ok": true,
+   "detail": "ports=['127.0.0.1:7687:7687']"
+  },
+  {
+   "critere": "zeek : utilisateur non root",
+   "ok": false,
+   "detail": "user=\"0:$(id"
+  },
+  {
+   "critere": "zeek : toutes les capacités retirées puis seulement NET_RAW et NET_ADMIN",
+   "ok": true,
+   "detail": "cap-drop ALL=oui cap-add=['NET_ADMIN', 'NET_RAW']"
+  },
+  {
+   "critere": "zeek : pas d'élévation de privilèges",
+   "ok": true,
+   "detail": "no-new-privileges présent"
+  },
+  {
+   "critere": "zeek : système de fichiers en lecture seule",
+   "ok": true,
+   "detail": "--read-only présent"
+  },
+  {
+   "critere": "zeek : limite de mémoire",
+   "ok": true,
+   "detail": "présente"
+  },
+  {
+   "critere": "zeek : limite du nombre de processus",
+   "ok": true,
+   "detail": "présente"
+  },
+  {
+   "critere": "zeek : code du dépôt monté en lecture seule",
+   "ok": true,
+   "detail": "montages=['$PWD:/data:ro', '$LOGS_ZEEK:/out']"
+  },
+  {
+   "critere": ".env lisible par son seul propriétaire",
+   "ok": true,
+   "detail": "droits=0o600"
+  },
+  {
+   "critere": ".env : mot de passe Neo4j différent de la valeur d'exemple",
+   "ok": true,
+   "detail": "personnalisé (non affiché)"
+  },
+  {
+   "critere": ".env : clé de session du tableau de bord fixée",
+   "ok": true,
+   "detail": "présente (non affichée)"
+  },
+  {
+   "critere": "code : aucun mot de passe de repli écrit en dur",
+   "ok": true,
+   "detail": "fautifs=[]"
+  },
+  {
+   "critere": "exécution : utilisateur non root",
+   "ok": true,
+   "detail": "User='7474:7474'"
+  },
+  {
+   "critere": "exécution : lecture seule",
+   "ok": true,
+   "detail": "ReadonlyRootfs=True"
+  },
+  {
+   "critere": "exécution : capacités retirées",
+   "ok": true,
+   "detail": "CapDrop=['ALL']"
+  },
+  {
+   "critere": "exécution : pas d'élévation",
+   "ok": true,
+   "detail": "SecurityOpt=['no-new-privileges:true']"
+  },
+  {
+   "critere": "exécution : limites mémoire et processus",
+   "ok": true,
+   "detail": "Memory=1073741824 PidsLimit=512"
+  }
+ ]
+}

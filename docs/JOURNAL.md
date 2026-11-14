@@ -1448,3 +1448,32 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
 - Reste signalé par GitHub : avertissement « Node.js 20 is deprecated » pour
   actions/checkout@v4 et actions/setup-python@v5 (sans effet aujourd'hui) ; à traiter
   en M10.5 avec l'épinglage des actions par empreinte.
+
+### M10.3 Durcissement du déploiement
+- Grille d'audit écrite AVANT les corrections (scripts/audit_deploiement.py). Score A
+  4/25, score B 24/25 (EVALUATION, section M10.3).
+- Neo4j : non root (7474), lecture seule, cap_drop ALL, no-new-privileges, 512
+  processus, mot de passe obligatoire. Essais : lecture seule seule -> échec à
+  l'écriture de neo4j.conf ; dossiers en mémoire -> JNA refuse un /tmp non exécutable ;
+  /tmp exécutable -> démarre (Neo4j jetable) ; sur le vrai volume, /tmp de 64 Mo trop
+  petit pour décompresser Neo4j Browser (106 Mo mesurés), « No space left on
+  device » puis arrêt du serveur, conteneur relancé en boucle quelques minutes.
+  Décision : interface web COUPÉE (l'outil n'utilise que Bolt) plutôt que 106 Mo de
+  RAM en plus ou un /tmp disque inscriptible et exécutable qui survit.
+- Zeek en direct : root conservé (essai : capture refusée à un compte ordinaire),
+  mais sans capacités superflues, lecture seule, plafonds. Alternative setcap soumise
+  au superviseur (incompatible avec no-new-privileges).
+- Secrets : mots de passe de repli retirés de demo_continue.sh, dashboard/config.py,
+  analyzer/neo4j_peupler.py (ma grille ne regardait d'abord que les scripts shell :
+  élargie, A remesuré) ; .env.example sans valeur. Sur accord d'AGRO : mot de passe
+  Neo4j de la base du labo changé (ALTER USER, ancien refusé vérifié), clé de session
+  ajoutée, .env en 600 (ancien .env sauvegardé, ignoré par Git).
+- Limites : Neo4j ne lit NEO4J_AUTH qu'à la création du volume (documenté) ; journaux
+  Neo4j perdus au redémarrage ; tableau de bord et intermédiaire hors conteneur ;
+  cibles et bancs hors périmètre ; audit par motifs. Nombre de fils Bolt (400) lu dans
+  le serveur (SHOW SETTINGS), pas cité de mémoire.
+- Mon erreur, vue en relisant le diff avant commit : Zeek root SANS capacités ne peut
+  plus écrire dans le dossier de journaux de la démo (créé par mktemp, droits 700, à
+  l'utilisateur de l'hôte) : la démo en direct aurait tourné sans aucun journal Zeek.
+  Corrigé : Zeek reçoit le groupe de l'hôte (--user 0:gid), dossier en 770 ; essai :
+  journaux écrits, lisibles par l'hôte.
