@@ -47,6 +47,7 @@ import argparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mcp_common import (                      # noqa: E402
+    charger_json,
     MCP_METHODS, META_VERSION, ecrire_jsonl, evaluer_requete,
     verifier_incoherence_host,
     detecter_version_protocole, verifier_desync,
@@ -100,7 +101,13 @@ def lire_http_log(chemin):
         return []
     # JSON : chaque ligne est un objet JSON (LogAscii::use_json=T)
     if contenu[0].lstrip().startswith("{"):
-        return [json.loads(l) for l in contenu]
+        # M10.4 : une ligne tronquée (rotation pendant l'écriture), piégée ou qui
+        # n'est pas un objet est ignorée et COMPTÉE ; avant, elle arrêtait tout.
+        enregs = [d for d in map(charger_json, contenu) if isinstance(d, dict)]
+        if len(enregs) < len(contenu):
+            print(f"[AVERTISSEMENT] {chemin} : {len(contenu) - len(enregs)} ligne(s) "
+                  "illisible(s) ignorée(s)", file=sys.stderr)
+        return enregs
     # Sinon TSV avec en-têtes #fields / #types
     return _lire_tsv(contenu)
 
@@ -150,13 +157,15 @@ def ts_epoch(enreg):
     if v in (None, "", "-"):
         return None
     try:
-        return float(v)
+        t = float(v)
     except (TypeError, ValueError):
-        pass
-    try:
-        return datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp()
-    except ValueError:
-        return None
+        try:
+            t = datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp()
+        except (ValueError, OverflowError):
+            return None
+    # M10.4 : NaN, infini ou date hors de l'an 1970..9999 rendaient la conversion en
+    # date impossible plus loin (OverflowError) : horodatage illisible.
+    return t if 0 <= t < 253402300800 else None
 
 
 def borne_date(texte, fin=False):
@@ -179,8 +188,13 @@ def _iso(t):
     return datetime.fromtimestamp(t, tz=timezone.utc).isoformat() if t is not None else ""
 
 
-def _val(enreg, cle, defaut=""):
+def _val(enreg, cle, defaut="", liste_ok=False):
     v = enreg.get(cle, defaut)
+    # M10.4 : un champ attendu SCALAIRE qui arrive en liste ou en objet (journal
+    # altéré ; Zeek ne le produit pas) est traité comme absent. Seuls les champs
+    # vecteurs de Zeek (cert_chain_fps) sont lus avec liste_ok=True.
+    if isinstance(v, (list, dict)) and not liste_ok:
+        return ""
     # Zeek note les champs absents "-" en TSV ("(empty)" pour un ensemble vide)
     return "" if v in ("-", "(empty)", None) else v
 
@@ -199,7 +213,7 @@ def _booleen(valeur):
 def _chemin_uri(uri):
     """Chemin seul de l'URI : sans query (?), sans fragment (#), sans slash
     final superflu. '/mcp/' et '/mcp?x=1' donnent '/mcp'."""
-    chemin = uri.split("?", 1)[0].split("#", 1)[0]
+    chemin = str(uri).split("?", 1)[0].split("#", 1)[0]     # M10.4 : uri numérique
     if len(chemin) > 1:
         chemin = chemin.rstrip("/")
     return chemin or "/"
@@ -455,7 +469,7 @@ def identites_certificat(chemin_http):
         return []
     sortie = []
     for e in lire_http_log(ssl):     # même lecteur JSON/TSV
-        fps = _val(e, "cert_chain_fps")
+        fps = _val(e, "cert_chain_fps", liste_ok=True)
         if isinstance(fps, str):
             fps = [x for x in fps.split(",") if x and x != "-"]
         if not fps:

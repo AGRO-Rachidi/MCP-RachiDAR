@@ -1477,3 +1477,28 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
   l'utilisateur de l'hôte) : la démo en direct aurait tourné sans aucun journal Zeek.
   Corrigé : Zeek reçoit le groupe de l'hôte (--user 0:gid), dossier en 770 ; essai :
   journaux écrits, lisibles par l'hôte.
+
+### M10.4 Fuzzing des parseurs (premier volet) et déni de service par le trafic (M10.6)
+- 18 cibles Hypothesis (tests/test_fuzz_parseurs.py). Dix défauts F1 à F10, tous du
+  même type : une entrée inattendue lève une exception et ARRÊTE le parseur (détail et
+  classement par attaquant : docs/FUZZING.md). Trois sont déclenchables par n'importe
+  qui sur le réseau observé (F1, F2, F10 : un seul paquet arrêtait l'analyse de toute
+  la capture PCAP) ; deux par un serveur sondé hostile ; cinq par un journal altéré.
+- Corrigés, et figés par 14 tests déterministes dont 13 échouent sur le code d'avant
+  (04193a7), vérifié en rejouant les tests sur cet arbre.
+- Évasion découverte en corrigeant : écarter un corps trop profond aurait laissé
+  passer une requête MCP cachée dedans. Vérifié dans le labo : le SDK TypeScript 1.23.0
+  EXÉCUTE tools/list et tools/call aux paramètres imbriqués 20 000 fois (le SDK Python
+  2.3.0 les refuse). D'où une lecture de secours (méthode seule) ; le nom de l'outil
+  n'y est pas identifié (limite, objection à inscrire).
+- Score A/B (capture générée par nous, scripts/generer_pcap_dos.py) : sonde PCAP A
+  plantage, 0 requête MCP sur 4 ; B 4 sur 4. Zeek A et B 4 sur 4 (le paquet lit le
+  texte, il était déjà robuste).
+- Mes erreurs : premier banc mal écrit (fixtures pytest placées après les arguments
+  générés, quatre cibles non exécutées) ; première capture avec des crochets non
+  refermés (JSON invalide, donc sans valeur pour l'évasion) : refaite en JSON valide ;
+  durée de la campagne sous-estimée (30 min annoncées, 9 cibles sur 18 en 38 min).
+- Dépendance : hypothesis==6.170.14 dans requirements.txt (justification en
+  commentaire ; la CI joue le profil ci à chaque poussée).
+- Campagne complète : à mesurer (second volet de M10.4).
+

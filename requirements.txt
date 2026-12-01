@@ -20,5 +20,13 @@ pysigma-backend-opensearch==2.0.3  # Backend OpenSearch/Wazuh pour sigma-cli (é
 # ---- Tests et validation (tests/) ----
 pytest>=8.0.0                 # Suite de tests automatisés (sans scapy ni Docker)
 PyYAML>=6.0                   # Vérification structurelle des règles Sigma
+# M10.4 : fuzzing des parseurs (tests/test_fuzz_parseurs.py). Pourquoi Hypothesis :
+# bibliothèque de référence des tests par propriétés en Python, s'intègre à pytest
+# (déjà utilisé), réduit chaque plantage au plus petit exemple, une seule dépendance
+# (sortedcontainers), licence MPL-2.0, 6,7 Mo. Écartées : atheris (guidé par la
+# couverture, mais module natif compilé avec libFuzzer : plus lourd à installer et
+# à maintenir ici) ; pythonfuzz (moins répandu ; état de maintenance NON VÉRIFIÉ).
+# Version épinglée = celle de la campagne publiée (docs/FUZZING.md).
+hypothesis==6.170.14
 # Note : tls_metadata.py et validation_detection.py n'utilisent QUE la
 # bibliothèque standard (struct, hashlib, json), aucune dépendance externe.

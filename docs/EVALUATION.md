@@ -1420,6 +1420,21 @@ l'ancien conteneur avant sa recréation ; le critère « aucun repli dans le cod
 élargi au Python AVANT la mesure B et le score A remesuré (toujours rouge : trois
 fichiers). Garde-fou CI : tests/test_audit_deploiement.py.
 
+### M10.4 et M10.6 : déni de service et évasion par trafic malformé
+
+Capture générée par nous (scripts/generer_pcap_dos.py) : deux corps de déni de
+service pur, trois requêtes MCP piégées (deux réellement exécutées par le SDK
+TypeScript 1.23.0 du labo), une requête MCP légitime. Score A : commit 04193a7.
+
+| Sonde | A | B |
+|---|---|---|
+| PCAP | plantage (RecursionError) ; 0 requête MCP sur 4 détectée | 4 sur 4 |
+| Zeek 9.0.0 + paquet | 4 sur 4 | 4 sur 4 |
+
+Fuzzing : dix défauts F1 à F10 corrigés, 14 tests de régression (13 échouent sur A).
+Détail, méthode et limites : docs/FUZZING.md. Campagne complète (durée, nombre de
+cas) : à publier.
+
 ### M10.6 Auto-pentest du tableau de bord (premier volet) et M10.2
 
 Banc `scripts/banc_autopentest.sh` (Neo4j JETABLE sans volume, une cible du labo,

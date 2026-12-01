@@ -55,7 +55,7 @@ def est_requete_mcp(rpc):
     if not isinstance(rpc, dict):
         return False
     methode = rpc.get("method", "")
-    if methode not in MCP_METHODS:
+    if not isinstance(methode, str) or methode not in MCP_METHODS:   # M10.4 (F10)
         return False
     if methode == "initialize":
         params = rpc.get("params") or {}
@@ -162,6 +162,74 @@ def parser_reponse_http(payload):
     return {"corps": corps}
 
 
+def _entier(chiffres):
+    """Entier JSON : converti s'il est raisonnable, GARDÉ EN TEXTE sinon.
+
+    M10.4 : au-delà de 4 300 chiffres, Python refuse la conversion (ValueError).
+    Refuser tout le message permettait de cacher une requête MCP derrière un « id »
+    géant (le serveur, lui, peut l'accepter) ; on garde le message, l'entier en texte.
+    """
+    return int(chiffres) if len(chiffres) <= 4000 else chiffres
+
+
+def _decoder(texte):
+    """(valeur, None) si le JSON est lisible ; (None, raison) sinon, sans lever.
+
+    raison = "profondeur" (imbrication trop profonde pour Python : RecursionError)
+    ou "illisible" (tout le reste ; JSONDecodeError est une ValueError)."""
+    try:
+        return json.loads(texte, parse_int=_entier), None
+    except RecursionError:
+        return None, "profondeur"
+    except ValueError:
+        return None, "illisible"
+
+
+def charger_json(texte):
+    """json.loads qui ne lève JAMAIS : None si le texte est illisible.
+
+    M10.4 (fuzzing) : json.loads ne lève pas que JSONDecodeError. Un JSON imbriqué
+    très profondément (« [[[[... » sur 50 000 niveaux) lève RecursionError, un entier
+    de plus de 4 300 chiffres lève ValueError (limite de Python). Un seul paquet ainsi
+    piégé arrêtait l'analyse de toute la capture : déni de service par le trafic.
+    """
+    return _decoder(texte)[0]
+
+
+_JSONRPC_TEXTE = re.compile(r'"jsonrpc"\s*:\s*"2\.0"')
+_METHODE_TEXTE = re.compile(r'"method"\s*:\s*"((?:[^"\\]|\\.){1,200})"')
+
+
+def _rpc_partiel(texte):
+    """Lecture de SECOURS d'un JSON trop profond pour Python (M10.4).
+
+    Sans elle, « {"jsonrpc":"2.0","method":"tools/list","params":[[[[...]]]]} »
+    cachait l'appel à la sonde PCAP alors qu'un serveur peut l'accepter. On relève
+    au niveau du TEXTE la marque JSON-RPC 2.0 et la PREMIÈRE « method », comme le
+    fait déjà le paquet Zeek. Réservée au cas « profondeur » : un corps simplement
+    tronqué garde son comportement d'avant (non-régression du corpus).
+    """
+    debut = texte[:8192]
+    m = _METHODE_TEXTE.search(debut)
+    if not (_JSONRPC_TEXTE.search(debut) and m):
+        return None
+    methode = charger_json('"' + m.group(1) + '"')
+    if not isinstance(methode, str):
+        return None
+    return {"jsonrpc": "2.0", "method": methode, "lecture_partielle": True}
+
+
+def _membre_json_rpc(d):
+    """Objet JSON-RPC 2.0 recevable : marque 2.0 et, s'il y a une méthode, un TEXTE.
+
+    M10.4 (F10, campagne de fuzzing) : « "method": {} » faisait planter la règle de
+    désynchronisation (TypeError : objet non hachable). La spécification JSON-RPC 2.0
+    impose une méthode en texte ; un serveur rejette ce message (-32600), la sonde
+    l'écarte donc comme « pas du JSON-RPC », sans planter."""
+    return (isinstance(d, dict) and d.get("jsonrpc") == "2.0"
+            and isinstance(d.get("method", ""), str))
+
+
 def extraire_json_rpc(corps):
     """Renvoie le dict JSON-RPC 2.0 complet, en JSON pur ou en flux SSE.
 
@@ -173,13 +241,11 @@ def extraire_json_rpc(corps):
     """
     if not corps:
         return None
-    try:
-        data = json.loads(corps)
-    except json.JSONDecodeError:
-        data = None
+    data, raison = _decoder(corps)
+    if raison == "profondeur":
+        return _rpc_partiel(corps)
     if isinstance(data, list):
-        membres = [d for d in data
-                   if isinstance(d, dict) and d.get("jsonrpc") == "2.0"]
+        membres = [d for d in data if _membre_json_rpc(d)]
         mcp = [d for d in membres if est_requete_mcp(d)]
         # Dans un lot, on retient la requête MCP la PLUS pertinente pour la
         # sécurité (celle qui déclenche l'inventaire ou l'appel d'outil), pour
@@ -194,17 +260,16 @@ def extraire_json_rpc(corps):
             return mcp[0]
         if membres:
             return membres[0]
-    elif isinstance(data, dict) and data.get("jsonrpc") == "2.0":
+    elif _membre_json_rpc(data):
         return data
     for ligne in corps.split("\n"):
         ligne = ligne.strip()
         if ligne.startswith("data:"):
-            try:
-                data = json.loads(ligne[5:].strip())
-                if data.get("jsonrpc") == "2.0":
-                    return data
-            except Exception:
-                pass
+            data, raison = _decoder(ligne[5:].strip())
+            if raison == "profondeur":
+                data = _rpc_partiel(ligne[5:])
+            if _membre_json_rpc(data):
+                return data
     return None
 
 
@@ -229,6 +294,7 @@ def _est_adresse_ip(nom):
 
 def _nom_hote(host):
     """Nom sans le port, y compris pour une IPv6 entre crochets."""
+    host = host if isinstance(host, str) else ""      # M10.4 : valeur d'un autre type
     if host.startswith("["):
         return host[1:host.find("]")] if "]" in host else host
     return host.split(":")[0]
@@ -380,9 +446,10 @@ def verifier_desync(en_tetes, rpc):
     Pourquoi c'est grave : une passerelle route et filtre sur l'en-tête, le
     serveur exécute le corps (docs/DESYNC.md).
     """
-    rpc = rpc or {}
+    rpc = rpc if isinstance(rpc, dict) else {}
     desaccords = []
     methode_corps = rpc.get("method", "")
+    methode_corps = methode_corps if isinstance(methode_corps, str) else ""   # M10.4 (F10)
     if "mcp-method" in en_tetes and en_tetes["mcp-method"] != methode_corps:
         desaccords.append({"entete": "Mcp-Method",
                            "valeur_entete": en_tetes["mcp-method"],

@@ -44,3 +44,6 @@ FEUILLE_DE_ROUTE.md
 # M10.2 : comptes du tableau de bord (hachés, mais jamais versionnés) et socket de l'intermédiaire Docker
 secrets/
 run/
+
+# M10.4 : base d'exemples d'Hypothesis (locale, jamais versionnée)
+.hypothesis/
