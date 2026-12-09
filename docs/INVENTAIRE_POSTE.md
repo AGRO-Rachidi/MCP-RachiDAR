@@ -66,6 +66,30 @@ avec les tests sur données fabriquées) :
 | Faux secret dans les événements MCP-SENTINEL | 0 |
 | Faux secret dans les sorties BRUTES d'osquery | 1 fichier (processus : la ligne de commande sert à l'identification) |
 
+## Configurations DE PROJET : couverture mesurée (2026-12-03)
+
+Demande du superviseur (point 5) ; arXiv:2611.12377 indique ne pas lire ces fichiers.
+Banc `scripts/banc_osquery_projets.sh` : conteneur osquery 5.17.0 officiel, jetable,
+sans réseau ; 9 configurations de projet (`.mcp.json`, `.cursor/mcp.json`,
+`.vscode/mcp.json`) à des profondeurs et endroits réalistes, 1 témoin global, 1 leurre
+(`mcp.json.bak`, ne doit pas sortir) et 20 000 fichiers ordinaires. La requête testée
+est celle du pack (`mcp_configs_linux`). Preuves : `docs/osquery_projets_m10/`.
+
+| | A (pack du commit e75d7b3) | B (pack corrigé) |
+|---|---|---|
+| Configurations trouvées | **4 sur 10** (3 projets sur 9) | **9 sur 10** (8 projets sur 9) |
+| Leurre sorti | non | non |
+| Durée de la requête | 4 mesures : 2 277, 655, 246, 242 ms | 5 mesures : 2 167, 935, 293, 288, 290 ms |
+
+Les durées élevées sont les premiers passages de chaque série (explication probable,
+non démontrée : démarrage à froid). Sur les mesures stables, la correction coûte
+environ 45 ms par interrogation (une par heure).
+
+Correction : recherche jusqu'à 5 dossiers sous le dossier personnel, et jusqu'à 3 sous
+`/srv`, `/opt` et `/var/www` (requête en deux parties ; ces dernières lignes n'ont pas
+de nom d'utilisateur). Le parcours récursif d'osquery (`%%`) a été essayé et ÉCARTÉ :
+mesuré, il ne liste que des dossiers et n'accepte rien après lui (4 sur 10).
+
 ## Limites
 
 - **Agent nécessaire** : seuls les postes GÉRÉS (osquery installé, en root) sont
@@ -82,3 +106,10 @@ avec les tests sur données fabriquées) :
   « stdio » sous une autre clé. Le graphe local garde trois nœuds erronés du
   premier passage (non supprimés sans accord ; requête de nettoyage proposée
   dans le rapport). À traiter par la fusion des vues (M9.5).
+- Configurations de projet (mesuré le 2026-12-03) : le motif `%` d'osquery ne descend
+  PAS dans les dossiers cachés ; un projet rangé sous `~/.local/...` (ou tout dossier
+  dont le nom commence par un point) n'est pas vu. Au-delà de 5 niveaux sous le
+  dossier personnel, ou ailleurs que `/srv`, `/opt` et `/var/www`, non plus.
+- Requêtes macOS et Windows : configurations globales seulement ; les configurations
+  de projet n'y sont PAS cherchées, faute de pouvoir les tester dans le laboratoire
+  (règle : aucune configuration publiée sans test).

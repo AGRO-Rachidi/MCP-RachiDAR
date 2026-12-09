@@ -1502,3 +1502,36 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
   commentaire ; la CI joue le profil ci à chaque poussée).
 - Campagne complète : à mesurer (second volet de M10.4).
 
+### Gel du 8 décembre, point 5 : configurations MCP de projet dans l'inventaire osquery (2026-12-03)
+- Mesure demandée par le superviseur. Banc jetable (scripts/banc_osquery_projets.sh),
+  même requête lue dans le pack pour A et B. A : 4 configurations sur 10 (projets
+  trouvés à 1 ou 2 niveaux seulement sous le dossier personnel) ; B : 9 sur 10.
+- Mes hypothèses fausses, corrigées par la mesure : je pensais que « % » d'osquery
+  entrait dans les dossiers cachés (non) et que « %% » cherchait des fichiers en
+  profondeur (non : il ne liste que des dossiers). La candidate récursive a été écartée.
+- Durée : une première mesure isolée (2 277 contre 2 167 ms) suggérait « durée
+  égale » ; répétée, elle varie de 242 ms à plus de 2 s selon le démarrage à froid.
+  Publié en fourchette, avec le régime établi (environ 245 et 290 ms).
+- Limites : dossiers cachés, profondeur, macOS et Windows non couverts (non testables
+  ici). Positionnement face à arXiv:2605.22333 rédigé (docs/POSITIONNEMENT_2605_22333.md).
+
+
+### Gel du 8 décembre, points 4, 6 et 7 : référentiels, complémentarité, Fudan (2026-12-03)
+- Point 4 : docs/CORRESPONDANCE_OWASP_MCP38.md. Sources primaires : dépôt OWASP du
+  MCP Top 10 (2025) ; table 3 de MCP-38 (arXiv:2603.18063, lue sur le PDF ; le reste
+  des 49 pages non lu). Les détections rendent visibles 12 des 38 menaces de MCP-38
+  (directement ou en partie) et touchent 5 des 10 catégories OWASP (dont MCP09 et
+  MCP08) ; les 26 autres menaces portent sur le contenu, hors de portée du réseau.
+- Point 6 : docs/COMPLEMENTARITE.md, tableau qualitatif poste, passerelle, réseau,
+  sans aucun chiffre comparé (consigne).
+- Point 7 : docs/POSITIONNEMENT_2605_22333.md. Article de Fudan lu mot à mot du résumé
+  à la section éthique ; fin de la bibliographie par résumé seulement (dit tel quel).
+  Différence : mesure ponctuelle de l'OAuth de serveurs PUBLICS, avec tests actifs,
+  hors réseaux internes ; nous : surveillance continue et passive d'un réseau interne.
+  Deux incohérences relevées dans leur texte (119 serveurs ; 67,5 contre 68,1 %).
+- RÈGLE 8 (erreur de ma part, corrigée) : la veille du 2026-12-01 affirmait, d'après
+  des résumés tiers, que Cloudflare exige le déchiffrement TLS et un client par poste
+  et lit les en-têtes MCP-Protocol-Version, Mcp-Method et Mcp-Name. Les pages primaires
+  (lues le 2026-12-03) ne le disent pas. Corrigé dans VEILLE_2026-12.md et dans le
+  brouillon du résumé de l'article ; l'affirmation figurait aussi dans le point d'étape
+  envoyé au superviseur le 2026-12-01 : à lui signaler.
