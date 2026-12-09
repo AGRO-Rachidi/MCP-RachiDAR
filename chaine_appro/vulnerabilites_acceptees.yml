@@ -1,0 +1,33 @@
+# MCP-SENTINEL, M10.5 : registre des vulnérabilités CONNUES et ACCEPTÉES.
+#
+# Pourquoi un registre écrit : masquer une alerte de pip-audit en silence cacherait
+# un risque ; ici chaque acceptation dit POURQUOI (vérifié dans notre code), JUSQU'À
+# QUAND (date de réexamen) et d'où vient l'avis. scripts/audit_chaine.py ne compte
+# comme acceptée qu'une entrée qui a une justification ET une date de réexamen ; la
+# CI échoue sur toute autre vulnérabilité connue.
+# AUCUNE n'est dans les dépendances de l'OUTIL (requirements.lock : 0 vulnérabilité
+# connue au 2026-12-01) ; les deux ci-dessous ne sont que dans requirements-ci.lock.
+acceptees:
+  - id: PYSEC-2024-110
+    alias: [CVE-2024-5206, GHSA-jw8x-6495-233v]
+    paquet: scikit-learn
+    version: "1.4.2"
+    portee: recherche (scripts/classifieur_tls.py, étude M9.4), jamais installé avec l'outil
+    source: https://api.osv.dev/v1/vulns/PYSEC-2024-110 (consulté le 2026-12-01)
+    justification: >
+      La faille touche TfidfVectorizer (attribut stop_words_ qui garde des jetons
+      d'apprentissage). Ce composant n'est utilisé nulle part dans le dépôt (vérifié
+      par recherche le 2026-12-01). La version 1.4.2 est gardée parce qu'elle a
+      PRODUIT les résultats publiés de M9.4 (reproductibilité). Correctif : 1.5.0.
+    reexamen: "2027-03-01"
+  - id: PYSEC-2026-2447
+    alias: [CVE-2025-69872, GHSA-w8v5-vhqr-4h9v]
+    paquet: diskcache
+    version: "5.6.3"
+    portee: développement (dépendance de pysigma, via sigma-cli), jamais installé avec l'outil
+    source: https://api.osv.dev/v1/vulns/PYSEC-2026-2447 (consulté le 2026-12-01)
+    justification: >
+      Désérialisation pickle du cache : exige qu'un attaquant puisse ÉCRIRE dans le
+      dossier de cache. Ne sert qu'à valider les règles Sigma en CI ou chez le
+      développeur ; aucun correctif publié (avis : toutes versions jusqu'à 5.6.3).
+    reexamen: "2027-03-01"

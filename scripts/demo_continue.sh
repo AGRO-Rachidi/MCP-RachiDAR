@@ -67,13 +67,14 @@ echo "[demo] 2. Zeek EN DIRECT sur $BR"
 # « pcap_error: socket: Operation not permitted »), mais root SANS pouvoirs : toutes
 # les capacités retirées sauf les deux de la capture, aucune élévation possible,
 # disque en lecture seule (seul /out, ses journaux, est inscriptible), mémoire et
-# nombre de processus plafonnés. Vérifié en M10.3 (capture, journaux écrits dans
+# nombre de processus plafonnés. Image figée par empreinte (M10.5). Vérifié en M10.3 (capture, journaux écrits dans
 # le dossier de l'hôte via le groupe).
 docker run -d --rm --name demo-zeek --net=host --user "0:$(id -g)" \
     --cap-drop ALL --cap-add=NET_RAW --cap-add=NET_ADMIN \
     --security-opt no-new-privileges:true --read-only --tmpfs /tmp:size=64m \
     --memory 1g --pids-limit 128 \
-    -v "$PWD:/data:ro" -v "$LOGS_ZEEK:/out" -w /out zeek/zeek:9.0.0 \
+    -v "$PWD:/data:ro" -v "$LOGS_ZEEK:/out" -w /out \
+    zeek/zeek:9.0.0@sha256:70733f4e540ba1608e37e00c6a93d009f79734262c9ec2ba09d90aa9abc16de5 \
     zeek -C -i "$BR" /data/zeek-mcp-sentinel/scripts LogAscii::use_json=T >/dev/null 2>&1
 
 echo "[demo] 3. Dashboard (Flask) en fond"

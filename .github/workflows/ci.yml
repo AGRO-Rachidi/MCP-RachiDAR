@@ -1,6 +1,7 @@
 name: CI MCP-SENTINEL
 
-# Intégration continue légère : tests et validation des règles Sigma.
+# Intégration continue légère : tests, validation des règles Sigma, contrôle des
+# fuites et, depuis M10.5, chaîne d'approvisionnement.
 # Volontairement SANS Docker (pas de conteneurs cibles ici) : on valide la
 # logique de détection et la conformité des règles, pas l'exécution du labo.
 
@@ -9,24 +10,37 @@ on:
     branches: ["**"]
   pull_request:
 
+# M10.5 : moindre privilège. Le jeton de la CI ne peut que LIRE le dépôt : une
+# étape compromise ne pourrait ni pousser du code ni modifier une version publiée.
+permissions:
+  contents: read
+
 jobs:
   tests-et-sigma:
     runs-on: ubuntu-latest
     steps:
+      # M10.5 : actions figées par EMPREINTE DE COMMIT (40 caractères), pas par
+      # étiquette (« v7 ») qu'un attaquant ayant pris le dépôt de l'action pourrait
+      # déplacer vers du code piégé. Versions relevées le 2026-12-01 par l'API GitHub
+      # (dernière publication de chaque action, moteur node24).
       - name: Récupération du dépôt
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false     # le jeton n'est pas laissé dans .git/config
 
       - name: Mise en place de Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
 
-      - name: Installation des dépendances
-        run: |
-          python -m pip install --upgrade pip
-          # requirements-recherche.txt : NumPy et scikit-learn du classifieur M9.4.
-          # Leur oubli a fait échouer la CI depuis la mission 9 (test d'import).
-          pip install -r requirements.txt -r requirements-recherche.txt
+      # M10.5 : installation depuis le VERROU, empreintes SHA-256 EXIGÉES : toutes les
+      # versions (transitives comprises) sont figées, et un paquet modifié d'un seul
+      # octet fait échouer l'installation. Plus de « pip install --upgrade pip » (il
+      # installait la dernière version de pip, non figée).
+      # requirements-ci.lock = outil + développement + recherche (NumPy et scikit-learn
+      # du classifieur M9.4, dont l'oubli a fait échouer la CI depuis la mission 9).
+      - name: Installation des dépendances (verrou, empreintes exigées)
+        run: pip install --require-hashes --no-deps -r requirements-ci.lock
 
       - name: Suite de tests (pytest)
         run: pytest -q
@@ -40,3 +54,16 @@ jobs:
       # de la machine de développement ou un jeton.
       - name: Contrôle des fuites dans les fichiers publiés
         run: python scripts/controle_fuites.py
+
+      # M10.5 : vulnérabilités connues (avis PyPI et OSV) dans les deux verrous, puis
+      # grille de la chaîne d'approvisionnement : la CI échoue sur toute vulnérabilité
+      # qui n'est pas dans chaine_appro/vulnerabilites_acceptees.yml (justifiée et
+      # datée), et sur tout recul (dépendance non figée, empreinte manquante, SBOM non
+      # conforme au verrou, action ou image non figée).
+      - name: Audit des vulnérabilités connues (pip-audit)
+        run: |
+          pip-audit --disable-pip --require-hashes -r requirements.lock \
+            -f json -o audit-outil.json --progress-spinner off || true
+          pip-audit --disable-pip --require-hashes -r requirements-ci.lock \
+            -f json -o audit-ci.json --progress-spinner off || true
+          python scripts/audit_chaine.py --pip-audit audit-outil.json audit-ci.json --exiger

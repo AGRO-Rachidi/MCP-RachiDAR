@@ -47,3 +47,6 @@ run/
 
 # M10.4 : base d'exemples d'Hypothesis (locale, jamais versionnée)
 .hypothesis/
+
+# M10.5 : environnement virtuel Python (README, « Reproduire en 6 commandes »)
+.venv/

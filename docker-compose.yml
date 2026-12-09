@@ -11,7 +11,10 @@ services:
     # relevée dans les journaux du conteneur). Épingler 5.26.0, comme avant,
     # aurait fait démarrer une version plus ANCIENNE sur des données écrites
     # par une plus récente : Neo4j ne garantit pas une telle rétrogradation.
-    image: neo4j:5.26.31-community
+    # M10.5 : image figée par EMPREINTE en plus de l'étiquette. Une étiquette peut être
+    # déplacée sur le registre vers une autre image ; l'empreinte, non. Relevée le
+    # 2026-12-01 sur l'image locale (docker image inspect, RepoDigests).
+    image: neo4j:5.26.31-community@sha256:c7d25c0eeebfe125718d58b72ed5d663c85d0479047733845eb2237c67ce8069
     container_name: sentinel-neo4j
     restart: unless-stopped
     # --- M10.3 : durcissement (audit : scripts/audit_deploiement.py) ---
