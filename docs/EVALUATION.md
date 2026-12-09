@@ -1431,9 +1431,17 @@ TypeScript 1.23.0 du labo), une requête MCP légitime. Score A : commit 04193a7
 | PCAP | plantage (RecursionError) ; 0 requête MCP sur 4 détectée | 4 sur 4 |
 | Zeek 9.0.0 + paquet | 4 sur 4 | 4 sur 4 |
 
-Fuzzing : dix défauts F1 à F10 corrigés, 14 tests de régression (13 échouent sur A).
-Détail, méthode et limites : docs/FUZZING.md. Campagne complète (durée, nombre de
-cas) : à publier.
+Fuzzing : douze défauts F1 à F12 corrigés, 16 tests de régression (15 échouent sur A) ;
+campagne publiée (2026-12-09) : 180 000 cas sans défaut sur le code final, 18 cibles sur
+18, 4 215 s pour la campagne complète puis 139 s de seconde passe.
+Détail, méthode, statistiques par cible et limites : docs/FUZZING.md.
+
+### M10.5 Chaîne d'approvisionnement
+
+Grille `scripts/audit_chaine.py` : A (e75d7b3) **0/10**, B **10/10** ; vulnérabilités
+connues uniques : A 4 dans 3 paquets, dont une atteinte par notre code (Flask,
+CVE-2026-27205) ; B 0 dans l'outil, 2 acceptées et datées hors de l'outil. Détail,
+limites et portée de la grille : docs/CHAINE_APPROVISIONNEMENT.md.
 
 ### M10.6 Auto-pentest du tableau de bord (premier volet) et M10.2
 

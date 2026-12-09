@@ -23,10 +23,10 @@ l'analyse de tout le reste, y compris de l'attaque qui le suit.
 - Deux profils : `ci` (150 cas par cible, à chaque poussée) et `campagne` (mesure
   publiée ci-dessous, `scripts/campagne_fuzz.sh`).
 - Chaque défaut est corrigé ET figé par un test déterministe
-  (tests/test_fuzz_regressions.py, 14 tests) qui ÉCHOUE sur le code d'avant (13 sur
-  14 ; le quatorzième vérifie au contraire qu'un comportement n'a pas changé).
+  (tests/test_fuzz_regressions.py, 16 tests) qui ÉCHOUE sur le code d'avant (15 sur
+  16 ; le seizième vérifie au contraire qu'un comportement n'a pas changé).
 
-## Défauts trouvés (F1 à F9 : profil ci ; F10 : campagne à 10 000 cas)
+## Défauts trouvés (F1 à F9 : profil ci ; F10 à F12 : campagnes à 10 000 cas)
 
 Classés par QUI peut les déclencher, ce qui fixe leur gravité.
 
@@ -42,6 +42,8 @@ Classés par QUI peut les déclencher, ce qui fixe leur gravité.
 | F8 | lecteur osquery | ligne illisible ou non-objet dans le journal d'osqueryd | `JSONDecodeError` | journal altéré ; incident courant |
 | F9 | événements osquery | colonne absente (`pid`, `address`, `path`), valeur nulle ou d'un autre type | `KeyError`, `TypeError` | poste compromis ; autre version d'osquery |
 | F10 | sonde PCAP (règle de désynchronisation) | `"method": {}` (méthode qui n'est pas un texte) | `TypeError` : arrêt de l'analyse de la capture | n'importe qui sur le réseau |
+| F11 | règles Zeek (rebinding) | champ `host` ou adresse reçus comme booléens | `AttributeError` | journal altéré (Zeek ne le produit pas : schéma typé) |
+| F12 | lecteur Zeek TSV | ligne `#separator` sans valeur | `IndexError` : journal entier rejeté | journal tronqué ou altéré |
 
 Corrections : un lecteur JSON qui ne lève jamais (`mcp_common.charger_json`) ;
 entiers géants gardés en texte (le message reste lisible) ; lignes illisibles
@@ -82,11 +84,52 @@ défaut était propre à la sonde PCAP.
 
 ## Campagne publiée
 
-Première campagne (2026-11-14, 10 000 cas par cible) INTERROMPUE à la demande de
-l'auteur après 9 cibles sur 18 en 38 minutes : non publiée. Elle a trouvé F10, à
-10 000 cas, que les 150 cas du profil ci n'atteignaient pas. Campagne complète :
-à mesurer (durée et nombre de cas par cible, statistiques d'Hypothesis), puis
-publiée ici telle quelle.
+Machine : 4 cœurs, 7,2 Go de mémoire, Python 3.12.4, Hypothesis 6.170.14. Profil
+« campagne », 10 000 cas au plus par cible (`scripts/campagne_fuzz.sh 10000`).
+Journaux bruts : `mesures/m10/fuzz/` (non versionnés).
+
+1. **Première campagne, 2026-11-14 : INTERROMPUE** à la demande de l'auteur après 9
+   cibles sur 18 en 38 minutes ; non publiée en chiffres. Elle a trouvé F10, que les
+   150 cas du profil ci n'atteignaient pas.
+2. **Campagne complète, 2026-12-09, d'un seul tenant** : 12 h 15 à 13 h 25 UTC,
+   **4 215 s** (1 h 10 min). Pendant 7 minutes (12 h 24 à 12 h 31 UTC), une
+   reproduction de la CI tournait en parallèle, limitée à un cœur : la durée est
+   donc légèrement majorée.
+   - 16 cibles : **10 000 cas chacune sans défaut** (160 000 cas ; cas « invalides »,
+     rejetés par les générateurs, non comptés : de 0 à 881 selon la cible).
+   - 2 cibles (règles Zeek, lecteur TSV) : arrêt au PREMIER cas, un exemple fautif
+     gardé dans la base locale d'Hypothesis depuis la campagne interrompue ayant été
+     rejoué d'abord : aucun cas neuf essayé. Défauts F11 et F12, corrigés.
+3. **Seconde passe, 2026-12-09, sur ces 2 cibles après correction** : 10 000 cas
+   chacune, **0 défaut**, 139 s.
+
+**Total : 180 000 cas sans défaut sur le code final, 18 cibles sur 18 ; 12 défauts
+trouvés et corrigés au fil de M10.4 (F1 à F12).**
+
+| Cible | Cas (campagne complète) | Durée de génération (s) |
+|---|---|---|
+| JSON-RPC (`extraire_json_rpc`) | 10 000 | 105 |
+| HTTP puis règles | 10 000 | 71 |
+| en-têtes encodés | 10 000 | 7 |
+| réassemblage TCP puis découpage | 10 000 | 18 |
+| découpage HTTP | 10 000 | 68 |
+| SNI | 10 000 | 6 |
+| ClientHello | 10 000 | 6 |
+| lecteur PCAP maison | 10 000 | 542 |
+| Zeek : lecture et analyse | 10 000 | 739 |
+| Zeek : règles (F11) | 0, puis 10 000 en seconde passe | 0, puis 125 |
+| Zeek : TSV (F12) | 0, puis 10 000 en seconde passe | 0, puis 5 |
+| proxy | 10 000 | 958 |
+| osquery : journal | 10 000 | 1 144 |
+| osquery : événements | 10 000 | 261 |
+| osquery : lignes de commande | 10 000 | 5 |
+| sonde active : réponse | 10 000 | 97 |
+| sonde active : preuves | 10 000 | 145 |
+| sonde active : défi et URL | 10 000 | 9 |
+
+Leçon de méthode : la base locale d'Hypothesis rejoue d'abord les échecs connus. Une
+campagne publiée doit le dire, et le nombre de cas réellement essayés doit être lu
+dans les statistiques, pas supposé.
 
 ## Limites
 

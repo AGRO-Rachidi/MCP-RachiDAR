@@ -32,7 +32,7 @@ before MCP existed, the sensors raise no false positive: the defects revealed by
 the first capture were fixed, and the second, held out, confirmed the fixes
 without further change. The Zeek package adds no measurable throughput cost. An evasion bench shows complementary blind
 spots between the two network sensors. Finally, we harden the tool itself: a
-self-penetration test, fuzzing of every parser (which found ten crashes, three
+self-penetration test, fuzzing of every parser (which found twelve crashes, three
 triggerable by any host on the network) and a pinned, hash-verified supply chain.
 
 ## Sources des affirmations du résumé

@@ -117,8 +117,11 @@ def _lire_tsv(lignes):
     enregistrements = []
     for ligne in lignes:
         if ligne.startswith("#separator"):
-            val = ligne.split(" ", 1)[1].strip()
-            sep = val.replace("\\x09", "\t")
+            # M10.4 (F12, campagne du 2026-12-09) : « #separator » sans valeur (journal
+            # tronqué) faisait planter la lecture : on garde alors le séparateur courant.
+            morceaux = ligne.split(" ", 1)
+            if len(morceaux) == 2 and morceaux[1].strip():
+                sep = morceaux[1].strip().replace("\\x09", "\t")
             continue
         if ligne.startswith("#fields"):
             # #fields est séparé par le séparateur courant

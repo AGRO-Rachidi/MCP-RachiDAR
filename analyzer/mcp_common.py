@@ -322,13 +322,16 @@ def verifier_incoherence_host(en_tetes, ip_destination, hotes_declares=None,
     observé sur la capture réelle (tests/fixtures/README.md, scénario L08).
     """
     host = en_tetes.get("host", "")
-    if not host:
+    # M10.4 (F11, campagne du 2026-12-09) : un Host ou une adresse d'un autre type
+    # (booléen dans un journal altéré) faisait planter la règle : seuls les textes
+    # comptent.
+    if not isinstance(host, str) or not host:
         return False, ""
     nom_hote = _nom_hote(host)
     hotes_legit = {"localhost", "127.0.0.1", "::1", ip_destination}
     if hotes_declares:
         hotes_legit |= set(hotes_declares)
-    if nom_hote.lower() in {h.lower() for h in hotes_legit}:
+    if nom_hote.lower() in {h.lower() for h in hotes_legit if isinstance(h, str)}:
         return False, nom_hote
     if not _est_adresse_ip(nom_hote):
         # Domaines internes déclarés par la politique (suffixes, sans liste

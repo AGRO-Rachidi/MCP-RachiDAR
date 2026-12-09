@@ -142,3 +142,20 @@ def test_f10_methode_non_texte():
     assert mc.est_requete_mcp({"jsonrpc": "2.0", "method": ["tools/list"]}) is False
     assert mc.extraire_json_rpc('[{"jsonrpc":"2.0","method":[]},'
                                 '{"jsonrpc":"2.0","method":"tools/list"}]')["method"] == "tools/list"
+
+
+# --- F11, F12 : trouvés par la campagne complète du 2026-12-09 (10 000 cas par cible) ---
+
+def test_f11_zeek_host_booleen():
+    enreg = {"ts": None, "id.resp_h": True, "host": True}
+    zp.evaluer_enregistrement(enreg)                               # avant : AttributeError
+    zp.analyser_enregistrements([enreg])
+    assert mc.verifier_incoherence_host({"host": True}, True) == (False, "")
+    # Un Host texte reste jugé normalement, même si l'adresse est d'un autre type.
+    assert mc.verifier_incoherence_host({"host": "localhost"}, None)[0] is False
+
+
+def test_f12_zeek_tsv_separateur_sans_valeur():
+    lignes = ["#separator \\x09", "#fields\tts\thost\turi", "#separator", "1\ta\t/mcp"]
+    enregs = zp._lire_tsv(lignes)                                  # avant : IndexError
+    assert enregs == [{"ts": "1", "host": "a", "uri": "/mcp"}]

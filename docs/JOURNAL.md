@@ -1535,3 +1535,29 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
   (lues le 2026-12-03) ne le disent pas. Corrigé dans VEILLE_2026-12.md et dans le
   brouillon du résumé de l'article ; l'affirmation figurait aussi dans le point d'étape
   envoyé au superviseur le 2026-12-01 : à lui signaler.
+
+### M10.5 Chaîne d'approvisionnement (2026-12-01 au 2026-12-08)
+- Audit écrit avant les corrections : A 0/10, B 10/10 (docs/CHAINE_APPROVISIONNEMENT.md).
+- Flask 3.1.0 -> 3.1.3 : CVE-2026-27205 était ATTEINTE (dashboard/securite.py teste la
+  session par « in »). scikit-learn 1.4.2 et diskcache 5.6.3 : risques acceptés, hors de
+  l'outil, justifiés et datés (décision du superviseur pour scikit-learn).
+- pip-audit affiche chaque avis deux fois : comptes publiés en vulnérabilités UNIQUES.
+- Verrou de la CI : quatre échecs de « pip-compile --generate-hashes » (réseau, environ
+  175 Ko/s). J'ai insisté trop longtemps sur la même commande ; la résolution seule prend
+  une minute. Empreintes lues ensuite dans l'API de PyPI, méthode contrôlée : identique à
+  pip-tools sur 17 paquets sur 17. Écart idna 3.20 / 3.21 entre les verrous, corrigé et
+  gardé par un test.
+- Limite : actions GitHub v7 vérifiées seulement quand la CI de GitHub aura tourné.
+
+### M10.4 Campagne de fuzzing publiée (2026-12-09)
+- Feu vert d'AGRO. Campagne complète d'un seul tenant : 4 215 s ; 16 cibles à 10 000 cas
+  sans défaut ; 2 cibles Zeek arrêtées au premier cas (F11 : Host booléen dans les
+  règles ; F12 : « #separator » sans valeur dans le lecteur TSV). Corrigés, figés par
+  deux tests (échouent sur le code d'avant), puis seconde passe de 10 000 cas chacune
+  sans défaut (139 s). Total : 180 000 cas sans défaut sur le code final.
+- Ce que la statistique d'Hypothesis a révélé : les deux cibles n'ont essayé AUCUN cas
+  neuf dans la campagne complète, car un exemple fautif gardé depuis la campagne
+  interrompue du 2026-11-14 a été rejoué en premier. Sans lire les statistiques, j'aurais
+  annoncé 18 x 10 000 cas : publié tel quel, avec la seconde passe.
+- Pendant 7 minutes, une reproduction de la CI a tourné en parallèle (un cœur) : durée
+  légèrement majorée, dit dans docs/FUZZING.md.
