@@ -1,0 +1,35 @@
+# MCP-SENTINEL : outils de DÉVELOPPEMENT (tests, fuzzing, validation, audit)
+#
+# Jamais nécessaires pour faire tourner l'outil. Installation (avec l'outil et la
+# recherche, comme la CI) : pip install --require-hashes -r requirements-ci.lock
+-r requirements.txt
+
+# ---- Règles de détection Sigma (couche 3) ----
+sigma-cli==3.1.0             # Validation et conversion des règles Sigma (épinglé M7.0)
+pysigma-backend-opensearch==2.0.3  # Backend OpenSearch/Wazuh pour sigma-cli (épinglé M7.0)
+
+# ---- Tests ----
+# M10.5 : figé (était >=8.0.0) ; version qu'installait la CI au 2026-12-01.
+pytest==9.2.0                 # Suite de tests automatisés
+
+# M10.4 : fuzzing des parseurs (tests/test_fuzz_parseurs.py). Pourquoi Hypothesis :
+# bibliothèque de référence des tests par propriétés en Python, s'intègre à pytest
+# (déjà utilisé), réduit chaque plantage au plus petit exemple, une seule dépendance
+# (sortedcontainers), licence MPL-2.0, 6,7 Mo. Écartées : atheris (guidé par la
+# couverture, mais module natif compilé avec libFuzzer : plus lourd à installer et
+# à maintenir ici) ; pythonfuzz (moins répandu ; état de maintenance NON VÉRIFIÉ).
+# Version épinglée = celle de la campagne publiée (docs/FUZZING.md).
+hypothesis==6.170.14
+
+# ---- Chaîne d'approvisionnement (M10.5) ----
+# Pourquoi ces deux outils : pip-audit (dépôt github.com/pypa/pip-audit, licence
+# Apache-2.0, vérifié dans ses métadonnées le 2026-12-01) confronte chaque paquet
+# aux avis de PyPI et d'OSV ; cyclonedx-bom (projet OWASP CycloneDX, Apache-2.0)
+# produit l'inventaire SBOM au format CycloneDX, lisible par les outils du marché.
+# Écartés : safety (conditions d'accès à sa base complète NON VÉRIFIÉES) ; syft
+# (binaire séparé hors de Python, surtout conçu pour les images de conteneurs).
+# Versions = celles des mesures de M10.5.
+pip-audit==2.10.1
+cyclonedx-bom==7.6.0
+# pip-tools : génère les verrous avec empreintes (pip-compile --generate-hashes).
+pip-tools==7.6.2

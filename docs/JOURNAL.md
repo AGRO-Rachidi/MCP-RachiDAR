@@ -1354,3 +1354,210 @@ réécriture de l'historique Git (nettoyage par un nouveau dépôt public en Mis
 - pytest 322, Sigma 0 erreur (14 règles), corpus 48/48, non-régression PCAP et Zeek
   identique, contrôle des fuites 0.
 
+## Mission 10 : sécurité de MCP-SENTINEL lui-même (2026-11-13 et suivants)
+
+Mission 9-bis validée par le superviseur, fusionnée et poussée par AGRO. Décisions
+recopiées mot pour mot dans FEUILLE_DE_ROUTE.md : formulation de TENTATIVE_DESYNC
+validée ; logcollector de Wazuh à mesurer en M11.6 ; identité déclarative à traiter
+en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13.7.
+
+### M10.0 Vérification ponctuelle : route /config de MCP Inspector (point 5)
+- Constat de la 9-bis : sur 0.13.0, GET /config livre sans jeton l'environnement du
+  proxy (HOME, PATH).
+- Vérifié en LECTURE SEULE (GET sans jeton), dans le laboratoire uniquement, le
+  2026-11-13 :
+  - 0.14.1 (cible du labo) : /config répond 401 « Authentication required » ;
+    seul /health est public ({"status":"ok"}).
+  - 2.15.0 (dernière version publiée, sortie le 2026-11-12 ; image figée
+    targets/mcp-inspector-2.15.0, 314 Mo, scripts d'installation non exécutés) :
+    /api/config et /api/health répondent 401 (jeton x-mcp-remote-auth exigé) ;
+    /config répond 200 mais c'est la page de l'application, identique à « / »
+    (591 octets, aucune variable d'environnement : recherche de HOME, PATH,
+    /root, defaultEnvironment, defaultCommand, jeton : 0 occurrence).
+- Conclusion : la fuite de /config est COUVERTE par la correction connue (0.14.1,
+  CVE-2025-49596) ; aucune divulgation à faire.
+- Observé : la 2.15.0 REFUSE d'écouter sur toutes les interfaces sans
+  DANGEROUSLY_BIND_ALL_INTERFACES=true (durcissement contre le rebinding). Mon
+  premier Dockerfile forçait HOST=0.0.0.0 (recopié de la cible 0.13.0) : retiré,
+  le test porte sur la configuration PAR DÉFAUT, sans contournement.
+
+### M10.1 Modèle de menace de l'outil
+- docs/MODELE_DE_MENACE_OUTIL.md : 5 attaquants, 16 composants, statut « constaté »,
+  « à confirmer » ou « mesuré » pour chaque ligne.
+- Constaté par lecture : requêtes Neo4j toutes paramétrées ; yaml.safe_load partout ;
+  aucun socket Docker monté ni conteneur privilégié. MAIS : tableau de bord sans
+  authentification, sans jeton CSRF, sans en-têtes de sécurité, sans contrôle du Host ;
+  actions SOAR par le démon Docker de l'hôte ; adresse et port insérés tels quels dans
+  des attributs onclick (piste de XSS stockée) ; vis.js 4.21.0 chargé depuis un CDN
+  sans empreinte d'intégrité ; conteneurs sans utilisateur non root ni capacités
+  retirées ; Flask épinglé 3.1.0 dans requirements.txt mais 3.0.3 exécuté.
+- Outils de la mission (accord d'AGRO) : versions publiées depuis au moins deux
+  semaines, dossier jetable mesures/outils-securite/. Mon estimation annoncée
+  (« environ 1 Mo ») était fausse : 90 Mo avec les dépendances de pip-audit et
+  cyclonedx-bom ; Hypothesis isolé seul (6,7 Mo) pour ne pas remplacer des paquets
+  d'Anaconda (conflits de versions signalés par pip).
+
+### M10.2 Durcissement du tableau de bord, et premier volet de l'auto-pentest (M10.6)
+- Score A mesuré AVANT toute correction (règle des deux scores) ; puis rejoué avec le
+  programme d'attaque complet sur le code d'avant (git archive de 0bf9b5f) : 9/12.
+  Score B : 0/12.
+- Constat de fond : le tableau de bord, qui écoute sur 127.0.0.1, était exposé au
+  rebinding DNS que MCP-SENTINEL détecte chez les autres (T5, T10 : une page piégée
+  arrêtait réellement un conteneur du labo).
+- Corrections : dashboard/securite.py (Host, session, CSRF, rôles, en-têtes,
+  verrouillage, scrypt) ; dashboard/intermediaire_docker.py (seul accès à Docker,
+  liste fermée, socket 600) ; script sorti de la page (app.js), plus aucun onclick ;
+  vis.js local (SHA-512 vérifiées contre cdnjs) ; validation des entrées ; messages
+  génériques ; TLS ; page de connexion ; scripts/gerer_utilisateurs.py ; démo en
+  continu adaptée (compte lecteur jetable). Tests : 10 de sécurité, 3 d'injection
+  Cypher (16 fonctions de peuplement, valeurs piégées), test d'affichage adapté.
+- Mes erreurs, corrigées avant publication : deux défauts du programme d'attaque
+  (vérification T7 qui collait le nom piégé dans la requête ; outil piégé attaché à un
+  serveur absent) ; T6 d'abord mal prouvé (preuve « > ») ; T3/T4 « protégés » par la
+  seule absence de session, d'où l'essai T12 (session de la victime) ; banc qui
+  plantait sur l'ancien code (pas de formulaire de connexion) ; test qui cherchait le
+  mot « onclick » au lieu d'un attribut ; vérification TLS faussée par ma propre ligne
+  de commande (variable perdue dans un sous-shell ; tableau de bord de test resté
+  actif, retrouvé par son port et arrêté) ; hachage leurre recalculé à chaque essai.
+
+
+### Correctif : la CI de GitHub échouait depuis la mission 9 (découvert le 2026-11-14)
+- Signalé par AGRO (courriels de GitHub « Run failed »), PAS repéré par moi : je ne
+  lançais les tests que dans l'Anaconda local. Toutes les exécutions depuis la clôture
+  de la mission 9 (2026-11-12, main et mission-9 ; puis main et mission-9bis le
+  2026-11-13) étaient rouges.
+- Cause unique : tests/test_imports_tous_modules.py importe scripts/classifieur_tls.py
+  (étude M9.4), qui exige NumPy et scikit-learn, absents de requirements.txt. Résultat
+  sur GitHub : 1 échec, 292 puis 321 passés. Sigma et contrôle des fuites non atteints
+  (étapes suivantes), donc NON vérifiés par la CI pendant cette période.
+- Portée (règle 8) : aucun chiffre de détection n'est faux ; mais « pytest 293 / 322
+  passés » des missions 9 et 9-bis n'était vrai QUE sur la machine de développement,
+  pas dans un environnement propre. Les missions ont été validées sur cette base.
+- Correction : requirements-recherche.txt (numpy 1.26.4, scikit-learn 1.4.2, les
+  versions qui ont produit les résultats de M9.4), installé par la CI ; l'outil reste
+  léger. Écartés : les ajouter à requirements.txt (environ 100 Mo pour chaque
+  utilisateur) ; sauter le test en leur absence (cacherait la panne).
+- Vérifié dans un conteneur nu python:3.12.11-slim, avec les seuls fichiers du dépôt
+  (comme GitHub) : pytest 343 passés (dont l'import du script d'audit de M10.3, alors en
+  cours ; 342 sans lui), sigma 0 erreur ; contrôle des fuites sur l'hôte
+  (l'image n'a pas git) : 0 fuite, 2 exceptions justifiées. Preuve :
+  mesures/m10/ci_locale.txt (non versionné). La CI réelle ne sera verte qu'après la
+  poussée par AGRO ; main reste rouge jusqu'à la fusion (ou un report du correctif).
+- Correction de méthode : avant chaque commit, reproduire la CI dans ce conteneur nu,
+  et après chaque poussée d'AGRO, lire « gh run list ».
+- Reste signalé par GitHub : avertissement « Node.js 20 is deprecated » pour
+  actions/checkout@v4 et actions/setup-python@v5 (sans effet aujourd'hui) ; à traiter
+  en M10.5 avec l'épinglage des actions par empreinte.
+
+### M10.3 Durcissement du déploiement
+- Grille d'audit écrite AVANT les corrections (scripts/audit_deploiement.py). Score A
+  4/25, score B 24/25 (EVALUATION, section M10.3).
+- Neo4j : non root (7474), lecture seule, cap_drop ALL, no-new-privileges, 512
+  processus, mot de passe obligatoire. Essais : lecture seule seule -> échec à
+  l'écriture de neo4j.conf ; dossiers en mémoire -> JNA refuse un /tmp non exécutable ;
+  /tmp exécutable -> démarre (Neo4j jetable) ; sur le vrai volume, /tmp de 64 Mo trop
+  petit pour décompresser Neo4j Browser (106 Mo mesurés), « No space left on
+  device » puis arrêt du serveur, conteneur relancé en boucle quelques minutes.
+  Décision : interface web COUPÉE (l'outil n'utilise que Bolt) plutôt que 106 Mo de
+  RAM en plus ou un /tmp disque inscriptible et exécutable qui survit.
+- Zeek en direct : root conservé (essai : capture refusée à un compte ordinaire),
+  mais sans capacités superflues, lecture seule, plafonds. Alternative setcap soumise
+  au superviseur (incompatible avec no-new-privileges).
+- Secrets : mots de passe de repli retirés de demo_continue.sh, dashboard/config.py,
+  analyzer/neo4j_peupler.py (ma grille ne regardait d'abord que les scripts shell :
+  élargie, A remesuré) ; .env.example sans valeur. Sur accord d'AGRO : mot de passe
+  Neo4j de la base du labo changé (ALTER USER, ancien refusé vérifié), clé de session
+  ajoutée, .env en 600 (ancien .env sauvegardé, ignoré par Git).
+- Limites : Neo4j ne lit NEO4J_AUTH qu'à la création du volume (documenté) ; journaux
+  Neo4j perdus au redémarrage ; tableau de bord et intermédiaire hors conteneur ;
+  cibles et bancs hors périmètre ; audit par motifs. Nombre de fils Bolt (400) lu dans
+  le serveur (SHOW SETTINGS), pas cité de mémoire.
+- Mon erreur, vue en relisant le diff avant commit : Zeek root SANS capacités ne peut
+  plus écrire dans le dossier de journaux de la démo (créé par mktemp, droits 700, à
+  l'utilisateur de l'hôte) : la démo en direct aurait tourné sans aucun journal Zeek.
+  Corrigé : Zeek reçoit le groupe de l'hôte (--user 0:gid), dossier en 770 ; essai :
+  journaux écrits, lisibles par l'hôte.
+
+### M10.4 Fuzzing des parseurs (premier volet) et déni de service par le trafic (M10.6)
+- 18 cibles Hypothesis (tests/test_fuzz_parseurs.py). Dix défauts F1 à F10, tous du
+  même type : une entrée inattendue lève une exception et ARRÊTE le parseur (détail et
+  classement par attaquant : docs/FUZZING.md). Trois sont déclenchables par n'importe
+  qui sur le réseau observé (F1, F2, F10 : un seul paquet arrêtait l'analyse de toute
+  la capture PCAP) ; deux par un serveur sondé hostile ; cinq par un journal altéré.
+- Corrigés, et figés par 14 tests déterministes dont 13 échouent sur le code d'avant
+  (04193a7), vérifié en rejouant les tests sur cet arbre.
+- Évasion découverte en corrigeant : écarter un corps trop profond aurait laissé
+  passer une requête MCP cachée dedans. Vérifié dans le labo : le SDK TypeScript 1.23.0
+  EXÉCUTE tools/list et tools/call aux paramètres imbriqués 20 000 fois (le SDK Python
+  2.3.0 les refuse). D'où une lecture de secours (méthode seule) ; le nom de l'outil
+  n'y est pas identifié (limite, objection à inscrire).
+- Score A/B (capture générée par nous, scripts/generer_pcap_dos.py) : sonde PCAP A
+  plantage, 0 requête MCP sur 4 ; B 4 sur 4. Zeek A et B 4 sur 4 (le paquet lit le
+  texte, il était déjà robuste).
+- Mes erreurs : premier banc mal écrit (fixtures pytest placées après les arguments
+  générés, quatre cibles non exécutées) ; première capture avec des crochets non
+  refermés (JSON invalide, donc sans valeur pour l'évasion) : refaite en JSON valide ;
+  durée de la campagne sous-estimée (30 min annoncées, 9 cibles sur 18 en 38 min).
+- Dépendance : hypothesis==6.170.14 dans requirements.txt (justification en
+  commentaire ; la CI joue le profil ci à chaque poussée).
+- Campagne complète : à mesurer (second volet de M10.4).
+
+### Gel du 8 décembre, point 5 : configurations MCP de projet dans l'inventaire osquery (2026-12-03)
+- Mesure demandée par le superviseur. Banc jetable (scripts/banc_osquery_projets.sh),
+  même requête lue dans le pack pour A et B. A : 4 configurations sur 10 (projets
+  trouvés à 1 ou 2 niveaux seulement sous le dossier personnel) ; B : 9 sur 10.
+- Mes hypothèses fausses, corrigées par la mesure : je pensais que « % » d'osquery
+  entrait dans les dossiers cachés (non) et que « %% » cherchait des fichiers en
+  profondeur (non : il ne liste que des dossiers). La candidate récursive a été écartée.
+- Durée : une première mesure isolée (2 277 contre 2 167 ms) suggérait « durée
+  égale » ; répétée, elle varie de 242 ms à plus de 2 s selon le démarrage à froid.
+  Publié en fourchette, avec le régime établi (environ 245 et 290 ms).
+- Limites : dossiers cachés, profondeur, macOS et Windows non couverts (non testables
+  ici). Positionnement face à arXiv:2605.22333 rédigé (docs/POSITIONNEMENT_2605_22333.md).
+
+
+### Gel du 8 décembre, points 4, 6 et 7 : référentiels, complémentarité, Fudan (2026-12-03)
+- Point 4 : docs/CORRESPONDANCE_OWASP_MCP38.md. Sources primaires : dépôt OWASP du
+  MCP Top 10 (2025) ; table 3 de MCP-38 (arXiv:2603.18063, lue sur le PDF ; le reste
+  des 49 pages non lu). Les détections rendent visibles 12 des 38 menaces de MCP-38
+  (directement ou en partie) et touchent 5 des 10 catégories OWASP (dont MCP09 et
+  MCP08) ; les 26 autres menaces portent sur le contenu, hors de portée du réseau.
+- Point 6 : docs/COMPLEMENTARITE.md, tableau qualitatif poste, passerelle, réseau,
+  sans aucun chiffre comparé (consigne).
+- Point 7 : docs/POSITIONNEMENT_2605_22333.md. Article de Fudan lu mot à mot du résumé
+  à la section éthique ; fin de la bibliographie par résumé seulement (dit tel quel).
+  Différence : mesure ponctuelle de l'OAuth de serveurs PUBLICS, avec tests actifs,
+  hors réseaux internes ; nous : surveillance continue et passive d'un réseau interne.
+  Deux incohérences relevées dans leur texte (119 serveurs ; 67,5 contre 68,1 %).
+- RÈGLE 8 (erreur de ma part, corrigée) : la veille du 2026-12-01 affirmait, d'après
+  des résumés tiers, que Cloudflare exige le déchiffrement TLS et un client par poste
+  et lit les en-têtes MCP-Protocol-Version, Mcp-Method et Mcp-Name. Les pages primaires
+  (lues le 2026-12-03) ne le disent pas. Corrigé dans VEILLE_2026-12.md et dans le
+  brouillon du résumé de l'article ; l'affirmation figurait aussi dans le point d'étape
+  envoyé au superviseur le 2026-12-01 : à lui signaler.
+
+### M10.5 Chaîne d'approvisionnement (2026-12-01 au 2026-12-08)
+- Audit écrit avant les corrections : A 0/10, B 10/10 (docs/CHAINE_APPROVISIONNEMENT.md).
+- Flask 3.1.0 -> 3.1.3 : CVE-2026-27205 était ATTEINTE (dashboard/securite.py teste la
+  session par « in »). scikit-learn 1.4.2 et diskcache 5.6.3 : risques acceptés, hors de
+  l'outil, justifiés et datés (décision du superviseur pour scikit-learn).
+- pip-audit affiche chaque avis deux fois : comptes publiés en vulnérabilités UNIQUES.
+- Verrou de la CI : quatre échecs de « pip-compile --generate-hashes » (réseau, environ
+  175 Ko/s). J'ai insisté trop longtemps sur la même commande ; la résolution seule prend
+  une minute. Empreintes lues ensuite dans l'API de PyPI, méthode contrôlée : identique à
+  pip-tools sur 17 paquets sur 17. Écart idna 3.20 / 3.21 entre les verrous, corrigé et
+  gardé par un test.
+- Limite : actions GitHub v7 vérifiées seulement quand la CI de GitHub aura tourné.
+
+### M10.4 Campagne de fuzzing publiée (2026-12-09)
+- Feu vert d'AGRO. Campagne complète d'un seul tenant : 4 215 s ; 16 cibles à 10 000 cas
+  sans défaut ; 2 cibles Zeek arrêtées au premier cas (F11 : Host booléen dans les
+  règles ; F12 : « #separator » sans valeur dans le lecteur TSV). Corrigés, figés par
+  deux tests (échouent sur le code d'avant), puis seconde passe de 10 000 cas chacune
+  sans défaut (139 s). Total : 180 000 cas sans défaut sur le code final.
+- Ce que la statistique d'Hypothesis a révélé : les deux cibles n'ont essayé AUCUN cas
+  neuf dans la campagne complète, car un exemple fautif gardé depuis la campagne
+  interrompue du 2026-11-14 a été rejoué en premier. Sans lire les statistiques, j'aurais
+  annoncé 18 x 10 000 cas : publié tel quel, avec la seconde passe.
+- Pendant 7 minutes, une reproduction de la CI a tourné en parallèle (un cœur) : durée
+  légèrement majorée, dit dans docs/FUZZING.md.

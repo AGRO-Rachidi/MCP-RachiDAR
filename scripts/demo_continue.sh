@@ -21,16 +21,25 @@ cd "$(dirname "$0")/.."
 DUREE="${1:-1800}"
 PY="$HOME/anaconda3/bin/python"
 POL="policy/mcp_autorises.yml"
+# Décision 4 : la fenêtre glissante (9B.2) se lit dans la politique.
+FENETRE_GLISSANTE="${FENETRE_GLISSANTE:-$("$PY" -c "import sys; sys.path.insert(0, 'analyzer'); from politique import Politique; print(Politique.charger('$POL').fenetre_glissante)")}"
+export FENETRE_GLISSANTE
 RESEAU="mcp-sentinel-net"
 IMG_CLIENT="curlimages/curl:8.10.1"
 # Dossier de sortie : docs/demo par défaut (preuves de M6.5) ; DEMO=... pour
 # une autre mesure (M9.7 : mesures/m9.7/demo30) sans écraser les preuves publiées.
 DEMO="${DEMO:-docs/demo}"; mkdir -p "$DEMO" logs
 LOGS_ZEEK="$(mktemp -d)"
+# M10.3 : Zeek tourne en root SANS capacités, donc sans le droit d'écrire dans le
+# dossier d'un autre ; il reçoit notre GROUPE (--user 0:gid) et le dossier lui est
+# ouvert en 770 (notre groupe personnel : personne d'autre).
+chmod 770 "$LOGS_ZEEK"
 ALERTES="logs/demo-alertes.jsonl"; GRAPHE="logs/demo-graphe.jsonl"
 : > "$ALERTES"; : > "$GRAPHE"; : > "$DEMO/latences.csv"
 echo "scenario,t_envoi,t_detection,latence_s" > "$DEMO/latences.csv"
 [ -f .env ] && { set -a; . ./.env; set +a; }
+# M10.3 : plus de mot de passe de repli connu de tous ; on s'arrête net s'il manque.
+: "${NEO4J_PASSWORD:?NEO4J_PASSWORD manquant : le définir dans .env (voir .env.example)}"
 BR="br-$(docker network inspect "$RESEAU" -f '{{.Id}}' 2>/dev/null | cut -c1-12)"
 
 PIDS=()
@@ -49,20 +58,40 @@ mem_ok() { [ "$(awk '/MemAvailable/{print $2}' /proc/meminfo)" -ge 1048576 ]; }
 echo "[demo] 1. Neo4j"
 docker compose up -d neo4j >/dev/null 2>&1
 for _ in $(seq 1 60); do
-    docker exec sentinel-neo4j cypher-shell -u neo4j -p "${NEO4J_PASSWORD:-change-me-in-env-file}" "RETURN 1" >/dev/null 2>&1 && break
+    docker exec sentinel-neo4j cypher-shell -u neo4j -p "$NEO4J_PASSWORD" "RETURN 1" >/dev/null 2>&1 && break
     sleep 2
 done
 
 echo "[demo] 2. Zeek EN DIRECT sur $BR"
-docker run -d --rm --name demo-zeek --net=host --cap-add=NET_RAW --cap-add=NET_ADMIN \
-    -v "$PWD:/data:ro" -v "$LOGS_ZEEK:/out" -w /out zeek/zeek:9.0.0 \
+# M10.3 : Zeek reste root (essai : un compte ordinaire se voit refuser la capture,
+# « pcap_error: socket: Operation not permitted »), mais root SANS pouvoirs : toutes
+# les capacités retirées sauf les deux de la capture, aucune élévation possible,
+# disque en lecture seule (seul /out, ses journaux, est inscriptible), mémoire et
+# nombre de processus plafonnés. Image figée par empreinte (M10.5). Vérifié en M10.3 (capture, journaux écrits dans
+# le dossier de l'hôte via le groupe).
+docker run -d --rm --name demo-zeek --net=host --user "0:$(id -g)" \
+    --cap-drop ALL --cap-add=NET_RAW --cap-add=NET_ADMIN \
+    --security-opt no-new-privileges:true --read-only --tmpfs /tmp:size=64m \
+    --memory 1g --pids-limit 128 \
+    -v "$PWD:/data:ro" -v "$LOGS_ZEEK:/out" -w /out \
+    zeek/zeek:9.0.0@sha256:70733f4e540ba1608e37e00c6a93d009f79734262c9ec2ba09d90aa9abc16de5 \
     zeek -C -i "$BR" /data/zeek-mcp-sentinel/scripts LogAscii::use_json=T >/dev/null 2>&1
 
 echo "[demo] 3. Dashboard (Flask) en fond"
-NEO4J_PASSWORD="${NEO4J_PASSWORD:-change-me-in-env-file}" \
+# M10.2 : le tableau de bord exige une session. Compte LECTEUR jetable (mot de
+# passe tiré au hasard, seulement haché, dans le dossier temporaire de la démo),
+# connexion comme un analyste (jeton CSRF puis cookie), instantanés avec la session.
+export MCP_SENTINEL_COMPTES="$LOGS_ZEEK/comptes.json"
+MDP_DEMO=$("$PY" -c 'import secrets;print(secrets.token_urlsafe(18))')
+"$PY" -c "import sys; sys.path.insert(0, 'dashboard'); import securite as s; s.Comptes('$MCP_SENTINEL_COMPTES').ajouter('demo', '$MDP_DEMO', 'lecteur')"
+NEO4J_PASSWORD="$NEO4J_PASSWORD" \
     LOG_ALERTES_PATH="$ALERTES" "$PY" dashboard/app.py >logs/demo-dashboard.log 2>&1 &
 DASH=$!
-for _ in $(seq 1 30); do curl -s -o /dev/null -m 2 http://localhost:5000/ 2>/dev/null && break; sleep 1; done
+for _ in $(seq 1 30); do curl -s -o /dev/null -m 2 http://localhost:5000/connexion 2>/dev/null && break; sleep 1; done
+COOKIES="$LOGS_ZEEK/cookies.txt"
+JETON=$(curl -s -c "$COOKIES" http://localhost:5000/connexion | sed -n 's/.*name="jeton_csrf" value="\([^"]*\)".*/\1/p')
+curl -s -b "$COOKIES" -c "$COOKIES" -o /dev/null --data-urlencode "jeton_csrf=$JETON" \
+    --data-urlencode "nom=demo" --data-urlencode "mot_de_passe=$MDP_DEMO" http://localhost:5000/connexion
 
 FIN=$(( $(date +%s) + DUREE ))
 
@@ -83,8 +112,8 @@ FIN=$(( $(date +%s) + DUREE ))
 (
   i=0
   while [ "$(date +%s)" -lt "$FIN" ]; do
-    curl -s -m 5 http://localhost:5000/            > "$DEMO/dashboard-$(printf '%02d' $i).html" 2>/dev/null || true
-    curl -s -m 5 http://localhost:5000/api/health  > "$DEMO/health-$(printf '%02d' $i).json" 2>/dev/null || true
+    curl -s -m 5 -b "$COOKIES" http://localhost:5000/            > "$DEMO/dashboard-$(printf '%02d' $i).html" 2>/dev/null || true
+    curl -s -m 5 -b "$COOKIES" http://localhost:5000/api/health  > "$DEMO/health-$(printf '%02d' $i).json" 2>/dev/null || true
     i=$((i+1)); sleep 300
   done
 ) & PIDS+=($!)
@@ -157,7 +186,7 @@ echo "[demo] fin de la fenêtre ; dernier passage pipeline + instantané"
 # seconde fois au journal cumulatif).
 wait "$PIPELINE" 2>/dev/null || true
 traiter_fragment
-curl -s -m 5 http://localhost:5000/ > "$DEMO/dashboard-final.html" 2>/dev/null || true
+curl -s -m 5 -b "$COOKIES" http://localhost:5000/ > "$DEMO/dashboard-final.html" 2>/dev/null || true
 echo "[demo] alertes totales : $(grep -c . "$ALERTES" 2>/dev/null || echo 0)"
 echo "[demo] latences : $DEMO/latences.csv"
 cat "$DEMO/latences.csv"

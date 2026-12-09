@@ -1,0 +1,56 @@
+{
+ "satisfaits": 10,
+ "total": 10,
+ "criteres": [
+  {
+   "critere": "dépendances directes figées à une version exacte (==)",
+   "ok": true,
+   "detail": "non figées=[]"
+  },
+  {
+   "critere": "outils de développement séparés des dépendances de l'outil",
+   "ok": true,
+   "detail": "dans requirements.txt : []"
+  },
+  {
+   "critere": "fichier verrouillé (versions de TOUTES les dépendances, transitives comprises)",
+   "ok": true,
+   "detail": "verrous=['requirements-ci.lock', 'requirements.lock']"
+  },
+  {
+   "critere": "empreinte SHA-256 sur chaque paquet verrouillé",
+   "ok": true,
+   "detail": "paquets=105 sans empreinte=[]"
+  },
+  {
+   "critere": "SBOM CycloneDX versionné et conforme au verrou de l'outil",
+   "ok": true,
+   "detail": "SBOM=17 verrou=17 écarts=[]"
+  },
+  {
+   "critere": "CI : installation depuis le verrou avec empreintes exigées",
+   "ok": true,
+   "detail": "présent"
+  },
+  {
+   "critere": "CI : audit des vulnérabilités connues à chaque poussée",
+   "ok": true,
+   "detail": "présent"
+  },
+  {
+   "critere": "CI : actions GitHub figées par empreinte de commit (40 caractères)",
+   "ok": true,
+   "detail": "non figées=[]"
+  },
+  {
+   "critere": "images Docker de l'outil figées par empreinte (@sha256)",
+   "ok": true,
+   "detail": "non figées=[]"
+  },
+  {
+   "critere": "aucune vulnérabilité connue non acceptée (registre justifié et daté)",
+   "ok": true,
+   "detail": "uniques=2 acceptées=2 restantes=[]"
+  }
+ ]
+}

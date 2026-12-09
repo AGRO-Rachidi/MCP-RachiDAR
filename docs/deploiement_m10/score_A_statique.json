@@ -1,0 +1,106 @@
+{
+ "satisfaits": 4,
+ "total": 20,
+ "criteres": [
+  {
+   "critere": "neo4j : utilisateur non root",
+   "ok": false,
+   "detail": "user=absent (root)"
+  },
+  {
+   "critere": "neo4j : système de fichiers en lecture seule",
+   "ok": false,
+   "detail": "read_only=None"
+  },
+  {
+   "critere": "neo4j : toutes les capacités Linux retirées",
+   "ok": false,
+   "detail": "cap_drop=[] cap_add=None"
+  },
+  {
+   "critere": "neo4j : pas d'élévation de privilèges",
+   "ok": false,
+   "detail": "security_opt=[]"
+  },
+  {
+   "critere": "neo4j : limite de mémoire",
+   "ok": true,
+   "detail": "mem_limit=1g"
+  },
+  {
+   "critere": "neo4j : limite de processeur",
+   "ok": true,
+   "detail": "cpus=1"
+  },
+  {
+   "critere": "neo4j : limite du nombre de processus",
+   "ok": false,
+   "detail": "pids_limit=None"
+  },
+  {
+   "critere": "neo4j : mot de passe obligatoire, sans valeur de repli",
+   "ok": false,
+   "detail": "NEO4J_AUTH=neo4j/${NEO4J_PASSWORD:-change-me-in-env-file}"
+  },
+  {
+   "critere": "neo4j : ports liés à 127.0.0.1 seulement",
+   "ok": true,
+   "detail": "ports=['127.0.0.1:7474:7474', '127.0.0.1:7687:7687']"
+  },
+  {
+   "critere": "zeek : utilisateur non root",
+   "ok": false,
+   "detail": "user=absent (root)"
+  },
+  {
+   "critere": "zeek : toutes les capacités retirées puis seulement NET_RAW et NET_ADMIN",
+   "ok": false,
+   "detail": "cap-drop ALL=non cap-add=['NET_ADMIN', 'NET_RAW']"
+  },
+  {
+   "critere": "zeek : pas d'élévation de privilèges",
+   "ok": false,
+   "detail": "absent"
+  },
+  {
+   "critere": "zeek : système de fichiers en lecture seule",
+   "ok": false,
+   "detail": "absent"
+  },
+  {
+   "critere": "zeek : limite de mémoire",
+   "ok": false,
+   "detail": "absente"
+  },
+  {
+   "critere": "zeek : limite du nombre de processus",
+   "ok": false,
+   "detail": "absente"
+  },
+  {
+   "critere": "zeek : code du dépôt monté en lecture seule",
+   "ok": true,
+   "detail": "montages=['$PWD:/data:ro', '$LOGS_ZEEK:/out']"
+  },
+  {
+   "critere": ".env lisible par son seul propriétaire",
+   "ok": false,
+   "detail": "droits=0o664"
+  },
+  {
+   "critere": ".env : mot de passe Neo4j différent de la valeur d'exemple",
+   "ok": false,
+   "detail": "valeur d'exemple"
+  },
+  {
+   "critere": ".env : clé de session du tableau de bord fixée",
+   "ok": false,
+   "detail": "absente"
+  },
+  {
+   "critere": "code : aucun mot de passe de repli écrit en dur",
+   "ok": false,
+   "detail": "fautifs=['scripts/demo_continue.sh', 'analyzer/neo4j_peupler.py', 'dashboard/config.py']"
+  }
+ ]
+}

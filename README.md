@@ -86,7 +86,7 @@ mcp-sentinel-lab/
 ├── rules/sigma/                # Règles Sigma (13, sur les constats depuis M9.7) ; rules/wazuh/ : requêtes Lucene
 ├── scripts/                    # Capture sans sudo, génération de trafic réel,
 │                               # journaux Zeek, comparaison attendu/obtenu, corpus
-├── tests/                      # pytest (322 tests) + fixtures réelles étiquetées
+├── tests/                      # pytest (393 tests) + fixtures réelles étiquetées
 ├── docs/                       # Références, Zeek, désynchronisation, MITRE,
 │                               # état de l'art, proposition d'évaluation, journal
 └── docker-compose.yml          # Orchestration du labo (ports liés à 127.0.0.1)
@@ -99,8 +99,11 @@ mcp-sentinel-lab/
 - Ubuntu 22.04 ou 24.04 (testé sur 7,2 Go de RAM et 4 cœurs)
 - Docker et Docker Compose (aucun `sudo` nécessaire si l'utilisateur est
   dans le groupe `docker`)
-- Python 3.10 ou supérieur et `pip install -r requirements.txt`
-  (scapy, neo4j, flask, PyYAML, pytest, sigma-cli)
+- Python 3.12 (version testée par la CI) ; installation SÛRE de l'outil, versions et
+  empreintes SHA-256 vérifiées (M10.5) : `pip install --require-hashes -r requirements.lock`
+  (scapy, neo4j, flask, docker, PyYAML). Pour les tests et le développement :
+  `pip install --require-hashes -r requirements-ci.lock`. Inventaire des composants
+  (SBOM CycloneDX) : `sbom/` ; procédure : `docs/CHAINE_APPROVISIONNEMENT.md`
 
 Images Docker utilisées, toutes à version figée : `node:22.20.0-bookworm-slim`,
 `python:3.12.11-slim`, `neo4j:5.26.31-community`, `zeek/zeek:9.0.0`,
@@ -111,14 +114,15 @@ pas le faire tourner en même temps que les cibles sur une machine de 8 Go.
 
 ---
 
-## Reproduire en 5 commandes
+## Reproduire en 6 commandes
 
 Sans Docker, à partir des captures réelles versionnées :
 
 ```bash
 git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
-pip install -r requirements.txt --break-system-packages
-pytest -q                                          # 322 tests
+python3 -m venv .venv && . .venv/bin/activate   # environnement isolé du système
+pip install --require-hashes -r requirements-ci.lock   # outil + tests, empreintes vérifiées
+pytest -q                                          # 393 tests
 python3 scripts/evaluer_corpus.py                  # validation sur le corpus public
 sigma check rules/sigma/*.yml                      # 0 erreur attendu
 ```
@@ -172,6 +176,11 @@ docker exec -it sentinel-neo4j cypher-shell -u neo4j -p 'ANCIEN' -d system \
     "ALTER CURRENT USER SET PASSWORD FROM 'ANCIEN' TO 'NOUVEAU';"
 # puis reporter NOUVEAU dans .env (NEO4J_PASSWORD=NOUVEAU), jamais dans le dépôt
 ```
+
+Depuis M10.3, `NEO4J_PASSWORD` est OBLIGATOIRE (aucune valeur par défaut) et le
+conteneur Neo4j tourne durci (non root, lecture seule, sans capacités, interface
+web 7474 coupée) : voir `docs/DURCISSEMENT_DEPLOIEMENT.md` et vérifier avec
+`python3 scripts/audit_deploiement.py --execution`.
 
 L'image est épinglée sur `5.26.31`, la version qui a initialisé le volume du
 labo : démarrer une version plus ancienne sur ces données serait une

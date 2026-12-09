@@ -122,3 +122,20 @@ def test_enveloppes_regroupees_et_osquery_ecarte(tmp_path):
     assert len(s) == 1
     assert s[0]["pids"] == [10, 11] and s[0]["processus"] == "python"
     assert s[0]["expose_reseau"] is True and s[0]["serveur_port"] == 8765
+
+
+def test_configs_de_projet_hors_dossier_personnel():
+    """M10 (2026-12-03) : la requête Linux cherche aussi /srv, /opt, /var/www (UNION sans
+    table users) : ces lignes arrivent SANS nom d'utilisateur. Elles doivent donner des
+    événements de portée « projet », sans planter."""
+    import osquery_parser as oq
+    res = {("poste-x", "mcp_configs_linux"): [
+        {"username": None, "path": "/srv/agent-interne/.mcp.json", "mtime": "1", "sha256": "a"},
+        {"username": None, "path": "/opt/projets/assistant/.cursor/mcp.json", "mtime": "1", "sha256": "b"},
+        {"username": "alice", "path": "/home/alice/dev/clients/acme/.vscode/mcp.json", "mtime": "1"}]}
+    evts = {e["chemin"]: e for e in oq.evenements(res) if e["evenement"] == "CONFIG_MCP_POSTE"}
+    assert evts["/srv/agent-interne/.mcp.json"]["portee"] == "projet"
+    assert evts["/srv/agent-interne/.mcp.json"]["utilisateur"] is None
+    assert evts["/opt/projets/assistant/.cursor/mcp.json"]["client"] == "cursor"
+    assert evts["/opt/projets/assistant/.cursor/mcp.json"]["portee"] == "projet"
+    assert evts["/home/alice/dev/clients/acme/.vscode/mcp.json"]["portee"] == "projet"

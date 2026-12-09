@@ -1,0 +1,56 @@
+{
+ "satisfaits": 0,
+ "total": 10,
+ "criteres": [
+  {
+   "critere": "dépendances directes figées à une version exacte (==)",
+   "ok": false,
+   "detail": "non figées=['requirements.txt:pytest>=8.0.0', 'requirements.txt:PyYAML>=6.0']"
+  },
+  {
+   "critere": "outils de développement séparés des dépendances de l'outil",
+   "ok": false,
+   "detail": "dans requirements.txt : ['hypothesis', 'pysigma-backend-opensearch', 'pytest', 'sigma-cli']"
+  },
+  {
+   "critere": "fichier verrouillé (versions de TOUTES les dépendances, transitives comprises)",
+   "ok": false,
+   "detail": "verrous=[]"
+  },
+  {
+   "critere": "empreinte SHA-256 sur chaque paquet verrouillé",
+   "ok": false,
+   "detail": "paquets=0 sans empreinte=[]"
+  },
+  {
+   "critere": "SBOM CycloneDX versionné et conforme au verrou de l'outil",
+   "ok": false,
+   "detail": "aucun SBOM"
+  },
+  {
+   "critere": "CI : installation depuis le verrou avec empreintes exigées",
+   "ok": false,
+   "detail": "absent"
+  },
+  {
+   "critere": "CI : audit des vulnérabilités connues à chaque poussée",
+   "ok": false,
+   "detail": "absent"
+  },
+  {
+   "critere": "CI : actions GitHub figées par empreinte de commit (40 caractères)",
+   "ok": false,
+   "detail": "non figées=['actions/checkout@v4', 'actions/setup-python@v5']"
+  },
+  {
+   "critere": "images Docker de l'outil figées par empreinte (@sha256)",
+   "ok": false,
+   "detail": "non figées=['neo4j:5.26.31-community', 'zeek/zeek:9.0.0']"
+  },
+  {
+   "critere": "aucune vulnérabilité connue non acceptée (registre justifié et daté)",
+   "ok": false,
+   "detail": "uniques=4 acceptées=0 restantes=[('diskcache', '5.6.3', 'PYSEC-2026-2447'), ('flask', '3.1.0', 'PYSEC-2026-1377'), ('flask', '3.1.0', 'PYSEC-2026-2151'), ('scikit-learn', '1.4.2', 'PYSEC-2024-110')]"
+  }
+ ]
+}

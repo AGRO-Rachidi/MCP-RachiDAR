@@ -53,7 +53,10 @@ s'écrivent dans la politique, un fichier lisible, versionné et relu comme du c
    ne correspondrait à aucun flux réel.
 7. **Décider des services MCP publics** autorisés (`mcp_externes_autorises`), avec
    le DPO (docs/DONNEES_PERSONNELLES.md).
-8. **Calibrer la fréquence** (`frequence`) sur une semaine de votre trafic.
+8. **Calibrer la fréquence** (`frequence`) sur une semaine de votre trafic, et
+   ajuster les **délais** (`delais` : fenêtre glissante en direct, 60 s par
+   défaut ; clôture d'un constat sans nouvelle preuve, 24 h par défaut) à votre
+   rythme d'analyse.
 9. **Sonde active** : seulement après un accord écrit, plages limitées à vos
    réseaux, `adresses_source` et `journaux` renseignés (sinon la sonde s'alerte
    elle-même, ou bien un attaquant qui usurpe son adresse serait masqué).

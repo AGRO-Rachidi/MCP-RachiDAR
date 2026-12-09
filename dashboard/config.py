@@ -35,12 +35,23 @@ DATE_BUILD  = "Octobre 2026"
 # ---- Neo4j ----
 NEO4J_URI      = os.getenv("NEO4J_URI",      "bolt://localhost:7687")
 NEO4J_USER     = os.getenv("NEO4J_USER",     "neo4j")
-NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "change-me-in-env-file")
+# M10.3 : PAS de valeur de repli. Un mot de passe par défaut écrit ici serait connu
+# de tous les lecteurs du dépôt ; sans NEO4J_PASSWORD, le tableau de bord affiche
+# Neo4j comme indisponible au lieu d'essayer ce mot de passe public.
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD") or None
 
 # ---- Flask ----
 FLASK_HOST  = os.getenv("FLASK_HOST",  "127.0.0.1")
 FLASK_PORT  = int(os.getenv("FLASK_PORT",  "5000"))
 FLASK_DEBUG = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+# ---- Sécurité du tableau de bord (M10.2) ----
+# Noms d'hôte acceptés dans l'en-tête Host (tout autre : 421, contre le rebinding).
+FLASK_HOTES = [h for h in os.getenv("FLASK_HOTES", "127.0.0.1,localhost").split(",") if h.strip()]
+# TLS : certificat et clé (chemins) ; vides = HTTP sur la boucle locale.
+FLASK_TLS_CERT = os.getenv("FLASK_TLS_CERT", "")
+FLASK_TLS_CLE = os.getenv("FLASK_TLS_CLE", "")
+# Comptes (hachés) : fichier HORS du dépôt, créé par scripts/gerer_utilisateurs.py.
+FICHIER_COMPTES = os.getenv("MCP_SENTINEL_COMPTES", str(RACINE_PROJET / "secrets" / "comptes.json"))
 
 # ---- Fichiers de log ----
 LOG_ALERTES = RACINE_PROJET / os.getenv(

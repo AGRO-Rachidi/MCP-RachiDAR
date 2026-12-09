@@ -239,7 +239,7 @@ def jsonrpc(rep):
         texte = lignes[0] if lignes else ""
     try:
         msg = json.loads(texte)
-    except ValueError:
+    except (ValueError, RecursionError):   # M10.4 : imbrication profonde, entier géant
         return None
     if isinstance(msg, dict) and msg.get("jsonrpc") == "2.0":
         return msg
@@ -257,7 +257,9 @@ def preuve_discover(msg):
                 "capacites": sorted(res["capabilities"]), "par": "server/discover"}
     err = msg.get("error")
     if isinstance(err, dict) and err.get("code") == CODE_VERSION_NON_PRISE:
-        sup = (err.get("data") or {}).get("supported")
+        # M10.4 : « data » vient du serveur sondé, peut-être hostile : pas forcément un objet.
+        data = err.get("data")
+        sup = data.get("supported") if isinstance(data, dict) else None
         if isinstance(sup, list) and sup:
             return {"versions": [str(v) for v in sup], "capacites": [],
                     "par": "erreur -32022"}
@@ -270,7 +272,8 @@ def preuve_initialize(msg):
     res = msg.get("result")
     if isinstance(res, dict) and isinstance(res.get("protocolVersion"), str) \
             and isinstance(res.get("capabilities"), dict):
-        info = res.get("serverInfo") or {}
+        info = res.get("serverInfo")
+        info = info if isinstance(info, dict) else {}   # M10.4 : « serverInfo »: "piège"
         return {"versions": [res["protocolVersion"]], "capacites": sorted(res["capabilities"]),
                 "par": "initialize",
                 "serveur": {"nom": str(info.get("name", ""))[:100],

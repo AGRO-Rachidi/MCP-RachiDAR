@@ -34,6 +34,7 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mcp_common import (                      # noqa: E402
+    charger_json,
     MCP_METHODS, ecrire_jsonl, evaluer_requete, detecter_version_protocole,
     resultat_reponse, severite_selon_resultat, resultat_serveur,
     motif_rebinding, alertes_frequence, FREQUENCE_FENETRE_DEFAUT,
@@ -59,16 +60,22 @@ META_ALERTES = {
 
 def lire_journal(chemin):
     """Lignes JSON du journal du proxy ; une ligne illisible est ignorée."""
-    enregistrements = []
+    # M10.4 : une ligne JSON valide mais qui n'est pas un objet (« null », « 3 ») ou
+    # piégée (imbrication profonde) est ignorée et COMPTÉE, jamais fatale.
+    enregistrements, ignorees = [], 0
     with open(chemin, encoding="utf-8", errors="replace") as f:
         for ligne in f:
             ligne = ligne.strip()
             if not ligne:
                 continue
-            try:
-                enregistrements.append(json.loads(ligne))
-            except json.JSONDecodeError:
-                continue
+            d = charger_json(ligne)
+            if isinstance(d, dict):
+                enregistrements.append(d)
+            else:
+                ignorees += 1
+    if ignorees:
+        print(f"[AVERTISSEMENT] {chemin} : {ignorees} ligne(s) illisible(s) ignorée(s)",
+              file=sys.stderr)
     return enregistrements
 
 

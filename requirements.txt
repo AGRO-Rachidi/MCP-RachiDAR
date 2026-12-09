@@ -1,7 +1,18 @@
-# MCP-SENTINEL : Dépendances Python
-# Installation : pip3 install -r requirements.txt --break-system-packages
+# MCP-SENTINEL : dépendances de L'OUTIL (ce qu'il faut pour le faire tourner)
 #
-# Versions testées et validées sur Ubuntu 24.04, Python 3.12
+# M10.5 : ce fichier ne contient plus que l'outil. Les outils de développement
+# (tests, fuzzing, validation Sigma, audit) sont dans requirements-dev.txt, ceux de
+# la recherche dans requirements-recherche.txt. Pourquoi : chaque paquet installé
+# est du code exécuté chez l'utilisateur ; moins il y en a, moins la surface
+# d'attaque est grande (exemple : diskcache, faille sans correctif, n'arrive que par
+# sigma-cli, outil de développement).
+#
+# Installation SÛRE (versions ET empreintes SHA-256 de chaque paquet, transitives
+# comprises ; un paquet modifié d'un seul octet fait échouer l'installation) :
+#   pip install --require-hashes -r requirements.lock
+# Ce fichier-ci est la SOURCE du verrou : après modification, régénérer
+# requirements.lock et le SBOM (procédure : docs/CHAINE_APPROVISIONNEMENT.md).
+# Versions testées : Python 3.12 (CI : ubuntu-latest).
 
 # ---- Analyse réseau (couche 2) ----
 scapy==2.7.0                  # Lecture des fichiers PCAP, parsing TCP/IP/HTTP
@@ -10,15 +21,13 @@ scapy==2.7.0                  # Lecture des fichiers PCAP, parsing TCP/IP/HTTP
 neo4j==6.3.1                  # Driver Python pour Neo4j via protocole Bolt
 
 # ---- Dashboard et backend SOAR (couche 5) ----
-flask==3.1.0                  # Serveur web léger pour le dashboard
-docker==7.2.0                 # API Python Docker pour les actions de remédiation
+# M10.5 : 3.1.0 -> 3.1.3, corrige CVE-2026-27205 (en-tête « Vary: Cookie » oublié
+# quand la session est testée par « in », ce que fait dashboard/securite.py) et
+# CVE-2025-47278 (non atteinte : SECRET_KEY_FALLBACKS non utilisé).
+flask==3.1.3                  # Serveur web léger pour le dashboard
+docker==7.2.0                 # API Docker, utilisée SEULEMENT par l'intermédiaire (M10.2)
 
-# ---- Règles de détection Sigma (couche 3) ----
-sigma-cli==3.1.0             # Validation et conversion des règles Sigma (épinglé M7.0)
-pysigma-backend-opensearch==2.0.3  # Backend OpenSearch/Wazuh pour sigma-cli (épinglé M7.0)
-
-# ---- Tests et validation (tests/) ----
-pytest>=8.0.0                 # Suite de tests automatisés (sans scapy ni Docker)
-PyYAML>=6.0                   # Vérification structurelle des règles Sigma
-# Note : tls_metadata.py et validation_detection.py n'utilisent QUE la
-# bibliothèque standard (struct, hashlib, json), aucune dépendance externe.
+# ---- Configuration ----
+# M10.5 : PyYAML est une dépendance de l'OUTIL (politique.py, sonde_active.py), et
+# non « des tests » comme indiqué avant ; désormais figé (était >=6.0).
+PyYAML==6.0.4                 # Lecture de la politique de gouvernance (YAML)

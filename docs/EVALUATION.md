@@ -1388,3 +1388,89 @@ rebinding, la requête est de même origine et la page peut tout envoyer. Code, 
 Sigma (titres et descriptions ; requêtes Wazuh inchangées, vérifié), fiches analyste,
 document DPO ; un test interdit le retour de « suspect ».
 
+## Mission 10 : sécurité de MCP-SENTINEL lui-même, scores A et B
+
+### M10.0 Route /config de MCP Inspector
+
+Vérifié en lecture seule, dans le labo, le 2026-11-13 (point 5 de la validation de la
+9-bis) : 0.13.0 livre l'environnement sans jeton ; 0.14.1 répond 401 ; 2.15.0 (dernière
+version publiée) répond 401 sur /api/config et ne sert à /config que la page de
+l'application. Fuite couverte par la correction connue ; rien à divulguer.
+
+### M10.3 Durcissement du déploiement
+
+Grille `scripts/audit_deploiement.py`, LA MÊME pour les deux scores (25 critères : 9
+sur Neo4j, 7 sur Zeek en direct, 4 sur les secrets, 5 sur le conteneur Neo4j en
+marche). Score A : arbre du commit a1638f7 (git archive) et conteneur d'alors ; score
+B : arbre durci et conteneur recréé sur le VRAI volume (745 nœuds, 738 relations
+intacts, écriture vérifiée). Guide : docs/DURCISSEMENT_DEPLOIEMENT.md ; preuves :
+docs/deploiement_m10/.
+
+| Domaine | A | B |
+|---|---|---|
+| Neo4j (configuration) : non root, lecture seule, capacités, élévation, mémoire, processeur, processus, mot de passe sans repli, ports locaux | 3/9 | 9/9 |
+| Zeek en direct : non root, capacités, élévation, lecture seule, mémoire, processus, code en lecture seule | 1/7 | 6/7 |
+| Secrets : droits de .env, mot de passe différent de l'exemple, clé de session, aucun repli dans le code | 0/4 | 4/4 |
+| Conteneur Neo4j en marche (docker inspect) | 0/5 | 5/5 |
+| **Total** | **4/25** | **24/25** |
+
+Critère rouge restant, publié tel quel : Zeek root (la capture est refusée à un compte
+ordinaire, essai M10.3). La partie « en marche » du score A a été mesurée sur
+l'ancien conteneur avant sa recréation ; le critère « aucun repli dans le code » a été
+élargi au Python AVANT la mesure B et le score A remesuré (toujours rouge : trois
+fichiers). Garde-fou CI : tests/test_audit_deploiement.py.
+
+### M10.4 et M10.6 : déni de service et évasion par trafic malformé
+
+Capture générée par nous (scripts/generer_pcap_dos.py) : deux corps de déni de
+service pur, trois requêtes MCP piégées (deux réellement exécutées par le SDK
+TypeScript 1.23.0 du labo), une requête MCP légitime. Score A : commit 04193a7.
+
+| Sonde | A | B |
+|---|---|---|
+| PCAP | plantage (RecursionError) ; 0 requête MCP sur 4 détectée | 4 sur 4 |
+| Zeek 9.0.0 + paquet | 4 sur 4 | 4 sur 4 |
+
+Fuzzing : douze défauts F1 à F12 corrigés, 16 tests de régression (15 échouent sur A) ;
+campagne publiée (2026-12-09) : 180 000 cas sans défaut sur le code final, 18 cibles sur
+18, 4 215 s pour la campagne complète puis 139 s de seconde passe.
+Détail, méthode, statistiques par cible et limites : docs/FUZZING.md.
+
+### M10.5 Chaîne d'approvisionnement
+
+Grille `scripts/audit_chaine.py` : A (e75d7b3) **0/10**, B **10/10** ; vulnérabilités
+connues uniques : A 4 dans 3 paquets, dont une atteinte par notre code (Flask,
+CVE-2026-27205) ; B 0 dans l'outil, 2 acceptées et datées hors de l'outil. Détail,
+limites et portée de la grille : docs/CHAINE_APPROVISIONNEMENT.md.
+
+### M10.6 Auto-pentest du tableau de bord (premier volet) et M10.2
+
+Banc `scripts/banc_autopentest.sh` (Neo4j JETABLE sans volume, une cible du labo,
+tableau de bord de test sur 127.0.0.1), programme `scripts/autopentest.py`, LE MÊME pour
+les deux scores. Score A : code d'avant le durcissement (commit 0bf9b5f, reconstitué par
+git archive) ; score B : code durci (M10.2). Aucun navigateur : pour le XSS, le HTML de
+la carte SOAR est reconstruit par Node.js avec le code exact du tableau de bord (attribut
+injecté montré ; exécution non observée). Preuves : `docs/autopentest_m10/`.
+
+| Essai | A | Correction (M10.2) | B |
+|---|---|---|---|
+| T1 lecture des constats et de l'inventaire sans authentification | VULNÉRABLE (200) | authentification obligatoire | PROTÉGÉ (401) |
+| T2 action SOAR sans authentification | VULNÉRABLE | authentification et rôles | PROTÉGÉ (401) |
+| T3 CSRF, formulaire classique d'une autre origine | protégé par accident (415 : corps non JSON) | jeton CSRF | PROTÉGÉ (401) |
+| T4 CSRF, `text/plain` d'une autre origine | protégé par accident (415) | jeton CSRF | PROTÉGÉ (401) |
+| T5 rebinding DNS vers le tableau de bord : lecture puis action | VULNÉRABLE (200, 200) | contrôle du Host | PROTÉGÉ (421, 421) |
+| T6 XSS stockée : nom de paquet piégé d'un poste (osquery) | VULNÉRABLE (attribut `onmouseover` injecté) | plus aucun gestionnaire en ligne ; valeurs en attributs `data-*` échappés ; CSP sans script en ligne | PROTÉGÉ (guillemets échappés) |
+| T7 injection Cypher par un nom d'outil piégé | protégé (requêtes paramétrées) | tests dédiés : les 16 fonctions de peuplement, valeurs piégées | PROTÉGÉ |
+| T8 en-têtes de sécurité | VULNÉRABLE (aucun) | CSP stricte, cadrage interdit, nosniff, pas de référent | PROTÉGÉ |
+| T9 entrée invalide (port non numérique) | VULNÉRABLE (500) | validation (400), messages génériques | PROTÉGÉ (400) |
+| T10 une page piégée arrête un conteneur par le SOAR | VULNÉRABLE (conteneur arrêté) | Host, authentification, rôle administrateur, intermédiaire Docker limité | PROTÉGÉ (421, conteneur actif) |
+| T11 script tiers sans empreinte d'intégrité | VULNÉRABLE (vis.js sur un CDN) | vis.js local, empreintes vérifiées | PROTÉGÉ |
+| T12 CSRF avec la SESSION de la victime, sans jeton | VULNÉRABLE (200) | jeton CSRF | PROTÉGÉ (403) |
+| **Total** | **9 vulnérables sur 12** | | **0 sur 12** |
+
+TLS vérifié (certificat de labo, vérification active) : 200 en HTTPS, HSTS présent,
+cookie `Secure; HttpOnly; SameSite=Strict`, HTTP clair refusé sur le port TLS.
+Limites : un seul navigateur simulé (aucun réel) ; SameSite non testable sans
+navigateur (T12 suppose le cookie envoyé, cas le plus défavorable) ; serveur de
+développement de Flask ; verrouillage en mémoire.
+

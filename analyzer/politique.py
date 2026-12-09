@@ -45,6 +45,13 @@ class Politique:
         from mcp_common import FREQUENCE_FENETRE_DEFAUT, FREQUENCE_SEUIL_DEFAUT
         self.frequence_fenetre = float(freq.get("fenetre_secondes", FREQUENCE_FENETRE_DEFAUT))
         self.frequence_seuil = int(freq.get("seuil_appels", FREQUENCE_SEUIL_DEFAUT))
+        # Décision 4 du superviseur (validation de la 9-bis) : délais configurables
+        # dans la politique, à valider par des analystes (M13.7).
+        #  - fenêtre glissante de la démo en direct (9B.2) : lignes déjà lues revues ;
+        #  - clôture d'un constat sans nouvelle preuve, pour le SIEM (9B.3).
+        delais = donnees.get("delais") or {}
+        self.fenetre_glissante = float(delais.get("fenetre_glissante_secondes", 60))
+        self.delai_cloture = float(delais.get("cloture_constat_secondes", 24 * 3600))
         # M9.1 : adresses SOURCES de notre sonde active. Ses requêtes de
         # confirmation (POST /mcp avec Mcp-Method, sans jeton) déclencheraient
         # sinon les règles passives contre NOTRE propre trafic (constaté :

@@ -37,7 +37,7 @@ import sys
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mcp_common import ecrire_jsonl  # noqa: E402
+from mcp_common import charger_json, ecrire_jsonl  # noqa: E402
 
 # Client MCP déduit du chemin (sources : docs/INVENTAIRE_POSTE.md).
 CLIENTS = [
@@ -137,41 +137,76 @@ def lire_resultats(chemin):
         poste = os.path.basename(os.path.normpath(chemin))
         for f in sorted(glob.glob(os.path.join(chemin, "*.json"))):
             requete = os.path.splitext(os.path.basename(f))[0]
-            with open(f, encoding="utf-8") as fh:
+            with open(f, encoding="utf-8", errors="replace") as fh:
                 contenu = fh.read().strip()
-            res[(poste, requete)] = json.loads(contenu) if contenu else []
+            lignes = charger_json(contenu) if contenu else []
+            res[(poste, requete)] = lignes if isinstance(lignes, list) else []   # M10.4
         return res
-    with open(chemin, encoding="utf-8") as fh:
+    ignorees = 0
+    with open(chemin, encoding="utf-8", errors="replace") as fh:
         for ligne in fh:
             if not ligne.strip():
                 continue
-            d = json.loads(ligne)
+            # M10.4 : ligne illisible ou qui n'est pas un objet : ignorée et comptée.
+            d = charger_json(ligne)
+            if not isinstance(d, dict) or not isinstance(d.get("name", ""), str):
+                ignorees += 1
+                continue
             # Nom d'une requête de pack : « pack_<pack>_<requête> ».
             requete = d.get("name", "").split("_", 2)[-1] if d.get("name", "").startswith(
                 "pack_") else d.get("name", "")
             requete = next((q for q in ("mcp_configs", "mcp_processus", "mcp_ports_ecoute",
                                         "mcp_poste_adresses") if requete.startswith(q)), requete)
             lignes = d.get("snapshot") or ([d["columns"]] if d.get("columns") else [])
-            res.setdefault((d.get("hostIdentifier", "?"), requete), []).extend(lignes)
+            if not isinstance(lignes, list):
+                ignorees += 1
+                continue
+            res.setdefault((str(d.get("hostIdentifier", "?")), requete), []).extend(lignes)
+    if ignorees:
+        print(f"[AVERTISSEMENT] {chemin} : {ignorees} ligne(s) illisible(s) ignorée(s)",
+              file=sys.stderr)
     return res
 
 
-def _requete(res, poste, prefixe):
+def _requete(res, poste, prefixe, requis=(), entiers=()):
+    """Lignes d'une requête pour un poste.
+
+    M10.4 : une ligne vient d'un poste peut-être compromis, ou d'une autre version
+    d'osquery. On ne garde que les objets dont les colonnes REQUISES sont des
+    textes (osquery rend toutes ses colonnes en texte) et dont les colonnes
+    ENTIÈRES (pid, port) sont des nombres ; les autres sont écartées et comptées
+    dans _ECARTEES (affiché par evenements()), jamais fatales."""
     out = []
     for (p, q), lignes in res.items():
-        if p == poste and q.startswith(prefixe):
-            out.extend(lignes)
+        if p != poste or not q.startswith(prefixe):
+            continue
+        for l in lignes:
+            if (isinstance(l, dict)
+                    and all(isinstance(l.get(c), str) for c in requis)
+                    and all(str(l.get(c, "")).isdigit() for c in entiers)):
+                out.append(l)
+            else:
+                _ECARTEES[0] += 1
     return out
+
+
+_ECARTEES = [0]
+
+
+def _texte(valeur):
+    """Colonne lue comme texte : None ou autre type -> "" (M10.4)."""
+    return valeur if isinstance(valeur, str) else ""
 
 
 def evenements(res, ts=None):
     ts = ts or datetime.now(timezone.utc).isoformat(timespec="seconds")
     evts = []
-    for poste in sorted({p for p, _ in res}):
-        adresses = [a["address"] for a in _requete(res, poste, "mcp_poste_adresses")]
+    _ECARTEES[0] = 0
+    for poste in sorted({str(p) for p, _ in res}):
+        adresses = [a["address"] for a in _requete(res, poste, "mcp_poste_adresses", ("address",))]
         poste_ip = adresses[0] if adresses else None
         base = {"timestamp": ts, "source": "poste", "poste": poste, "poste_ip": poste_ip}
-        for c in _requete(res, poste, "mcp_configs"):
+        for c in _requete(res, poste, "mcp_configs", ("path",)):
             client, portee = client_et_portee(c["path"])
             evts.append({**base, "evenement": "CONFIG_MCP_POSTE",
                          "utilisateur": c.get("username"), "chemin": c["path"],
@@ -179,30 +214,30 @@ def evenements(res, ts=None):
                          "sha256": c.get("sha256") or None,
                          "modifie_le": int(c["mtime"]) if str(c.get("mtime", "")).isdigit() else None})
         ecoutes = {}
-        for e in _requete(res, poste, "mcp_ports_ecoute"):
+        for e in _requete(res, poste, "mcp_ports_ecoute", ("address",), ("pid", "port")):
             ecoutes.setdefault(str(e["pid"]), []).append((e["address"], int(e["port"])))
         # Un serveur = plusieurs processus (enveloppe su/bash/npx puis
         # interpréteur) : on les REGROUPE par identité (paquet, sinon empreinte
         # de la commande). Constaté au premier passage réel : chaque serveur
         # apparaissait deux ou trois fois.
         groupes = {}
-        for p in _requete(res, poste, "mcp_processus"):
+        for p in _requete(res, poste, "mcp_processus", (), ("pid",)):
             if str(p.get("name", "")).startswith("osquery"):
                 continue              # osquery se trouve lui-même (motifs dans sa requête)
-            paquet = paquet_serveur(p.get("cmdline"))
-            cle = paquet or hashlib.sha256(expurger(p.get("cmdline")).encode()).hexdigest()[:12]
+            paquet = paquet_serveur(_texte(p.get("cmdline")))
+            cle = paquet or hashlib.sha256(expurger(_texte(p.get("cmdline"))).encode()).hexdigest()[:12]
             groupes.setdefault(cle, []).append(p)
         for cle, procs in groupes.items():
-            vrais = [p for p in procs if p.get("name") not in ENVELOPPES] or procs
+            vrais = [p for p in procs if _texte(p.get("name")) not in ENVELOPPES] or procs
             p = vrais[-1]
             pids = sorted(int(x["pid"]) for x in procs)
             ports = sorted({e for x in procs for e in ecoutes.get(str(x["pid"]), [])})
-            commande = expurger(p.get("cmdline"))
-            paquet = paquet_serveur(p.get("cmdline"))
+            commande = expurger(_texte(p.get("cmdline")))
+            paquet = paquet_serveur(_texte(p.get("cmdline")))
             evt = {**base, "evenement": "SERVEUR_POSTE_OBSERVE",
                    "pid": int(p["pid"]), "pids": pids, "uid": p.get("uid"),
                    "processus": p.get("name"),
-                   "commande": commande, "paquet": paquet, "raisons": raisons(p.get("cmdline")),
+                   "commande": commande, "paquet": paquet, "raisons": raisons(_texte(p.get("cmdline"))),
                    "transport": "http" if ports else "stdio-probable",
                    "ecoute": [f"{a}:{port}" for a, port in ports]}
             if ports:
@@ -217,6 +252,9 @@ def evenements(res, ts=None):
                 # (paquet ou empreinte de la commande expurgée), pas le pid.
                 evt["serveur_ip"], evt["serveur_port"] = poste_ip, f"stdio:{cle}"
             evts.append(evt)
+    if _ECARTEES[0]:
+        print(f"[AVERTISSEMENT] osquery : {_ECARTEES[0]} ligne(s) incomplète(s) ou mal "
+              "typée(s) écartée(s)", file=sys.stderr)
     return evts
 
 

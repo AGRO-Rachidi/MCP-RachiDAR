@@ -27,6 +27,9 @@ def test_api_constats(tmp_path, monkeypatch):
     monkeypatch.setattr(a, "LOG_GRAPHE", tmp_path / "absent.log")
     monkeypatch.setattr(a, "neo4j_driver", lambda: None)
     c = a.app.test_client()
+    # M10.2 : le tableau de bord exige une session ; rôle le plus faible (lecture).
+    with c.session_transaction() as sess:
+        sess.update(utilisateur="test", role="lecteur", jeton_csrf="j")
     d = c.get("/api/constats").get_json()
     assert [k["probleme"] for k in d["constats"]] == ["ACCES_SANS_AUTH"]
     assert d["constats"][0]["cible"] == "172.20.10.41:6400" and d["evenements_bruts"] == 3

@@ -11,13 +11,38 @@ services:
     # relevée dans les journaux du conteneur). Épingler 5.26.0, comme avant,
     # aurait fait démarrer une version plus ANCIENNE sur des données écrites
     # par une plus récente : Neo4j ne garantit pas une telle rétrogradation.
-    image: neo4j:5.26.31-community
+    # M10.5 : image figée par EMPREINTE en plus de l'étiquette. Une étiquette peut être
+    # déplacée sur le registre vers une autre image ; l'empreinte, non. Relevée le
+    # 2026-12-01 sur l'image locale (docker image inspect, RepoDigests).
+    image: neo4j:5.26.31-community@sha256:c7d25c0eeebfe125718d58b72ed5d663c85d0479047733845eb2237c67ce8069
     container_name: sentinel-neo4j
     restart: unless-stopped
+    # --- M10.3 : durcissement (audit : scripts/audit_deploiement.py) ---
+    # Pourquoi : si un attaquant prend la main sur Neo4j (faille de la base, plugin
+    # piégé), il ne doit hériter ni de root, ni de capacités du noyau, ni d'un disque
+    # modifiable où cacher un outil. Vérifié en M10.3 sur un Neo4j jetable PUIS sur le
+    # vrai volume (propriétaire 7474:7474, l'utilisateur neo4j de l'image).
+    user: "7474:7474"
+    read_only: true
+    # Seuls endroits inscriptibles hors /data (en mémoire, effacés à l'arrêt) :
+    # conf/ (le script d'entrée y réécrit neo4j.conf à chaque démarrage), run/ (fichier
+    # de PID), /logs, et /tmp qui DOIT être exécutable : la bibliothèque JNA de Neo4j y
+    # dépose du code natif (sinon « failed to map segment from shared object »).
+    tmpfs:
+      - /tmp:exec,size=64m,uid=7474,gid=7474
+      - /logs:size=64m,uid=7474,gid=7474
+      - /var/lib/neo4j/run:size=1m,uid=7474,gid=7474
+      - /var/lib/neo4j/conf:size=1m,uid=7474,gid=7474
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
     environment:
-      # Mot de passe lu depuis .env (substitution Compose). La valeur de repli
-      # ne sert qu'au développement local ; ne jamais coder un vrai secret ici.
-      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-change-me-in-env-file}
+      # Mot de passe lu depuis .env (substitution Compose). M10.3 : PLUS de valeur de
+      # repli (« :- ») ; sans NEO4J_PASSWORD, Compose refuse de démarrer (« :? »), au
+      # lieu de lancer une base protégée par un mot de passe connu de tous.
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?NEO4J_PASSWORD manquant, voir .env.example}
       NEO4J_server_memory_heap_max__size: 512m
       NEO4J_server_memory_pagecache_size: 256m
       # M9.7 : Neo4j envoie par défaut des statistiques d'usage à son éditeur
@@ -27,8 +52,13 @@ services:
       # officielle (operations-manual/5, configuration-settings ; nom Docker :
       # préfixe NEO4J_, « . » -> « _ », « _ » -> « __ », page docker/configuration).
       NEO4J_dbms_usage__report_enabled: "false"
+      # M10.3 : interface web « Neo4j Browser » (HTTP 7474) COUPÉE. Elle n'est pas
+      # utilisée par l'outil (tout passe par Bolt) et, disque en lecture seule, elle
+      # devait se décompresser en mémoire (106 Mo mesurés, au-delà des 64 Mo de /tmp :
+      # « No space left on device » puis arrêt du serveur). Moins de surface exposée.
+      # Pour l'explorer ponctuellement : mettre "true" et rouvrir 127.0.0.1:7474.
+      NEO4J_server_http_enabled: "false"
     ports:
-      - "127.0.0.1:7474:7474"   # interface Browser (accès local uniquement)
       - "127.0.0.1:7687:7687"   # protocole Bolt (accès local uniquement)
     volumes:
       - neo4j-data:/data

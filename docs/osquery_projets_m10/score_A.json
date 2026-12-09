@@ -1,0 +1,59 @@
+{
+ "requete": "mcp_configs_linux",
+ "trouves": 4,
+ "attendus": 10,
+ "leurre_sorti": false,
+ "duree_requete_ms": 2277,
+ "detail": [
+  {
+   "chemin": "/home/alice/.cursor/mcp.json",
+   "description": "témoin global",
+   "trouve": true
+  },
+  {
+   "chemin": "/home/alice/meteo/.mcp.json",
+   "description": "projet, profondeur 1",
+   "trouve": true
+  },
+  {
+   "chemin": "/home/alice/meteo/.cursor/mcp.json",
+   "description": "projet Cursor, profondeur 1",
+   "trouve": true
+  },
+  {
+   "chemin": "/home/alice/dev/api/.mcp.json",
+   "description": "projet, profondeur 2",
+   "trouve": true
+  },
+  {
+   "chemin": "/home/alice/dev/clients/acme/.mcp.json",
+   "description": "projet, profondeur 3",
+   "trouve": false
+  },
+  {
+   "chemin": "/home/alice/dev/clients/acme/.vscode/mcp.json",
+   "description": "projet VS Code, profondeur 3",
+   "trouve": false
+  },
+  {
+   "chemin": "/home/alice/travail/2026/equipe/outil/.mcp.json",
+   "description": "projet, profondeur 4",
+   "trouve": false
+  },
+  {
+   "chemin": "/home/alice/.local/share/projets/agent/.mcp.json",
+   "description": "projet dans un dossier caché, profondeur 4",
+   "trouve": false
+  },
+  {
+   "chemin": "/srv/agent-interne/.mcp.json",
+   "description": "serveur applicatif, hors du dossier personnel",
+   "trouve": false
+  },
+  {
+   "chemin": "/opt/projets/assistant/.cursor/mcp.json",
+   "description": "hors du dossier personnel",
+   "trouve": false
+  }
+ ]
+}
