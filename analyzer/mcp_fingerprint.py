@@ -34,6 +34,7 @@ from collections import defaultdict
 
 # Briques partagées (aucune dépendance scapy).
 from mcp_common import (
+    normaliser_rpc,
     MCP_METHODS, AUTH_HEADERS, est_requete_mcp,
     ecrire_jsonl, extraire_payload,
     parser_requete_http, parser_reponse_http, extraire_json_rpc,
@@ -218,8 +219,12 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
     requetes_politique = []
     hosts_par_serveur = defaultdict(set)
 
-    for ts, ip_src, port_src, ip_dst, port_dst, msg in messages_http_en_flux(
-            chemin_fichier, statistiques, flux_tcp):
+    # M10, audit du 2026-12-10 (constat 1) : le traitement d'UN message est isolé dans
+    # cette fonction. Une donnée de type inattendu dans un seul message (params en liste,
+    # nom d'outil en liste...) faisait lever une exception qui arrêtait l'analyse de TOUTE
+    # la capture avant l'écriture des alertes : un paquet suffisait à rendre la sonde
+    # aveugle. Désormais, un message fautif est ignoré et COMPTÉ, les autres sont traités.
+    def _traiter_message(ts, ip_src, port_src, ip_dst, port_dst, msg):
         # M9.1 : tout échange avec NOTRE sonde active (requête qu'elle envoie
         # ou réponse qu'elle reçoit) est écarté, mais compté ; seulement s'il
         # correspond au JOURNAL de la sonde (adresse, port source, instant,
@@ -229,7 +234,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
                 or politique.est_sonde_active(ip_dst, port_dst, ts, f"{ip_src}:{port_src}")):
             statistiques["sonde_active_ecartes"] = \
                 statistiques.get("sonde_active_ecartes", 0) + 1
-            continue
+            return
         # Le couple (ip_src, port_src) identifie le flux TCP du client : il
         # répond à la question de l'analyste "qui a envoyé cette requête ?"
         # et permet de relier chaque alerte à la vérité terrain d'un jeu de
@@ -249,9 +254,9 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
             rang = n_requetes[flux_req]          # numéro de cette requête dans le flux
             n_requetes[flux_req] += 1
             nb_alertes_avant = len(alertes)
-            rpc = extraire_json_rpc(requete["corps"])
+            rpc = normaliser_rpc(extraire_json_rpc(requete["corps"]))   # M10 : types sûrs
             if not rpc or not est_requete_mcp(rpc):
-                continue
+                return
 
             methode = rpc["method"]
             cle = (ip_dst, port_dst)
@@ -326,7 +331,9 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
                 ecrire_jsonl({
                     "timestamp": ts_iso, "evenement": "OUTIL_INVOQUE",
                     "agent_id": agent_id, "outil": nom_outil,
-                    "arguments": params.get("arguments", {}),
+                    # M10 (audit, constat 14) : plus JAMAIS le contenu des arguments
+                    # (docs/DONNEES_PERSONNELLES.md) ; leur nombre suffit à l'analyse.
+                    "nb_arguments": len(params.get("arguments") or {}),
                     "serveur_ip": ip_dst, "serveur_port": port_dst,
                     "authentifie": not auth_absente,
                     "protocole_version": version["protocole_version"],
@@ -380,7 +387,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
 
             for a in alertes[nb_alertes_avant:]:
                 a["_rang"] = rang                # réponse à rattacher : la n-ième
-            continue
+            return
 
         # ---- Cas 2 : c'est une RÉPONSE (serveur -> client) ----
         if premiere.startswith("HTTP/"):
@@ -399,9 +406,9 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
             if code is not None:
                 codes_req[(flux, rang)] = code
 
-            rpc = extraire_json_rpc(msg["corps"])
+            rpc = normaliser_rpc(extraire_json_rpc(msg["corps"]))       # M10 : types sûrs
             if not rpc:
-                continue
+                return
             if "error" in rpc:
                 erreurs_flux.add(flux)
                 erreurs_req.add((flux, rang))
@@ -458,6 +465,20 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
                     if cle in serveurs_mcp:
                         serveurs_mcp[cle]["outils"].add(
                             outil.get("name", "sans-nom"))
+
+    for ts, ip_src, port_src, ip_dst, port_dst, msg in messages_http_en_flux(
+            chemin_fichier, statistiques, flux_tcp):
+        try:
+            _traiter_message(ts, ip_src, port_src, ip_dst, port_dst, msg)
+        except Exception as e:        # filet de sécurité : jamais d'arrêt global
+            statistiques["messages_ignores"] = statistiques.get("messages_ignores", 0) + 1
+            statistiques.setdefault("erreurs_messages", {})
+            nom = type(e).__name__
+            statistiques["erreurs_messages"][nom] = statistiques["erreurs_messages"].get(nom, 0) + 1
+
+    if statistiques.get("messages_ignores"):
+        print(f"[AVERTISSEMENT] {statistiques['messages_ignores']} message(s) HTTP mal formé(s) "
+              f"ignoré(s) : {statistiques['erreurs_messages']}", file=sys.stderr)
 
     if statistiques.get("sonde_active_ecartes"):
         print(f"[MCP-SENTINEL] {statistiques['sonde_active_ecartes']} message(s) "
@@ -556,6 +577,10 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
         "fichier_pcap": chemin_fichier,
         "fichier_log": chemin_log,
         "fichier_graphlog": chemin_graphlog,
+        # M10 (audit) : messages mal formés ignorés, par type d'erreur ; un SOC doit savoir
+        # que des messages ont été écartés, sans que l'analyse s'arrête pour autant.
+        "messages_ignores": statistiques.get("messages_ignores", 0),
+        "erreurs_messages": statistiques.get("erreurs_messages", {}),
         "resume": {
             "serveurs_mcp_detectes": len(serveurs_mcp),
             "alertes_totales": len(alertes),

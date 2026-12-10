@@ -15,6 +15,7 @@ Aucune dépendance à scapy ici : ces fonctions travaillent sur des chaînes et
 des dictionnaires. La lecture du réseau (scapy) reste dans mcp_fingerprint.py.
 """
 
+import bisect
 import json
 import os
 import re
@@ -228,6 +229,56 @@ def _membre_json_rpc(d):
     l'écarte donc comme « pas du JSON-RPC », sans planter."""
     return (isinstance(d, dict) and d.get("jsonrpc") == "2.0"
             and isinstance(d.get("method", ""), str))
+
+
+def _texte_borne(valeur, maxi=200):
+    """Texte d'au plus `maxi` caractères, quel que soit le type reçu (M10, audit)."""
+    return valeur[:maxi] if isinstance(valeur, str) else str(valeur)[:maxi]
+
+
+def normaliser_rpc(rpc):
+    """Copie d'un message JSON-RPC dont chaque champ LU par les règles a le type attendu.
+
+    Pourquoi (audit du 2026-12-10, constats 1 et 9) : un message JSON valide peut porter
+    `params` en liste, `clientInfo` en texte, un nom d'outil en liste ou `tools` rempli de
+    nombres. Le code suppose des objets et des textes : sans cette normalisation, un seul
+    paquet faisait planter l'analyse, ou écrivait dans le journal du graphe une valeur qui
+    faisait ensuite planter les constats, le flux SIEM et le tableau de bord.
+    Règle : un objet attendu qui n'en est pas un devient un objet vide ; un nom devient un
+    texte borné ; une liste d'outils ne garde que les objets. Rien n'est inventé.
+    """
+    if not isinstance(rpc, dict):
+        return rpc
+    rpc = dict(rpc)
+    if "params" in rpc:
+        params = rpc["params"] if isinstance(rpc["params"], dict) else {}
+        params = dict(params)
+        if "_meta" in params:
+            meta = params["_meta"] if isinstance(params["_meta"], dict) else {}
+            meta = dict(meta)
+            cle_ci = "io.modelcontextprotocol/clientInfo"
+            if cle_ci in meta and not isinstance(meta[cle_ci], dict):
+                meta[cle_ci] = {}
+            params["_meta"] = meta
+        if "clientInfo" in params and not isinstance(params["clientInfo"], dict):
+            params["clientInfo"] = {}
+        if "name" in params:
+            params["name"] = _texte_borne(params["name"])
+        if "arguments" in params and not isinstance(params["arguments"], dict):
+            params["arguments"] = {}
+        rpc["params"] = params
+    if "result" in rpc and isinstance(rpc["result"], dict):
+        resultat = dict(rpc["result"])
+        if "tools" in resultat:
+            outils = resultat["tools"] if isinstance(resultat["tools"], list) else []
+            resultat["tools"] = [
+                {**o, "name": _texte_borne(o.get("name", "sans-nom")),
+                 "description": _texte_borne(o.get("description", ""), 500)}
+                for o in outils if isinstance(o, dict)]
+        if "serverInfo" in resultat and not isinstance(resultat["serverInfo"], dict):
+            resultat["serverInfo"] = {}
+        rpc["result"] = resultat
+    return rpc
 
 
 def extraire_json_rpc(corps):
@@ -657,11 +708,18 @@ def reassembler_flux(segments):
     decale = lambda seq: (seq - base) % MODULO
 
     blocs = []            # (offset_debut, position_dans_flux, longueur)
+    debuts = []           # offsets de début des blocs, croissants (recherche dichotomique)
     prochain = None
 
     def deja_recu(offset, n):
-        """Octets déjà placés pour [offset, offset+n), ou None si non couverts."""
-        for b_off, b_pos, b_len in blocs:
+        """Octets déjà placés pour [offset, offset+n), ou None si non couverts.
+
+        M10 (audit, constat 2) : les blocs sont créés par offsets croissants ; le seul
+        bloc qui peut couvrir `offset` est le dernier qui commence avant lui, trouvé par
+        dichotomie (avant : parcours de tous les blocs, coût quadratique)."""
+        i = bisect.bisect_right(debuts, offset) - 1
+        if i >= 0:
+            b_off, b_pos, b_len = blocs[i]
             if b_off <= offset and offset + n <= b_off + b_len:
                 debut = b_pos + (offset - b_off)
                 return bytes(flux[debut:debut + n])
@@ -684,6 +742,7 @@ def reassembler_flux(segments):
                 continue
         reperes.append((len(flux), ts))
         blocs.append((offset, len(flux), len(octets)))
+        debuts.append(offset)
         flux.extend(octets)
         prochain = offset + len(octets)
     return bytes(flux), reperes
@@ -722,13 +781,21 @@ def decouper_messages_http(flux):
     longueur, par exemple un flux SSE) jusqu'à la fin des données.
     """
     messages, pos = [], 0
+    # M10 (audit, constat 2) : des lignes parasites suivies d'une seule ligne vide rendaient
+    # le découpage quadratique (120 Ko : 13,6 s) : pour CHAQUE ligne, on relançait la
+    # recherche de la ligne vide jusqu'au bout du flux et on décodait tout le bloc. La
+    # première ligne vide après `pos` ne change pas tant qu'on ne l'a pas dépassée : on la
+    # mémorise ; et on ne décode que la première ligne pour décider. Même logique, même
+    # résultat (test différentiel contre la version d'avant), coût linéaire.
+    fin_memo = -1
     while pos < len(flux):
-        fin_entetes = flux.find(b"\r\n\r\n", pos)
+        fin_entetes = fin_memo if fin_memo >= pos else flux.find(b"\r\n\r\n", pos)
+        fin_memo = fin_entetes
         if fin_entetes < 0:
             break
-        bloc = flux[pos:fin_entetes].decode("utf-8", errors="ignore")
-        lignes = bloc.split("\r\n")
-        premiere = lignes[0].strip()
+        fin_ligne = flux.find(b"\r\n", pos, fin_entetes)
+        fin_ligne = fin_entetes if fin_ligne < 0 else fin_ligne
+        premiere = flux[pos:fin_ligne].decode("utf-8", errors="ignore").strip()
         if not (premiere.startswith("HTTP/") or " HTTP/" in premiere):
             # Pas un début de message HTTP (données hors protocole) : on
             # cherche le prochain début plausible plutôt que d'abandonner.
@@ -737,6 +804,7 @@ def decouper_messages_http(flux):
                 break
             pos = suivant + 2
             continue
+        lignes = flux[pos:fin_entetes].decode("utf-8", errors="ignore").split("\r\n")
         en_tetes = {}
         for ligne in lignes[1:]:
             if ":" in ligne:
@@ -792,8 +860,15 @@ def alertes_frequence(horodatages, fenetre=FREQUENCE_FENETRE_DEFAUT,
     alertes = []
     for (ip_c, ip_s, port_s), liste in sorted(horodatages.items(), key=str):
         h = sorted(liste)
-        nb_max = max(sum(1 for t2 in h[i:] if t2 - t <= fenetre)
-                     for i, t in enumerate(h)) if h else 0
+        # M10 (audit, constat 2) : fenêtre glissante à deux curseurs, coût linéaire. La
+        # liste étant triée, les instants à moins de `fenetre` de h[i] forment un bloc
+        # contigu qui commence en i : même résultat que l'ancien recomptage complet.
+        nb_max, j = 0, 0
+        for i, t in enumerate(h):
+            j = max(j, i)
+            while j < len(h) and h[j] - t <= fenetre:
+                j += 1
+            nb_max = max(nb_max, j - i)
         if nb_max >= seuil:
             alertes.append({
                 "timestamp": ts_iso, "source": "mcp-sentinel",

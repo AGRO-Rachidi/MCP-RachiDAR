@@ -159,3 +159,72 @@ def test_f12_zeek_tsv_separateur_sans_valeur():
     lignes = ["#separator \\x09", "#fields\tts\thost\turi", "#separator", "1\ta\t/mcp"]
     enregs = zp._lire_tsv(lignes)                                  # avant : IndexError
     assert enregs == [{"ts": "1", "host": "a", "uri": "/mcp"}]
+
+
+# --- Audit du 2026-12-10 (docs/AUDIT_2026-12-10.md) : constats 1, 9 et 14 ----------
+
+def _capture(corps_requete, corps_reponse=None, port=40001):
+    """Une connexion TCP (sans poignée de main, comme l'acceptent les sondes) : une requête
+    POST /mcp et, si demandé, une réponse 200 portant `corps_reponse`."""
+    from scapy.all import IP, TCP, Raw
+    req = (f"POST /mcp HTTP/1.1\r\nHost: 172.20.10.21:6300\r\nContent-Type: application/json\r\n"
+           f"Content-Length: {len(corps_requete)}\r\n\r\n{corps_requete}").encode()
+    p = [IP(src="172.20.30.9", dst="172.20.10.21") / TCP(sport=port, dport=6300, flags="PA", seq=2) / Raw(req)]
+    if corps_reponse is not None:
+        r = (f"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+             f"Content-Length: {len(corps_reponse)}\r\n\r\n{corps_reponse}").encode()
+        p.append(IP(src="172.20.10.21", dst="172.20.30.9") / TCP(sport=6300, dport=port, flags="PA", seq=9) / Raw(r))
+    p += [IP(src="172.20.30.9", dst="172.20.10.21") / TCP(sport=port, dport=6300, flags="FA", seq=2 + len(req)),
+          IP(src="172.20.10.21", dst="172.20.30.9") / TCP(sport=6300, dport=port, flags="FA", seq=99)]
+    return p
+
+
+def _analyser(paquets, tmp_path):
+    from scapy.all import wrpcap
+    import mcp_fingerprint as mf
+    f = tmp_path / "c.pcap"
+    wrpcap(str(f), paquets)
+    g = tmp_path / "graphe.jsonl"
+    return mf.analyser_pcap(str(f), chemin_graphlog=str(g)), g
+
+
+def test_audit1_un_message_piege_ne_fait_plus_perdre_la_capture(tmp_path):
+    paquets = (_capture('{"jsonrpc":"2.0","method":"tools/list","id":1,"params":[1]}', port=40001)
+               + _capture('{"jsonrpc":"2.0","method":"tools/call","id":2,"params":{"name":["a"]}}', port=40002)
+               + _capture('{"jsonrpc":"2.0","method":"tools/list","id":3}', '{"jsonrpc":"2.0","id":3,"result":{"tools":5}}', port=40003)
+               + _capture('{"jsonrpc":"2.0","method":"tools/list","id":4}', port=40004))
+    r, _g = _analyser(paquets, tmp_path)            # avant : AttributeError, aucune alerte
+    assert {a["client_port"] for a in r["alertes"]} == {40001, 40002, 40003, 40004}
+
+
+def test_audit9_journal_du_graphe_toujours_bien_type(tmp_path):
+    import constats as cst
+    r, g = _analyser(_capture('{"jsonrpc":"2.0","method":"tools/list","id":1}',
+                              '{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":5},{"name":["x"]},"y"]}}'),
+                     tmp_path)
+    graphe = [json.loads(l) for l in open(g)]
+    assert all(isinstance(e["outil"], str) for e in graphe if e["evenement"] == "OUTIL_EXPOSE")
+    cst.construire(r["alertes"], graphe)            # avant : TypeError dans les constats
+    # Ancien journal mal typé : les constats ne plantent plus non plus.
+    cst.construire(r["alertes"], graphe + [{"evenement": "OUTIL_EXPOSE", "outil": ["z"],
+                                            "serveur_ip": "172.20.10.21", "serveur_port": 6300}])
+
+
+def test_audit14_aucun_argument_d_outil_dans_le_journal(tmp_path):
+    _r, g = _analyser(_capture('{"jsonrpc":"2.0","method":"tools/call","id":1,'
+                               '"params":{"name":"lire","arguments":{"cle":"NEPASGARDER"}}}'), tmp_path)
+    texte = open(g).read()
+    assert "NEPASGARDER" not in texte and '"nb_arguments": 1' in texte
+
+
+def test_audit2_pas_de_cout_quadratique():
+    """Constat 2 : quelques centaines de Ko piégés bloquaient l'analyse (mesures du
+    2026-12-10, code v0.10-article : 120 Ko en 13,6 s ; réassemblage 7,4 s ; fréquence
+    2,7 s). Bornes larges, pour ne pas échouer sur une machine lente."""
+    import time
+    debut = time.perf_counter()
+    mc.decouper_messages_http(b"a\r\n" * 40000 + b"\r\n")
+    mc.reassembler_flux([(i, float(i), b"x") for i in range(10000)]
+                        + [(9999, 1e6 + i, b"x") for i in range(10000)])
+    mc.alertes_frequence({("c", "s", 1): [i * 0.001 for i in range(8000)]})
+    assert time.perf_counter() - debut < 2.0

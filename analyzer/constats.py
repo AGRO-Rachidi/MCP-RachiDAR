@@ -304,7 +304,11 @@ def construire(evenements, graphe=(), base_vuln="defaut"):
             continue
         o = outils.setdefault((_serveur(g), _epoque(g, ep)), {"listes": set(), "appeles": set()})
         # Le NOM de l'outil seulement : jamais ses arguments (minimisation).
-        o["listes" if g["evenement"] == "OUTIL_EXPOSE" else "appeles"].add(g.get("outil"))
+        # M10 (audit, constat 9) : nom ramené à un texte borné ; une valeur d'un autre type
+        # écrite par une ancienne version des sondes faisait planter les constats.
+        nom = g.get("outil")
+        o["listes" if g["evenement"] == "OUTIL_EXPOSE" else "appeles"].add(
+            None if nom is None else (nom if isinstance(nom, str) else str(nom))[:200])
 
     # 9B.4 : une requête sans jeton qui est AUSSI une tentative de rebinding
     # (même poste, port source, serveur et instant) est marquée, sur une COPIE :

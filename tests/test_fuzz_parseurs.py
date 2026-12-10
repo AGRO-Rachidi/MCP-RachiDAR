@@ -257,3 +257,28 @@ def test_sonde_defi_et_url(defi, url):
     sa.lire_defi(defi)
     sa.lire_defi("Bearer " + defi)
     sa.meme_cible(url, {"ip": "172.20.10.43", "port": 6402, "tls": True, "hote": "srv"})
+
+
+# ---------------------------------------------------------------------------
+# Audit du 2026-12-10 : la BOUCLE COMPLÈTE de la sonde PCAP n'était pas fuzzée (les
+# cibles ci-dessus testent ses fonctions une à une). Une requête et une réponse MCP
+# quelconques dans une vraie capture : l'analyse doit toujours se terminer.
+# ---------------------------------------------------------------------------
+
+@given(json_mcp().map(json.dumps), json_mcp().map(json.dumps))
+def test_sonde_pcap_de_bout_en_bout(tmp_path_factory, corps_requete, corps_reponse):
+    from scapy.all import IP, TCP, Raw, wrpcap
+    import mcp_fingerprint as mf
+    req = (f"POST /mcp HTTP/1.1\r\nHost: h\r\nContent-Length: {len(corps_requete.encode())}\r\n\r\n"
+           ).encode() + corps_requete.encode()
+    rep = (f"HTTP/1.1 200 OK\r\nContent-Length: {len(corps_reponse.encode())}\r\n\r\n"
+           ).encode() + corps_reponse.encode()
+    p = [IP(src="10.0.0.1", dst="10.0.0.2") / TCP(sport=40000, dport=8000, flags="PA", seq=1) / Raw(req),
+         IP(src="10.0.0.2", dst="10.0.0.1") / TCP(sport=8000, dport=40000, flags="PA", seq=1) / Raw(rep),
+         IP(src="10.0.0.1", dst="10.0.0.2") / TCP(sport=40000, dport=8000, flags="FA", seq=1 + len(req)),
+         IP(src="10.0.0.2", dst="10.0.0.1") / TCP(sport=8000, dport=40000, flags="FA", seq=1 + len(rep))]
+    d = tmp_path_factory.mktemp("bout")
+    wrpcap(str(d / "c.pcap"), p)
+    r = mf.analyser_pcap(str(d / "c.pcap"), chemin_graphlog=str(d / "g.jsonl"))
+    # Le filet de sécurité ne doit jamais servir : une erreur de message = défaut à corriger.
+    assert r["messages_ignores"] == 0, r["erreurs_messages"]
