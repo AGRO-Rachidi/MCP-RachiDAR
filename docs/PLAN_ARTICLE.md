@@ -1,159 +1,132 @@
-# Plan d'article (format IEEE)
+# Plan de l'article (version du 2026-12-10)
 
-Statut : PLAN SEULEMENT. La rédaction se fera avec AGRO. Pour chaque
-section : ce qu'elle doit établir, et les fichiers et résultats du dépôt qui
-la nourrissent. Règle de rédaction : séparer partout VALIDATION
-FONCTIONNELLE (trafic de laboratoire, conformité aux règles) et ÉVALUATION
-(trafic tiers, faux positifs, ressources).
+Rédaction en ANGLAIS (exigence d'arXiv depuis le 11 février 2026), du 11 au 18
+décembre ; une section à la fois, relue en français par AGRO avant la suivante.
+Sources de cadrage : consignes du superviseur du 2026-12-08 et du 2026-12-09
+(FEUILLE_DE_ROUTE.md), revue adverse (docs/REVUE_ADVERSE_GEL.md). Base du code :
+tag v0.10-article. Fichiers LaTeX : article/.
 
-Titre de travail : « Passive Network Detection and Governance of Vulnerable
-and Shadow MCP Servers for Resource-Constrained SOCs ».
+Règles d'écriture
+- Toute affirmation de primauté : « to our knowledge ».
+- Les 6 nuances de la revue adverse sont OBLIGATOIRES, là où l'affirmation apparaît.
+- Chaque chiffre renvoie à une mesure du dépôt ; scores A et B quand il y en a.
+- Séparer validation fonctionnelle (trafic de laboratoire) et évaluation (trafic tiers,
+  ressources, robustesse). Distinguer toujours trafic généré par nous et trafic tiers.
+- Comparaisons : qualitatives seulement entre plateformes différentes (pas de « better
+  than ») ; formulation imposée pour Suricata : « no evaluated tool covers these risk
+  classes », en disant que le corpus a été construit autour de nos classes.
+- Aucun tiret cadratin. Auteur : AGRO Rachidi. Déclaration d'IA : article/AI_DISCLOSURE.txt,
+  mot pour mot (seul « Section X » est remplacé par le numéro de la section du test à
+  l'aveugle).
 
-## I. Introduction
-- Établir : les agents IA atteignent les systèmes internes via MCP ; le SOC
-  n'a ni le code ni l'agent, seulement le réseau ; aucun outil ouvert passif.
-- Contributions (une phrase et un artefact chacune) : sondes passives PCAP
-  et Zeek ; paquet Zeek ; règles des deux époques du protocole ; détection de
-  la désynchronisation en-tête/corps ; politique déclarative ; corpus public.
-- Sources : README.md, docs/ETAT_DE_L_ART.md (section 3).
+Titre de travail : « Passive Network Detection and Governance of Shadow and Vulnerable
+MCP Servers for Resource-Constrained SOCs ».
 
-- Mission 9 : déploiement HYBRIDE (passif, sonde active en lecture seule, agent
-  de poste, noms publics contre le registre MCP officiel) et fusion des vues ;
-  tableau de couverture par situation (docs/COUVERTURE.md). Formuler comme une
-  architecture de découverte complète, chaque source ayant ses angles morts
-  mesurés.
+## Résumé
+Brouillon : docs/ARTICLE_TITRE_RESUME.md (à réaligner sur les nuances).
 
-## II. État de l'art
-- Établir : approches existantes (passerelle cloud, scanners actifs,
-  apprentissage sur descriptions, mesures Internet) et leur angle mort.
-- Positionnement : COMPLÉMENT passif aux scanners actifs recommandés par la
-  NSA, pas une approche recommandée par elle.
-- Sources : docs/ETAT_DE_L_ART.md (tableau comparatif, sections 1.1 à 1.8),
-  docs/REFERENCES.md.
+## 1. Introduction
+- Contexte : les agents IA atteignent les outils internes par MCP ; le SOC n'a ni le
+  code ni l'agent, il a le réseau ; serveurs fantômes (OWASP MCP09, MCP-38 MCP-18) et
+  serveurs exposés (Zhou et al. : 3 233 des 7 973 serveurs publics sans authentification ;
+  Padilla : serveurs éphémères).
+- Manque : détecteurs sur poste (2611.12377, ADR), passerelles commerciales (Cloudflare),
+  mesures ponctuelles d'Internet (2605.22333, 2608.00150) : aucune surveillance passive
+  et ouverte du réseau interne, à notre connaissance.
+- Quatre contributions et les artefacts.
+- Résultats principaux en une phrase chacun, avec leurs nuances.
+- Plan de l'article.
 
-## III. Modèle de menace
-- Établir : attaquant réseau interne ou page web malveillante ; serveurs
-  MCP mal configurés, vulnérables, non conformes ou non déclarés ; défenseur
-  passif, sans agent, éventuellement sans déchiffrement TLS.
-- Classes : absence d'authentification (CVE-2025-49596), rebinding DNS
-  (CVE-2025-66414), confused deputy (CVE-2026-49257), désynchronisation
-  (révision 2026-07-28), serveurs fantômes (OWASP MCP09), connectivité
-  sortante non régulée (catégorie de la NSA, page 14).
-- Sources : docs/REFERENCES.md, docs/MITRE_MAPPING.md, docs/DESYNC.md.
+## 2. Contexte : MCP et ses deux époques
+- JSON-RPC 2.0 sur HTTP (Streamable HTTP) ; révisions jusqu'à 2025-11-25 (session,
+  initialize) et 2026-07-28 (sans état, en-têtes MCP-Protocol-Version, Mcp-Method,
+  Mcp-Name, server/discover).
+- Ce qu'un observateur réseau peut voir de chaque époque.
+- Sources : docs/REFERENCES.md (spécification), docs/DESYNC.md.
 
-## IV. Architecture
-- Établir : cinq couches ; source unique des règles ; deux sondes réseau, plus
-  une sonde « journal de proxy inverse » pour le TLS terminé (M8.2) ; graphe ;
-  dashboard ; minimisation des données (aucun secret, aucun argument ; le proxy
-  ne note que la PRÉSENCE de l'authentification).
-- Sources : README.md, analyzer/mcp_common.py, zeek-mcp-sentinel/README.md,
-  docs/ZEEK.md, policy/mcp_autorises.yml, analyzer/proxy_parser.py,
-  docs/DEPLOIEMENT_PROXY.md.
-- Couche de CONSTATS (M9.7), contribution à énoncer comme un PRINCIPE de
-  présentation, appliqué à tous les types : (1) faiblesse confirmée du serveur =
-  constat grave rattaché au SERVEUR ; (2) intention malveillante évidente même
-  refusée = alerte modérée rattachée au poste CLIENT, serveur noté sain ;
-  (3) comportement normal du protocole = aucune alerte (inventaire INFO). Un
-  constat par (serveur, problème), preuves rattachées, sévérité = pire preuve
-  (tools/call > tools/list > initialize). Lecture des codes HTTP : 401/403
-  barrière, 421 Host refusé (muet sur l'authentification), 400/422 refus du
-  contenu donc après les barrières (vérifié pour le SDK Python seulement).
-  Événements bruts conservés. Montrer le tableau de classement (généré depuis
-  le code) avec les scores A et B ; dire que les sévérités sont des choix de
-  conception non validés par des analystes (M13.7). Exemple d'ouverture : le
-  parcours OAuth d'un client officiel contre un serveur protégé produisait une
-  alerte (score A : 1) et n'en produit plus (score B : 0).
-- Sources : analyzer/constats.py, docs/SEVERITE.md (section M9.7),
-  scripts/tableau_principe.py, docs/oauth_m9_7/, docs/ECRIRE_SA_POLITIQUE.md.
+## 3. Travaux connexes
+- Taxonomies et référentiels : MCP-38, OWASP MCP Top 10, NSA (CSI de mai 2026).
+- Mesures d'Internet : Padilla (2608.00150), Zhou et al. (2605.22333).
+- Poste : Canale et Soulis (2611.12377), ADR (2605.17380).
+- Passerelle : Cloudflare Gateway.
+- Analyse de contenu : scanners (MCP-Scan et autres).
+- Positionnement et tableau qualitatif poste, passerelle, réseau.
+- Sources : docs/ETAT_DE_L_ART.md, docs/VEILLE_2026-12.md, docs/COMPLEMENTARITE.md,
+  docs/POSITIONNEMENT_2605_22333.md, docs/CORRESPONDANCE_OWASP_MCP38.md.
 
-## V. Méthodologie
-- Établir : labo isolé, cibles vulnérables et témoins corrigés, capture sans
-  privilège, vérité terrain indépendante (port source TCP), deux colonnes
-  d'attendu (avec et sans politique), versions et images figées.
-- Sources : scripts/lib_trafic.sh, scripts/generer_trafic_*.sh,
-  scripts/comparer_attendu_obtenu.py, datasets/mcp-sentinel-corpus-v1/DATASHEET.md.
+## 4. Modèle de menace et objectifs
+- Attaquant interne ou page web piégée ; serveurs mal configurés, vulnérables, non
+  conformes, non déclarés ; défenseur passif, sans agent, éventuellement sans
+  déchiffrement TLS ; placement de la sonde (vu, partiel, invisible).
+- Correspondance OWASP et MCP-38 (12 menaces sur 38 visibles).
+- Sources : docs/MODELE_DE_MENACE.md, docs/CORRESPONDANCE_OWASP_MCP38.md.
 
-## VI. Validation fonctionnelle (trafic de laboratoire)
-- Établir : conformité flux par flux ; apport du paquet Zeek (8/16 contre
-  16/16, puis 18/18 avec le nom d'outil) ; contraste vulnérable / témoin ;
-  sévérité selon la réponse ; défauts trouvés grâce au trafic réel.
-- Sources : scripts/evaluer_corpus.py (PCAP 40/40 ; Zeek 38/40 et 33/40),
-  docs/ZEEK.md, docs/SEVERITE.md, docs/FAUX_POSITIFS.md, tests/fixtures/README.md,
-  docs/JOURNAL.md (« Défauts découverts par le trafic réel »).
+## 5. Conception de MCP-SENTINEL
+- Deux sondes passives (PCAP, paquet Zeek), journal de proxy ; règles en source unique ;
+  politique déclarative ; graphe ; constats ; Sigma et Wazuh.
+- Contribution 2 : désynchronisation en-tête et corps.
+- Contribution 3 : modèle par constats et principe en trois cas.
+- Découverte hybride : sonde active en lecture seule, inventaire de poste (osquery), fusion.
+- Minimisation des données.
+- Sources : README.md, docs/ARCHITECTURE.md, docs/ZEEK.md, docs/SEVERITE.md,
+  docs/SONDE_ACTIVE.md, docs/INVENTAIRE_POSTE.md, docs/FUSION.md.
 
-## VII. Évaluation
-- Établir : faux positifs sur trafic tiers antérieur à MCP ; stabilité de
-  la détection noyée dans du bruit tiers ; ressources (débit, mémoire).
-- Trafic de VRAIS clients officiels (TS, Python) et non plus forgé : détection
-  à partir du trafic réel sur le fil (M7.1).
-- Comparaison à d'autres approches (Suricata + ET Open, Zeek sans notre paquet,
-  scanner MCP actif) : complémentarité, pas redondance (M7.2, 7B.3). Formulation
-  imposée : « aucun outil évalué ne couvre ces classes de risque », JAMAIS « nous
-  surpassons X ». Dire explicitement que le corpus a été construit autour de nos
-  classes d'alerte : le 0/65 de Suricata est attendu par construction.
-- Éphémérité : récit de COMPLÉMENTARITÉ. L'actif voit l'existence (y compris des
-  serveurs inactifs) ; le passif voit l'usage, les appelants, les outils appelés
-  et l'exploitation elle-même (une attaque produit du trafic). Donner le seuil observé en simulation : le passif voit plus de serveurs que l'actif au-delà d'environ r·T = 2 (scan au pas T) ou r·T = 1 (scan au pas 2T), r·T étant le nombre moyen de requêtes reçues pendant une vie moyenne ; conditions : durées de vie exponentielles, trafic de Poisson, scanner connaissant toutes les adresses, échelle de temps du labo.
-  Validation avec de vrais conteneurs (accord serveur par serveur). Recommandation
-  finale : déploiement hybride (M7.3, 7B.1).
-- Robustesse adversariale : banc d'évasion, angles morts complémentaires des
-  deux sondes, union couvrante, une correction A->B (M7.4).
-- Sources : docs/EVALUATION.md (M4.4, parties 4 et 5), docs/PERFORMANCES.md
-  (M4.3), docs/COMPARAISON.md, docs/EXP_EPHEMERITE.md, docs/BANC_EVASION.md.
+## 6. Méthodologie
+- Laboratoire isolé ; cibles vulnérables et témoins ; vrais clients officiels ; vérité
+  terrain indépendante (port source) ; versions et images figées ; scores A et B.
+- Test à l'aveugle (section citée par la déclaration d'IA : écrit par un agent IA séparé).
+- Sources : datasets/mcp-sentinel-corpus-v1/DATASHEET.md, docs/EVALUATION.md (M5.1).
 
-- Mission 9 : couverture par situation (docs/COUVERTURE.md) ; sonde active
-  (HTTPS protégé identifié sans contournement, limite sans nom mesurée) ;
-  registre (1 faux positif sur 4 878 noms tiers, sans doute sous-estimé :
-  trafic de 2017) ; éphémérité hybride (domine à tout trafic ; fantôme 61,3 %
-  au pas T) ; fusion à trois sources. Résultat NÉGATIF à publier : classifieur de
-  forme du trafic chiffré, biais du générateur démontré (docs/CLASSIFIEUR_TLS.md).
+## 7. Évaluation
+1. Validation fonctionnelle : corpus 48/48 (PCAP et Zeek, avec et sans politique) ; test
+   à l'aveugle.
+2. Faux positifs sur trafic tiers antérieur à MCP : défauts révélés par CTU-Normal-32
+   corrigés ; CTU-Normal-23 à 0 du premier coup.
+3. Débit : Zeek avec notre paquet, environ 210 à 220 Mb/s EN REJOUANT une capture sur UNE
+   machine ; surcoût du paquet non mesurable (NUANCE obligatoire).
+4. Contribution 3 : volumes avant et après ; non-régression 33 signalés, 0 perdu ; parcours
+   OAuth : zéro constat d'authentification, et zéro constat au total SEULEMENT si le
+   serveur est déclaré (NUANCE obligatoire).
+5. Contribution 4 : couverture par situation, analyse de sensibilité (le passif perd sur un
+   serveur sans trafic : 0 % contre 61,3 % pour l'actif au pas T), hypothèses énoncées.
+6. Conformité des implémentations tierces (dix serveurs du registre).
+7. Robustesse : banc d'évasion ; fuzzing (180 000 cas, 12 défauts corrigés).
+- Sources : docs/EVALUATION.md, docs/PERFORMANCES.md, docs/EXP_EPHEMERITE.md,
+  docs/COUVERTURE.md, docs/SERVEURS_TIERS.md, docs/BANC_EVASION.md, docs/FUZZING.md.
 
-## VIII. Conformité d'implémentations tierces
-- Établir : quelles implémentations rejettent la désynchronisation, exigent
-  MCP-Protocol-Version, exposent server/discover ; justesse des sondes sur
-  chacune.
-- Mission 9 (M9.6) : serveurs MCP tiers du registre, écrits par d'autres,
-  pilotés par le client officiel (docs/SERVEURS_TIERS.md).
-- Sources : docs/CONFORMITE.md (M4.5). Tout cas « à divulguer » reste hors
-  de l'article tant que la divulgation responsable n'est pas close.
+## 8. Constats annexes
+1. Un proxy qui réécrit le Host neutralise la protection du serveur contre le rebinding
+   (nginx, Envoy ; scores A et B).
+2. Exposition à l'empoisonnement du registre (risque raisonné, pas observé).
+3. Versions annoncées inexactes : 2 serveurs tiers sur 8 (« inaccurate », pas « lying »).
+4. Écart de documentation du SDK TypeScript (signalement NON publié : le dire).
+5. Évasion par imbrication profonde : SDK TypeScript 1.23.0 exécute ; SDK Python 2.3.0
+   refuse (versions citées).
+- Sources : docs/DEPLOIEMENT_PROXY.md, docs/REGISTRE_MCP.md, docs/EVALUATION.md (9B.1),
+  docs/SIGNALEMENTS/, docs/FUZZING.md.
 
-## IX. Menaces à la validité
-- Interne : trafic de laboratoire écrit par nous ; attendus dérivés des
-  règles ; calibration sur 5 séquences.
-- Externe : une seule machine ; captures courtes ; trafic tiers négatif
-  seulement (pas de MCP tiers réel avant la collecte consentie).
-- Construction : contenu invisible sans TLS déchiffré ; version du LOGICIEL
-  serveur non détectée ; identité de serveur par (IP, port).
-- Constat de déploiement à énoncer (M8.2, M9.0) : un proxy inverse qui réécrit
-  le Host vers le nom interne NEUTRALISE la protection du serveur contre le
-  rebinding DNS (Host usurpé accepté, 200, mesuré). Parade testée : le proxy
-  refuse lui-même tout Host inconnu (nginx, bloc serveur par défaut, 421 ; Envoy,
-  hôte virtuel par défaut en réponse directe 421) ; la tentative reste détectée
-  par le journal du proxy après correction du parseur (scores A et B,
-  docs/EVALUATION.md partie 6 et M9.0d, docs/DEPLOIEMENT_PROXY.md).
-- Corollaire mesuré (M9.0d) : la JOURNALISATION elle-même peut effacer
-  l'attaque. Envoy journalise le Host après réécriture : sans précaution, le
-  rebinding disparaît du journal en silence. Une configuration de sonde non
-  testée est un angle mort potentiel, d'où la règle « aucune configuration
-  publiée sans test ».
-- Placement de la sonde (TAP/miroir, commuté, est-ouest, Kubernetes, local) :
-  ce qui est vu / partiel / invisible (docs/MODELE_DE_MENACE.md).
-- Liste assumée des objections d'un relecteur hostile, classées par traitabilité
-  (docs/OBJECTIONS_RESTANTES.md) : TLS en clair requis et hypothèse de placement
-  sont les deux limites définitives à énoncer en tête.
-- Sources : DATASHEET.md (limites), docs/PROPOSITION_EVALUATION.md,
-  docs/SEVERITE.md, docs/FAUX_POSITIFS.md, docs/MODELE_DE_MENACE.md,
-  docs/OBJECTIONS_RESTANTES.md.
+## 9. Sécurité de l'outil lui-même
+- Auto-pentest A 9/12, B 0/12 ; déploiement A 4/25, B 24/25 ; chaîne A 0/10, B 10/10 ;
+  fuzzing. Grilles écrites par nous : le dire.
+- Sources : docs/SECURITE_TABLEAU_DE_BORD.md, docs/DURCISSEMENT_DEPLOIEMENT.md,
+  docs/CHAINE_APPROVISIONNEMENT.md, docs/FUZZING.md, docs/MODELE_DE_MENACE_OUTIL.md.
 
-## X. Éthique
-- Établir : labo isolé ; aucune cible externe ; minimisation dans le
-  paquet Zeek ; divulgation responsable ; collecte consentie encadrée.
-- Sources : docs/PROTOCOLE_TRAFIC_CONSENTI.md, docs/CONFORMITE.md (section
-  divulgation), CLAUDE.md (règles de périmètre, non publié).
+## 10. Limites et menaces à la validité (liste OBLIGATOIRE)
+Trafic de laboratoire ; test à l'aveugle écrit par une IA ; TLS sans terminaison ;
+stdio seulement avec un agent de poste ; serveur sans trafic invisible au passif ;
+petits effectifs ; identité déclarative ; perte de MCP Inspector 0.13.0 ; un seul
+matériel ; sévérités non validées par des analystes ; aucune relecture juridique ;
+Zeek en root. Plus les nuances non encore placées ailleurs.
+- Sources : docs/OBJECTIONS_RESTANTES.md, docs/REVUE_ADVERSE_GEL.md.
 
-## XI. Conclusion et travaux futurs
-- Collecte consentie et baseline ; connectivité sortante ; déchiffrement
-  TLS en coupure ; extraction de la version du protocole portée par le corps
-  côté Zeek.
-- Disponibilité : dépôt (Apache-2.0), corpus (CC BY 4.0), CITATION.cff ; DOI
-  Zenodo à la publication.
+## 11. Éthique
+Laboratoire isolé ; aucune cible externe ; serveurs tiers exécutés en réseau interne ;
+minimisation ; divulgation responsable.
+
+## 12. Conclusion et travaux futurs
+Versions suivantes (SOAR, rapports, produit : missions 11 à 13), contournement de
+passerelle, identité déclarative, collecte consentie.
+
+## Déclaration d'assistance IA, disponibilité, remerciements
+Déclaration : article/AI_DISCLOSURE.txt mot pour mot. Disponibilité : dépôt public,
+tag v0.10-article, corpus.
