@@ -1561,3 +1561,23 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
   annoncé 18 x 10 000 cas : publié tel quel, avec la seconde passe.
 - Pendant 7 minutes, une reproduction de la CI a tourné en parallèle (un cœur) : durée
   légèrement majorée, dit dans docs/FUZZING.md.
+
+### Audits et veille du 2026-12-10 (règle 8, deux fois)
+- Veille (agent, vérifiée par moi sur GitHub) : MCPHawk (2025), theori-io/aipt-detections
+  (octobre 2026) et ThreatDefence/agentic-attack-detections (novembre 2026) reconnaissent
+  déjà MCP sur le fil. La revendication « premier capteur passif open source qui reconnaît
+  MCP » était FAUSSE telle quelle ; resserrée dans l'introduction (deux époques dont
+  2026-07-28, politique déclarative) et ces outils sont cités.
+- Ma correction du 2026-12-03 sur Cloudflare était elle-même fausse en partie : le blog
+  du 2026-08-14, lu à la source, parle bien de trafic inspecté en TLS et des en-têtes MCP.
+  Rétabli dans VEILLE et COMPLEMENTARITE ; à signaler au superviseur.
+- Audit attaquant : 16 constats nouveaux ; vérifiés par moi : un paquet JSON-RPC aux
+  paramètres de type inattendu fait planter l'analyse PCAP entière (params en liste, nom
+  d'outil en liste, test local) ; un serveur inconnu portant un Host déclaré passe pour
+  autorisé (politique.py, entree_pour) ; jeton CSRF vide accepté à la connexion
+  (dashboard/app.py), qui permet de verrouiller l'administrateur.
+- Audit d'expérience utilisateur : le tableau de bord ne lit pas .env (vérifié ; en partie
+  causé par mon retrait du mot de passe de repli en M10.3) ; aide intégrée citant des
+  fichiers inexistants ; compose qui démarre les cibles vulnérables ; faute de frappe de
+  politique acceptée sans message (vérifiés).
+

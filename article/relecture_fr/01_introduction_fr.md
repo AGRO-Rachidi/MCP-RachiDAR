@@ -1,110 +1,124 @@
-# Section 1 : Introduction (version 2, française, pour relecture)
+# Section 1 : Introduction (version 3, française, pour relecture)
 
-Traduction fidèle de article/sections/01_introduction.tex (version 2, réécrite dans la
-forme des introductions de USENIX Security, IEEE S&P, CCS et NDSS).
+Traduction fidèle de article/sections/01_introduction.tex, version 3, réécrite selon
+docs/GUIDE_STYLE_ARTICLE.md (11 introductions de USENIX Security, CCS, NDSS et S&P).
 
 ---
 
-Les agents IA atteignent de plus en plus les outils et les données par le Model Context
-Protocol (MCP). Chaque serveur MCP auquel ils se connectent est une nouvelle porte
-d'entrée dans le réseau. Dans MCP Inspector, l'outil officiel de débogage, l'absence
-d'un contrôle d'authentification permettait à des requêtes non authentifiées de lancer
-des commandes sur la machine (CVE-2025-49596) ; dans le SDK officiel TypeScript, les
-serveurs n'activaient pas par défaut la protection contre le rebinding DNS, si bien
-qu'une page web malveillante pouvait atteindre un serveur local par le navigateur de la
-victime (CVE-2025-66414). Ces serveurs se déploient en quelques minutes, ne demandent
-aucun enregistrement et tournent souvent sans authentification : parmi 7 973 serveurs MCP
-distants actifs sur Internet, 40,55 % ne demandaient aucune authentification [Zhou], et
-41,6 % des serveurs confirmés avaient disparu entre deux campagnes de mesure espacées de
-trois jours [Padilla]. Dans les organisations, la même facilité de déploiement produit
-des serveurs MCP *fantômes* : des serveurs que les équipes de sécurité ne connaissent
-pas, désormais rangés parmi les risques à part entière par l'OWASP et par la taxonomie
-de menaces MCP-38.
+Les applications d'IA se connectent à des outils et à des données externes par le Model
+Context Protocol (MCP). Un serveur MCP expose un ensemble d'outils qu'un agent IA peut
+lister et appeler par des requêtes JSON-RPC, en général sur HTTP. Rien dans le protocole
+n'oblige un serveur à être enregistré ou approuvé avant que des clients ne l'utilisent.
+Des failles dans des logiciels MCP très utilisés montrent ce que peut coûter un serveur
+exposé. Par exemple, le proxy de MCP Inspector, l'outil officiel de débogage,
+n'authentifiait pas les requêtes de son client, si bien qu'une requête non authentifiée
+pouvait lancer des commandes MCP et exécuter du code sur la machine (CVE-2025-49596). De
+même, les serveurs HTTP construits avec le SDK officiel TypeScript avant la version
+1.24.0 n'activaient pas par défaut la protection contre le rebinding DNS, ce qui
+permettait à une page web malveillante d'atteindre un serveur local non authentifié par
+le navigateur de la victime (CVE-2025-66414).
 
-Un centre opérationnel de sécurité (SOC) doit donc répondre à trois questions : quels
-serveurs MCP tournent sur son réseau, qui les utilise, et comment ils sont exposés. Les
-approches actuelles n'y répondent qu'en partie. Les détecteurs sur poste inspectent les
-processus et les fichiers de configuration des machines gérées ; par construction, ils
-ne voient pas les serveurs sur les machines qu'ils n'équipent pas, comme les conteneurs,
-les machines virtuelles ou les machines non gérées. Les passerelles commerciales classent
-le trafic MCP qui passe par elles. Les études de mesure d'Internet sondent des serveurs
-publics une seule fois. Aucune ne surveille un réseau interne en continu, et aucune n'est
-à la portée d'un petit SOC sans déployer d'agents ni dérouter le trafic.
+Ce genre d'exposition est courant sur Internet. Zhou et al. ont validé 7 973 serveurs
+MCP distants actifs et ont trouvé que 40,55 % d'entre eux ne demandaient aucune
+authentification. Padilla rapporte que 41,6 % des serveurs confirmés avaient disparu
+entre deux campagnes de mesure espacées de trois jours, ce qui fait du balayage
+périodique un mauvais moyen de les suivre. Dans les organisations, les mêmes serveurs
+apparaissent à l'insu de l'équipe de sécurité. L'OWASP MCP Top 10 range ces *serveurs
+MCP fantômes* parmi les risques à part entière, et la taxonomie MCP-38 compte les
+serveurs non autorisés parmi ses 38 menaces.
 
-Notre observation clé est que MCP est visible sur le fil, partout où HTTP circule en
-clair ou est déchiffré en un point que le SOC observe. Chaque requête porte une méthode
-JSON-RPC dans son corps, et la révision 2026-07-28 du protocole recopie aussi la méthode
-et sa cible dans des en-têtes HTTP. Un capteur passif placé là où un SOC collecte déjà le
-trafic peut donc observer les échanges entre clients et serveurs, y compris ceux de
-serveurs qu'aucun agent de poste ne connaît, sans rien installer ni sur les clients ni
-sur les serveurs.
+Un centre opérationnel de sécurité (SOC) doit donc savoir quels serveurs MCP tournent
+sur son réseau, qui les utilise et comment ils sont exposés. Les travaux existants ne
+répondent qu'en partie à ces questions. Les détecteurs sur poste inspectent les
+processus et les fichiers de configuration des machines qu'ils équipent ; un serveur qui
+tourne dans un conteneur, une machine virtuelle ou une machine non gérée leur échappe
+donc. Les passerelles commerciales identifient MCP dans le trafic qu'elles relaient, mais
+seulement après inspection TLS, et les études de mesure sondent des serveurs publics
+depuis Internet. Des signatures open source pour Zeek et Suricata reconnaissent
+désormais les requêtes MCP en HTTP clair, et un outil de développeur intercepte les
+messages MCP sur une interface locale pour le débogage. Ces signatures visent l'époque à
+session et des outils d'attaque précis. Aucun de ces outils ne reconnaît la révision
+sans état 2026-07-28, ne confronte le trafic à la politique propre de l'organisation, ni
+ne publie d'évaluation sur du trafic tiers.
 
-Transformer cette observation en détecteur utilisable pose quatre défis.
-*(D1) Deux époques du protocole.* Les révisions jusqu'à 2025-11-25 reposent sur des
-sessions et une poignée de main `initialize` ; la révision 2026-07-28 est sans état. Un
-capteur doit reconnaître les deux, sans prendre pour du MCP d'autres protocoles qui
-utilisent aussi JSON-RPC.
-*(D2) La désynchronisation en-tête et corps.* Quand les en-têtes et le corps ne
-concordent pas, un intermédiaire qui se fie aux en-têtes et un serveur qui exécute le
-corps voient deux requêtes différentes.
-*(D3) Le volume d'alertes.* Un comportement normal du protocole, comme le `401` qui
-ouvre tout parcours OAuth, ressemble à une attaque échouée ; un détecteur naïf en noie
-les analystes.
-*(D4) La couverture.* Un capteur passif ne peut pas voir un serveur qui ne reçoit aucun
-trafic.
+Nous observons que MCP peut se lire directement dans le trafic réseau, partout où HTTP
+circule en clair ou est déchiffré en un point que le SOC surveille déjà. Chaque requête
+nomme sa méthode JSON-RPC dans le corps, et la révision 2026-07-28 du protocole répète la
+méthode et sa cible dans des en-têtes HTTP. Un capteur passif placé à un point de
+surveillance existant peut donc voir quels clients parlent à quels serveurs MCP, y
+compris des serveurs qu'aucun agent de poste ne connaît, sans rien installer ni d'un
+côté ni de l'autre.
 
-Nous présentons MCP-SENTINEL, un capteur et une couche de gouvernance open source qui
-répondent à ces défis. Deux capteurs passifs, un analyseur de captures de paquets et un
-paquet Zeek, partagent un même jeu de règles qui couvre les deux époques (D1). Ils
-comparent la méthode et la cible portées par les en-têtes avec celles portées par le
-corps, et signalent à la fois la tentative et son acceptation (D2). Les détections
-brutes sont regroupées en *constats* selon un principe en trois cas : une faiblesse du
-serveur, une tentative malveillante d'un client, ou un comportement normal du protocole,
-seulement noté à l'inventaire (D3). Une politique déclarative permet au SOC d'indiquer
-quels serveurs, outils et versions il autorise. Enfin, une sonde active en lecture seule
-et un inventaire de poste complètent la vue passive, et nous mesurons les angles morts
-de chaque source (D4).
+Construire un tel capteur pose quatre défis. Premièrement, deux époques du protocole
+coexistent. Les révisions jusqu'à 2025-11-25 ouvrent des sessions par une poignée de
+main `initialize`, alors que la révision 2026-07-28 est sans état, et d'autres
+protocoles utilisent aussi JSON-RPC. Deuxièmement, quand les en-têtes et le corps d'une
+requête ne concordent pas, un intermédiaire qui se fie aux en-têtes et un serveur qui
+exécute le corps agissent sur des requêtes différentes. Troisièmement, le comportement
+normal du protocole ressemble à du trafic d'attaque. La réponse `401` qui ouvre tout
+parcours OAuth, par exemple, ressemble à une intrusion échouée, et un détecteur naïf
+noie les analystes sous ce genre d'alertes. Quatrièmement, un capteur passif ne peut pas
+voir un serveur qui ne reçoit aucun trafic.
+
+Nous présentons MCP-SENTINEL, un capteur et une couche de gouvernance open source pour
+MCP. Deux capteurs passifs, un analyseur de captures de paquets et un paquet Zeek,
+appliquent un même jeu de règles aux deux époques du protocole. Ils comparent la méthode
+et la cible des en-têtes avec celles du corps, et signalent à la fois la tentative et
+son acceptation. Un modèle par constats range ensuite chaque détection brute dans l'un
+de trois cas : une faiblesse du serveur, une tentative d'un client, ou un comportement
+normal qui met seulement l'inventaire à jour. Une politique déclarative permet au SOC
+d'indiquer quels serveurs, outils et versions du protocole il autorise. Enfin, une
+sonde active en lecture seule et un inventaire de poste fondé sur osquery couvrent ce
+que l'observation passive manque, et nous mesurons les angles morts de chaque source.
 
 Nous évaluons MCP-SENTINEL sur un corpus étiqueté qui comprend du trafic de clients SDK
-officiels, sur deux vraies captures tierces enregistrées avant l'existence de MCP, et
-sur dix serveurs tiers du registre officiel de MCP. Les deux capteurs donnent les
+officiels, sur deux captures de trafic tierces enregistrées avant l'existence de MCP, et
+sur dix serveurs tiers du registre officiel de MCP. Les deux capteurs produisent les
 détections attendues sur les 48 flux du corpus, avec et sans politique. Sur les captures
-tierces, ils ne lèvent aucun faux positif : les défauts révélés par la première capture
-ont été corrigés, et la seconde, tenue à l'écart, a confirmé les corrections sans
-changement. Avec notre paquet, Zeek a traité une capture rejouée à environ 210 à
-220 Mb/s sur une seule machine ordinaire, sans surcoût mesurable dû au paquet. Le modèle
-par constats réduit le volume présenté aux analystes sans perdre aucun des 33 problèmes
-signalés par les détections brutes sur nos jeux de données ; le parcours OAuth officiel
-ne produit aucun constat d'authentification, et aucun constat du tout une fois le
-serveur déclaré dans la politique. La désynchronisation en-tête et corps est rejetée par
-le SDK officiel Python, comme l'exige la spécification, et acceptée par un serveur
-volontairement non conforme que nous avons écrit ; les deux capteurs signalent la
-tentative et son acceptation. La surveillance passive perd cependant face aux serveurs
-inactifs : elle ne trouve jamais un serveur qui ne reçoit aucune requête, alors qu'un
-balayage périodique le trouve dans 61,3 % des cas dans notre simulation. Nos résultats
-plaident donc pour une découverte hybride plutôt que pour la seule surveillance passive.
+tierces, ils ne lèvent aucun faux positif. La première capture a révélé des défauts que
+nous avons corrigés, et la seconde, tenue à l'écart jusque-là, n'a demandé aucune autre
+modification. Avec notre paquet, Zeek a traité une capture rejouée à environ 210 à
+220 Mb/s sur une seule machine ordinaire, et le paquet n'a ajouté aucun surcoût
+mesurable. Le modèle par constats ne perd aucun des 33 problèmes signalés par les
+détections brutes sur nos jeux de données. Le parcours OAuth officiel ne produit aucun
+constat d'authentification, et aucun constat du tout une fois le serveur déclaré dans
+la politique. Le SDK officiel Python rejette les requêtes dont les en-têtes et le corps
+ne concordent pas, comme l'exige la spécification, alors qu'un serveur non conforme que
+nous avons écrit pour l'expérience les exécute. Les deux capteurs signalent la tentative
+et son acceptation. La surveillance passive perd bel et bien face aux serveurs inactifs.
+Elle ne trouve jamais un serveur qui ne reçoit aucune requête, alors qu'un balayage
+périodique trouve un tel serveur dans 61,3 % de nos simulations ; nous recommandons donc
+une découverte hybride.
 
 En résumé, nos contributions sont les suivantes :
-- À notre connaissance, le premier capteur passif open source qui reconnaît MCP sur le
-  fil, pour les deux époques du protocole, avec un paquet Zeek qui n'ajoute aucun
+- Nous construisons, à notre connaissance, le premier capteur passif open source qui
+  reconnaît les deux époques de MCP, y compris la révision sans état 2026-07-28, et
+  confronte le trafic observé à une politique déclarative. Son paquet Zeek n'ajoute aucun
   surcoût mesurable (section 5).
-- La détection de la désynchronisation en-tête et corps dans MCP, et une mesure de la
-  façon dont les implémentations la traitent (sections 5 et 7).
-- Un modèle par constats, fondé sur un principe en trois cas qui sépare les faiblesses
-  du serveur, les tentatives des clients et le comportement normal du protocole
-  (section 5).
-- Une mesure de la couverture des découvertes passive, active et sur poste, avec une
-  analyse de sensibilité qui montre quand la surveillance passive perd (section 7).
+- Nous détectons la désynchronisation en-tête et corps dans MCP et mesurons comment les
+  implémentations la traitent (sections 5 et 7).
+- Nous concevons un modèle par constats qui sépare les faiblesses du serveur, les
+  tentatives des clients et le comportement normal du protocole, et nous montrons qu'il
+  ne perd aucun des 33 problèmes de nos jeux de données (sections 5 et 7).
+- Nous mesurons la couverture des découvertes passive, active et sur poste, et
+  quantifions par une analyse de sensibilité quand la surveillance passive perd
+  (section 7).
 
 Nous rapportons aussi des constats annexes sur l'écosystème MCP (section 8) et le
-durcissement de l'outil lui-même (section 9). Le code, le corpus et les scripts
-d'évaluation sont publics.
+durcissement de l'outil lui-même (section 9).
+
+**Disponibilité.** Le code, le corpus étiqueté et les scripts d'évaluation sont publics.
 
 ---
 
-## Décisions prises (2026-12-10)
+## Ce qui a changé par rapport à la version 2, et pourquoi
 
-- Titre : « MCP-SENTINEL: Passive Network Discovery and Governance of Shadow and
-  Vulnerable MCP Servers ». Forme « Système : ce qu'il fait », la plus courante dans les
-  grandes conférences de sécurité ; le nom de l'outil devient la référence citée.
-- Affiliation : « Independent Researcher, Benin » (déjà le libellé du projet).
+- Ouverture : un fait simple et vérifiable, puis les CVE introduites par « Par exemple »,
+  avec leur mécanisme (aucune des 11 introductions étudiées n'ouvre sur une CVE).
+- Formule choc supprimée (« chaque serveur est une nouvelle porte d'entrée »).
+- Chaque chiffre est attribué dans sa phrase (« Zhou et al. ont validé… »).
+- « Nous » seulement à partir du quatrième paragraphe ; défis comptés « Premièrement…
+  Quatrièmement » ; contributions qui commencent par un verbe.
+- Au plus un deux-points ou point-virgule par phrase ; 22 mots par phrase en moyenne,
+  aucune au-delà de 40 ; aucun mot marqueur de prose d'IA (vérifié par un script).
+- Orthographe américaine dans tout l'article.

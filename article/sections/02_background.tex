@@ -1,0 +1,87 @@
+% Section 2 : contexte, ce qu'un observateur réseau voit de MCP.
+% Sources vérifiées : docs/REFERENCES.md (spécification 2026-07-28, lue le 2026-10-24
+% et le 2026-10-29), docs/DESYNC.md, docs/SONDE_ACTIVE.md (RFC 9728), analyzer/mcp_common.py.
+% Version française : article/relecture_fr/02_background_fr.md.
+\section{Background: MCP as Seen from the Network}
+\label{sec:background}
+
+\paragraph{Protocol}
+MCP connects a client, embedded in an AI application, to servers that expose tools,
+resources and prompts. Messages are JSON-RPC~2.0 requests such as \texttt{tools/list},
+which returns the server's tool inventory, and \texttt{tools/call}, which runs a
+tool~\cite{mcp-spec-2026}. Two transports are defined. With \emph{stdio}, the client
+starts the server as a local process and exchanges messages over its standard input and
+output; no network traffic is produced. With \emph{Streamable HTTP}, the server is a
+network service, usually reached by \texttt{POST} requests on a single endpoint such as
+\texttt{/mcp}. Older deployments also use separate \texttt{/sse} and \texttt{/messages}
+endpoints. This paper concerns the HTTP case, which is the one that exposes a server to
+the network.
+
+\paragraph{Two protocol epochs}
+Revisions up to 2025-11-25 are \emph{session-based}. A client opens a session with an
+\texttt{initialize} request that carries the protocol version in its parameters, and an
+HTTP server may then bind later requests to that session with an
+\texttt{Mcp-Session-Id} header. Revision 2026-07-28 is \emph{stateless}: there is no
+\texttt{initialize} handshake and no protocol-level session. Each request carries its
+protocol version, client identity and capabilities in a \texttt{\_meta} object, and
+servers must implement a \texttt{server/discover} method~\cite{mcp-spec-2026}. A server
+may support both epochs and choose its behavior from the first request it receives.
+In practice both epochs coexist: in our tests (October 2026), the official Python SDK
+negotiated 2026-07-28, whereas the stable official TypeScript SDK (2.4.0) negotiated at
+most 2025-11-25.
+
+\paragraph{Metadata in HTTP headers}
+Revision 2026-07-28 copies parts of the JSON-RPC body into HTTP headers so that
+intermediaries can route and filter requests without parsing the body.
+\texttt{MCP-Protocol-Version} is required on every request and \texttt{Mcp-Method}
+repeats the method. For \texttt{tools/call}, \texttt{prompts/get} and
+\texttt{resources/read}, \texttt{Mcp-Name} also repeats the target, that is, the tool or
+prompt name or the resource URI. A server
+that processes the body must reject a request whose headers contradict it, with HTTP
+\texttt{400} and JSON-RPC error \texttt{-32020} (\texttt{HeaderMismatch}). The
+specification states the reason: a load balancer routing on the header while the server
+executes the body would otherwise see two different requests~\cite{mcp-spec-2026}.
+
+\paragraph{Authorization and exposure}
+The specification recommends that servers implement authentication. A protected server
+answers an unauthenticated request with \texttt{401} and a \texttt{WWW-Authenticate:
+Bearer} challenge, and publishes protected resource metadata (RFC~9728) that points the
+client to an authorization server~\cite{mcp-spec-2026,rfc9728}. The specification also
+requires servers to validate the \texttt{Origin} header against DNS rebinding, and
+recommends that local servers bind to \texttt{127.0.0.1}.
+
+\paragraph{What a passive observer can see}
+Table~\ref{tab:visibility} summarizes the signals available to a passive sensor. When
+HTTP is in clear, or terminated by a reverse proxy whose traffic or logs the SOC
+collects, the observer sees the method, the target, the protocol version, whether an
+\texttt{Authorization} header is present, and the server's answer. A passive observer
+could also read credentials in clear; MCP-SENTINEL deliberately records only the presence
+of the header, never its value. When TLS is
+end-to-end, only connection metadata and the server name indicated by the client (SNI)
+remain visible. A stdio server produces no network traffic at all; only an endpoint
+inventory can find it.
+
+\begin{table}[t]
+\caption{Signals available to a passive observer, by protocol epoch.}
+\label{tab:visibility}
+\centering
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Signal & $\le$2025-11-25 & 2026-07-28 & under TLS \\
+\midrule
+JSON-RPC method in body & yes & yes & no \\
+\texttt{initialize} with version & yes & no & no \\
+Version in \texttt{\_meta} of each request & no & yes & no \\
+\texttt{MCP-Protocol-Version} header & optional$^a$ & required & no \\
+\texttt{Mcp-Method}, \texttt{Mcp-Name} headers & no & yes & no \\
+Presence of \texttt{Authorization} & yes & yes & no \\
+Status code (\texttt{401}, \texttt{400}, \ldots) & yes & yes & no \\
+\texttt{Host} header & yes & yes & no \\
+Endpoints, timing, SNI & yes & yes & yes \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize{$^a$Clients older than revision 2025-06-18 do not send it.}
+\end{table}

@@ -1,92 +1,106 @@
-% Section 1 : introduction (version 2, 2026-12-10 : réécrite dans la forme des
-% introductions de USENIX Security, IEEE S&P, CCS, NDSS, à la demande de l'auteur).
-% Version française : article/relecture_fr/01_introduction_fr.md. Chaque chiffre
-% renvoie à une mesure du dépôt (docs/EVALUATION.md, docs/PERFORMANCES.md,
-% docs/EXP_EPHEMERITE.md, docs/FUZZING.md).
+% Section 1 : introduction (version 3, 2026-12-10), réécrite selon
+% docs/GUIDE_STYLE_ARTICLE.md (11 introductions de USENIX Security, CCS, NDSS, S&P).
+% Version française : article/relecture_fr/01_introduction_fr.md. Chaque chiffre renvoie
+% à une mesure du dépôt (docs/EVALUATION.md, docs/PERFORMANCES.md, docs/EXP_EPHEMERITE.md).
 \section{Introduction}
 \label{sec:intro}
 
-AI agents increasingly reach tools and data through the Model Context Protocol
-(MCP)~\cite{mcp-spec-2026}. Each MCP server they connect to is a new entry point into the
-network. In MCP Inspector, the official debugging tool, a missing authentication check
-allowed unauthenticated requests to run commands on the host
-(CVE-2025-49596)~\cite{cve-2025-49596}; in the official TypeScript SDK, servers did not
-enable DNS rebinding protection by default, so a malicious web page could reach a local
-server through the victim's browser (CVE-2025-66414)~\cite{cve-2025-66414}. Such servers
-take minutes to deploy, need no registration, and often run without authentication: among 7{,}973 live remote MCP
-servers on the Internet, 40.55\% required no authentication~\cite{zhou2026firstmeasurement},
-and 41.6\% of confirmed servers disappeared between two measurement campaigns three days
-apart~\cite{padilla2026exposed}.
-Inside organisations, the same ease of deployment produces \emph{shadow} MCP servers:
-servers that security teams do not know about, now listed as a risk of their own by
-OWASP~\cite{owasp-mcp-top10} and by the MCP-38 threat taxonomy~\cite{shen2026mcp38}.
+AI applications connect to external tools and data through the Model Context Protocol
+(MCP)~\cite{mcp-spec-2026}. An MCP server exposes a set of tools that an AI agent can
+list and invoke with JSON-RPC requests, usually over HTTP. Nothing in the protocol
+requires a server to be registered or approved before clients use it. Flaws in widely
+used MCP software show what an exposed server can cost. For example, the proxy of MCP
+Inspector, the official debugging tool, did not authenticate requests from its client,
+so an unauthenticated request could launch MCP commands and execute code on the host
+(CVE-2025-49596)~\cite{cve-2025-49596}. Similarly, HTTP servers built with the official
+TypeScript SDK before version 1.24.0 did not enable DNS rebinding protection by default,
+which let a malicious web page reach an unauthenticated local server through the
+victim's browser (CVE-2025-66414)~\cite{cve-2025-66414}.
 
-A security operations centre (SOC) therefore needs to answer three questions: which MCP
-servers run on its network, who uses them, and how they are exposed. Current approaches
-answer them only in part. Endpoint detectors inspect the processes and configuration files
-of managed machines~\cite{canale2026shadowai,li2026adr}; by construction, they do not see
-servers on hosts they do not instrument, such as containers, virtual machines or unmanaged
-machines. Commercial gateways classify the MCP traffic that is
-routed through them~\cite{cloudflare-mcp-detection}. Internet measurement studies probe
-public servers once~\cite{zhou2026firstmeasurement,padilla2026exposed}. None of them
-monitors an internal network continuously, and none is available to a small SOC without
-deploying agents or rerouting traffic.
+Exposure of this kind is common on the Internet. Zhou et~al.\ validated 7{,}973 live
+remote MCP servers and found that 40.55\% of them required no
+authentication~\cite{zhou2026firstmeasurement}. Padilla reports that 41.6\% of the
+confirmed servers had disappeared between two measurement campaigns three days
+apart~\cite{padilla2026exposed}, which makes periodic scanning a poor way to keep track
+of them. Inside organizations, the same servers appear without the security team's
+knowledge. The OWASP MCP Top~10 lists these \emph{shadow MCP servers} as a risk of
+their own~\cite{owasp-mcp-top10}, and the MCP-38 taxonomy includes unauthorized
+servers among its 38 threats~\cite{shen2026mcp38}.
 
-Our key observation is that MCP is visible on the wire wherever HTTP is in clear or
-terminated at a point the SOC observes. Every request carries a JSON-RPC method in its
-body, and the 2026-07-28 revision of the protocol also copies the method and its target
-into HTTP headers. A passive sensor placed where a SOC already collects traffic can
-therefore observe client-server interactions, including those of servers that no endpoint
-agent knows about, without installing anything on clients or servers.
+A security operations center (SOC) therefore needs to know which MCP servers run on its
+network, who uses them, and how they are exposed. Existing work answers these questions
+only in part. Endpoint detectors inspect the processes and configuration files of the
+machines they instrument~\cite{canale2026shadowai,li2026adr}, so a server running in a
+container, a virtual machine or an unmanaged host escapes them. Commercial gateways
+identify MCP in the traffic they relay, but only after TLS
+inspection~\cite{cloudflare-mcp-blog}, and measurement studies probe public servers from
+the Internet~\cite{zhou2026firstmeasurement,padilla2026exposed}. Open-source signatures
+for Zeek and Suricata now match MCP requests in clear
+HTTP~\cite{threatdefence-agentic,theori-aipt}, and a developer tool sniffs MCP messages
+on a local interface for debugging~\cite{mcphawk}. These signatures target the
+session-based epoch and specific attack tools. None of them recognizes the stateless
+2026-07-28 revision, checks traffic against the organization's own policy, or reports
+an evaluation on third-party traffic.
 
-Turning this observation into a usable detector raises four challenges.
-\emph{(C1) Two protocol epochs.} Revisions up to 2025-11-25 rely on sessions and an
-\texttt{initialize} handshake; revision 2026-07-28 is stateless. A sensor must recognise
-both, and must not mistake protocols that share JSON-RPC for MCP.
-\emph{(C2) Header/body desynchronisation.} When headers and body disagree, an intermediary
-that trusts the headers and a server that executes the body see two different requests.
-\emph{(C3) Alert volume.} Normal protocol behaviour, such as the \texttt{401} that opens
-every OAuth flow, looks like a failed attack; a naive detector floods analysts with it.
-\emph{(C4) Coverage.} A passive sensor cannot see a server that receives no traffic.
+We observe that MCP can be read directly from network traffic wherever HTTP is in clear
+or is terminated at a point the SOC already monitors. Every request names its JSON-RPC
+method in the body, and revision 2026-07-28 of the protocol repeats the method and its
+target in HTTP headers. A passive sensor at an existing monitoring point can therefore
+see which clients talk to which MCP servers, including servers that no endpoint agent
+knows about, without installing anything on either side.
 
-We present MCP-SENTINEL, an open-source sensor and governance layer that addresses these
-challenges. Two passive sensors, a packet-capture analyser and a Zeek package, share a
-single set of rules covering both epochs (C1). They compare the method and target carried
-by the headers with those carried by the body, and report both the attempt and its
-acceptance (C2). Raw detections are consolidated into \emph{findings} by a three-case
-principle: a weakness of the server, a malicious attempt by a client, or normal protocol
-behaviour recorded only as inventory (C3). A declarative policy lets the SOC state which
-servers, tools and versions it allows. Finally, a read-only active probe and an endpoint
-inventory complement the passive view, and we measure the blind spots of each source (C4).
+Building such a sensor raises four challenges. First, two protocol epochs coexist.
+Revisions up to 2025-11-25 open sessions with an \texttt{initialize} handshake, whereas
+revision 2026-07-28 is stateless, and other protocols also use JSON-RPC. Second, when the
+headers and the body of a request disagree, an intermediary that trusts the headers and
+a server that executes the body act on different requests. Third, normal protocol
+behavior resembles attack traffic. The \texttt{401} response that starts every OAuth
+flow, for instance, looks like a failed intrusion, and a naive detector floods analysts
+with such alerts. Fourth, a passive sensor cannot see a server that receives no traffic.
 
-We evaluate MCP-SENTINEL on a labelled corpus that includes traffic from official SDK
-clients, on two real third-party captures recorded before MCP existed, and on ten
-third-party servers from the official MCP registry. Both sensors match the expected
-detections on all 48 corpus flows, with and without a policy. On the third-party captures
-they raise no false positive: the defects revealed by the first capture were fixed, and the
-second, held out, confirmed the fixes unchanged. With our package, Zeek processed a
-replayed capture at about 210 to 220~Mb/s on a single commodity machine, with no measurable
-overhead from the package. The finding model reduces the volume shown to analysts without
-losing any of the 33 problems flagged by raw detections on our datasets; the official OAuth flow yields no
-authentication finding, and no finding at all once the server is declared in the policy.
-Header/body desynchronisation is rejected by the official Python SDK, as the
-specification requires, and accepted by a deliberately non-conformant server that we
-wrote; both sensors report the attempt and its acceptance. Passive monitoring, however,
-loses on idle servers: it never finds a server that receives
-no request, whereas a periodic scan finds it 61.3\% of the time in our simulation. Our
-results therefore support hybrid discovery rather than passive monitoring alone.
+We present MCP-SENTINEL, an open-source sensor and governance layer for MCP. Two passive
+sensors, a packet-capture analyzer and a Zeek package, apply one set of rules to both
+protocol epochs. They compare the method and target in the headers with those in the
+body, and report both the attempt and its acceptance. A finding model then sorts every
+raw detection into one of three cases: a weakness of the server, an attempt by a client,
+or normal behavior that only updates the inventory. A declarative policy lets the SOC
+state which servers, tools and protocol versions it allows. Finally, a read-only active
+probe and an endpoint inventory based on osquery cover what passive observation misses,
+and we measure the blind spots of each source.
+
+We evaluate MCP-SENTINEL on a labeled corpus that includes traffic from official SDK
+clients, on two third-party traffic captures recorded before MCP existed, and on ten
+third-party servers from the official MCP registry. Both sensors produce the expected
+detections on all 48 corpus flows, with and without a policy. On the third-party
+captures they raise no false positive. The first capture revealed defects that we
+fixed, and the second, held out until then, required no further change. With our
+package, Zeek processed a replayed capture at about 210 to 220~Mb/s on a single
+commodity machine, and the package added no measurable overhead. The finding model
+loses none of the 33 problems flagged by raw detections on our datasets. The official
+OAuth flow produces no authentication finding, and no finding at all once the server is
+declared in the policy. The official Python SDK rejects requests whose headers and body
+disagree, as the specification requires, while a non-conformant server that we wrote
+for the experiment executes them. Both sensors report the attempt and its acceptance.
+Passive monitoring does lose on idle servers. It never finds a server that receives no
+request, whereas a periodic scan finds such a server in 61.3\% of our simulation runs,
+so we recommend hybrid discovery.
 
 In summary, we make the following contributions:
 \begin{itemize}
-\item To our knowledge, the first open-source passive sensor that recognises MCP on the
-wire, across both protocol epochs, with a Zeek package that adds no measurable overhead
-(Section~5).
-\item The detection of header/body desynchronisation in MCP, and a measurement of how
-implementations handle it (Sections~5 and~7).
-\item A finding model based on a three-case principle that separates server weaknesses,
-client attempts and normal protocol behaviour (Section~5).
-\item A measured account of the coverage of passive, active and endpoint discovery,
-including a sensitivity analysis of when passive monitoring loses (Section~7).
+\item We build, to our knowledge, the first open-source passive sensor that recognizes
+both MCP protocol epochs, including the stateless 2026-07-28 revision, and checks the
+observed traffic against a declarative policy. Its Zeek package adds no measurable
+overhead (Section~5).
+\item We detect header/body desynchronization in MCP and measure how implementations
+handle it (Sections~5 and~7).
+\item We design a finding model that separates server weaknesses, client attempts and
+normal protocol behavior, and we show that it loses none of the 33 problems in our
+datasets (Sections~5 and~7).
+\item We measure the coverage of passive, active and endpoint discovery, and quantify
+with a sensitivity analysis when passive monitoring loses (Section~7).
 \end{itemize}
 We also report side findings on the MCP ecosystem (Section~8) and the hardening of the
-tool itself (Section~9). Code, corpus and evaluation scripts are publicly available.
+tool itself (Section~9).
+
+\paragraph{Availability}
+The code, the labeled corpus and the evaluation scripts are publicly available.

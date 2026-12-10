@@ -10,14 +10,13 @@ du dépôt (colonne « source » en bas). Rien n'est affirmé « en premier » :
 Passive Network Detection and Governance of Shadow and Vulnerable MCP Servers for
 Resource-Constrained SOCs
 
-## Résumé (anglais, environ 240 mots)
+## Résumé (anglais, environ 240 mots) : À RÉÉCRIRE EN DERNIER selon docs/GUIDE_STYLE_ARTICLE.md (revendication resserrée le 2026-12-10)
 
 AI agents increasingly reach internal tools and data through the Model Context
 Protocol (MCP). Security operations centres (SOCs) rarely control these agents or
 their servers, but they do see the network. Recent work detects unsanctioned
 agents on endpoints or classifies MCP traffic in commercial gateways that relay
-user traffic; to our knowledge, no open tool reads MCP on the wire to discover
-undeclared servers and judge how they are exposed. We present MCP-SENTINEL, an
+user traffic; open-source signatures match the session-based epoch in clear HTTP; to our knowledge, no open-source sensor recognizes both protocol epochs, including the stateless 2026-07-28 revision, and checks traffic against an organization's policy. We present MCP-SENTINEL, an
 open-source passive sensor (PCAP analyser and Zeek package) with a declarative
 governance policy. Beyond discovering servers, it flags behaviours: requests
 accepted without authentication, DNS rebinding including over HTTPS via SNI,
