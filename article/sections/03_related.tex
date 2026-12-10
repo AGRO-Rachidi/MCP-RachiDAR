@@ -1,0 +1,99 @@
+% Section 3 : travaux connexes. Métadonnées vérifiées le 2026-12-10 sur l'API d'arXiv,
+% sur GitHub et sur les PDF (T-Reqs, HDHunter). Contenus : docs/ETAT_DE_L_ART.md,
+% docs/VEILLE_2026-12.md, docs/AUDIT_2026-12-10.md (section C), docs/POSITIONNEMENT_2605_22333.md.
+% Version française : article/relecture_fr/03_related_fr.md.
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Threat taxonomies and guidance}
+MCP-38 derives 38 MCP-specific threats from the protocol structure and maps each to STRIDE
+and to the OWASP LLM and agentic Top~10 lists~\cite{shen2026mcp38}. The OWASP MCP Top~10
+names shadow MCP servers as a risk and recommends passive sensors that recognize MCP
+traffic, alongside active scans~\cite{owasp-mcp-top10}. The NSA guidance on MCP asks for
+audit logs that include HTTP headers, and points to active scanners for local
+networks~\cite{nsa-csi-mcp}. These documents state what to look for. Our work provides a
+sensor that looks for it, and we map our detections to both lists in Section~4.
+
+\paragraph{Internet measurements}
+Padilla discovered MCP servers from eleven public data sources and audited them with
+active tests~\cite{padilla2026exposed}. Zhou et~al.\ intercepted their own client's
+OAuth flows and sent modified authorization requests to public servers, finding flaws
+in all 119 servers they could test~\cite{zhou2026firstmeasurement}. Wang et~al.\ probed
+1{,}000 entries of the official MCP registry twice, one month apart, and found that most
+endpoints whose protocol era could be observed still served only the session-based
+epoch~\cite{wang2026stateless}. Chen et~al.\ showed that security scanners flag most MCP
+servers as risky, yet fewer than half of the sampled alerts were true
+positives~\cite{chen2026rethinking}. These studies measure public servers from outside,
+at a point in time. We monitor an organization's internal network continuously and
+validate every detection against independent ground truth, which addresses the
+reliability concern raised by Chen et~al.
+
+\paragraph{Content and implementation analysis}
+Active scanners such as Cisco's MCP Scanner and Ramparts connect to a server and analyze
+its tools, prompts and resources, with YARA rules or a language
+model~\cite{cisco-mcp-scanner,ramparts}.
+Mattsson et~al.\ classify malicious tool descriptions with machine
+learning~\cite{mattsson2026ml}. Yuan et~al.\ detect trojaned MCP tools from the network
+activity they produce, behind a man-in-the-middle proxy that decrypts
+TLS~\cite{yuan2026shieldnet}. Sun et~al.\ search official SDKs for gaps with respect to
+the specification~\cite{sun2026mcpguard}. These approaches judge what a server or a tool
+does. MCP-SENTINEL judges how servers are exposed and used, and needs no access to them.
+
+\paragraph{Endpoint and inline governance}
+Canale and Soulis detect unsanctioned AI agents on Windows endpoints from processes, the
+TCP table, the DNS cache and configuration files. Their evaluation runs on one machine,
+and they report that virtual machines, containers and WSL~2 escape
+detection~\cite{canale2026shadowai}. ADR collects the local logs of AI coding tools every
+hour to detect attacks carried by agent content~\cite{li2026adr}. Shaw compares one
+governance policy enforced at four interception points, including an MCP gateway and an
+egress proxy~\cite{shaw2026onepolicy}. Cloudflare Gateway identifies MCP in TLS-inspected
+traffic from its protocol headers and can block requests that bypass an approved
+portal~\cite{cloudflare-mcp-blog}. All of these require an agent on each machine or a
+control point on the traffic path. Our sensor reuses the monitoring points a SOC
+already has.
+
+\paragraph{Network detection of MCP}
+Sohail showed that MCP traffic produces almost no alerts in Suricata with the ET Open
+rules and no beacon signal in RITA~\cite{sohail2026beacons}, and our own comparison
+confirms that generic rules miss it. Community rule sets now match MCP requests in clear
+HTTP. ThreatDefence publishes a Zeek script that recognizes the session-based
+\texttt{initialize}, \texttt{tools/list} and \texttt{tools/call} messages and flags
+unauthenticated access~\cite{threatdefence-agentic}. Theori publishes Suricata rules that
+match MCP methods and header names~\cite{theori-aipt}. Both target attack tools and the
+session-based epoch. MCPHawk sniffed MCP messages on a developer's machine for
+debugging~\cite{mcphawk}. To our knowledge, no open-source sensor handles the stateless
+2026-07-28 epoch, compares headers with bodies, or evaluates its detections on
+third-party traffic. Under TLS, traffic-analysis work infers the model or the task of
+cloud LLM services from packet sizes and
+timing~\cite{pouryousef2026traffic,zhang2025agentprint}; applying such methods to MCP is
+future work.
+
+\paragraph{HTTP desynchronization}
+Header/body desynchronization in MCP belongs to the family of HTTP request smuggling,
+where two components parse the same request differently. T-Reqs found such
+discrepancies with differential fuzzing~\cite{jabiyev2021treqs}, and HDHunter with
+gray-box testing~\cite{mu2025hdhunter}. These tools search implementations for parsing
+differences. We detect, in live traffic, the requests whose MCP headers and body
+disagree, and whether the server accepted them.
+
+\begin{table*}[t]
+\caption{Qualitative comparison with the closest work. No numbers are compared, because
+platforms and datasets differ. ``Reads MCP'' means that the approach parses MCP messages.}
+\label{tab:related}
+\centering
+\small
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Work & Vantage point & Reads MCP & 2026-07-28 epoch & Org.\ policy & Continuous, internal & Open source \\
+\midrule
+Canale and Soulis~\cite{canale2026shadowai} & endpoint (Windows) & no & n/a & allowlist & periodic & yes \\
+ADR~\cite{li2026adr} & endpoint (tool logs) & from logs & not stated & not stated & hourly & yes \\
+Cloudflare Gateway~\cite{cloudflare-mcp-blog} & gateway, TLS inspection & yes & yes & yes & managed paths & no \\
+Zhou et~al.~\cite{zhou2026firstmeasurement} & Internet, active & yes & no & no & one-off & no \\
+Padilla~\cite{padilla2026exposed} & Internet, active & yes & no & no & campaigns & announced \\
+Community rules~\cite{threatdefence-agentic,theori-aipt} & network (Zeek, Suricata) & yes & no & no & yes & yes \\
+MCPHawk~\cite{mcphawk} & local interface (debugging) & yes & no (2025 sniffer) & no & local only & yes \\
+\textbf{MCP-SENTINEL} & network, plus probe and endpoint & yes & yes & yes & yes & yes \\
+\bottomrule
+\end{tabular}
+\end{table*}
