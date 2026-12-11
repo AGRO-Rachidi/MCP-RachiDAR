@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : génération et capture d'un trafic MCP RÉEL dans le labo.
+# MCP-RachiDAR : génération et capture d'un trafic MCP RÉEL dans le labo.
 #
 # Pourquoi ce script : le PCAP de démonstration de la mission 1 était forgé
 # paquet par paquet. Un outil destiné à des industriels et un article

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, Analyse de métadonnées TLS (réponse à l'autocritique
+MCP-RachiDAR, Analyse de métadonnées TLS (réponse à l'autocritique
 « Les règles Sigma ne couvrent pas le trafic MCP chiffré (TLS) »).
 
 En production, la majorité des serveurs MCP exposés publiquement parlent
@@ -275,7 +275,7 @@ def analyser_tls(chemin_pcap, chemin_log=None, indices_sni=None,
 
         ev = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
-            "source": "mcp-sentinel",
+            "source": "mcp-rachidar",
             "type": "MCP_TLS_OBSERVE",
             "severite": "INFO",
             "client_ip": ip_src,
@@ -309,7 +309,7 @@ def _ecrire_jsonl(objet, chemin):
 
 def main():
     ap = argparse.ArgumentParser(
-        description="MCP-SENTINEL, extraction de métadonnées TLS "
+        description="MCP-RachiDAR, extraction de métadonnées TLS "
                     "(SNI + JA3) pour couverture du trafic MCP chiffré")
     ap.add_argument("pcap", help="Fichier PCAP (format classique)")
     ap.add_argument("--logfile", "-l", default=None,
@@ -343,7 +343,7 @@ def main():
     }, indent=2, ensure_ascii=False))
 
     if args.logfile:
-        print(f"[MCP-SENTINEL] {len(evenements)} observation(s) TLS "
+        print(f"[MCP-RachiDAR] {len(evenements)} observation(s) TLS "
               f"écrite(s) dans : {args.logfile}", file=sys.stderr)
 
 

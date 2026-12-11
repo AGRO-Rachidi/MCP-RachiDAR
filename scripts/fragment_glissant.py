@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, 9B.2 : fenêtre GLISSANTE entre les fragments de la démo en direct.
+MCP-RachiDAR, 9B.2 : fenêtre GLISSANTE entre les fragments de la démo en direct.
 
 Problème (objection 20) : en direct, chaque fragment de 5 s du http.log de Zeek
 était analysé SEUL. Les règles qui raisonnent sur plusieurs requêtes

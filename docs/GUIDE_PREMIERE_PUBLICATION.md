@@ -37,7 +37,7 @@ marquée « à vérifier » doit être relue sur la page indiquée avant le dép
 - **Licence de l'article** : CC BY 4.0. La plus ouverte qui garde ton nom attaché à toute
   réutilisation ; la même que le corpus. Attention : sur arXiv, la licence choisie est
   définitive.
-- **Titre** : « MCP-SENTINEL: Passive Network Discovery and Governance of Shadow and
+- **Titre** : « MCP-RachiDAR: Passive Network Discovery and Governance of Shadow and
   Vulnerable MCP Servers ». Forme « Système : ce qu'il fait », la plus répandue dans les
   grandes conférences de sécurité ; le nom de l'outil devient ce que les autres citent.
 - **Affiliation** : « Independent Researcher, Benin ».

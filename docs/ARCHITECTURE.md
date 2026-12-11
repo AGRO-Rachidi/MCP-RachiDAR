@@ -1,6 +1,6 @@
 # Architecture et voies de déploiement
 
-Ce document explique COMMENT MCP-SENTINEL est construit et, surtout, POURQUOI il
+Ce document explique COMMENT MCP-RachiDAR est construit et, surtout, POURQUOI il
 a deux sondes qui lisent la même chose de deux manières. Il complète
 `docs/ANATOMIE.md` (qui explique le projet couche par couche pour un débutant) :
 ici, on vise l'argument d'ingénierie et de déploiement.
@@ -11,7 +11,7 @@ ici, on vise l'argument d'ingénierie et de déploiement.
       Trafic réseau (HTTP + JSON-RPC MCP)
          |                         |
    capture PCAP               journaux Zeek (http.log enrichi
-   (enquête, hors-ligne)       par le paquet zeek-mcp-sentinel)
+   (enquête, hors-ligne)       par le paquet zeek-mcp-rachidar)
          |                         |
    analyzer/mcp_fingerprint   analyzer/zeek_parser
          \                         /
@@ -40,7 +40,7 @@ l'on teste est donc exactement ce qui tourne, quel que soit le chemin d'entrée.
 - Prix : plus lente (Python, analyse riche), et elle garde un état par flux et
   par serveur pour toute l'analyse (voir docs/PERFORMANCES.md).
 
-### Sonde Zeek (`analyzer/zeek_parser.py` + paquet `zeek-mcp-sentinel/`) : le DÉPLOIEMENT
+### Sonde Zeek (`analyzer/zeek_parser.py` + paquet `zeek-mcp-rachidar/`) : le DÉPLOIEMENT
 
 - Zeek (C++) observe le réseau en continu et écrit des journaux ; notre paquet
   ajoute à `http.log` le strict nécessaire à la détection MCP (présence d'un

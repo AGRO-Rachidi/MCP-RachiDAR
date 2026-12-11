@@ -13,7 +13,7 @@ Sources primaires :
   « Detect MCP traffic in Gateway logs » (modifié le 2026-11-30), développeurs
   Cloudflare, lus le 2026-12-03.
 
-| | Poste : 2611.12377 (Agent Detector) | Poste : ADR | Passerelle : Cloudflare Gateway | Réseau : MCP-SENTINEL |
+| | Poste : 2611.12377 (Agent Detector) | Poste : ADR | Passerelle : Cloudflare Gateway | Réseau : MCP-RachiDAR |
 |---|---|---|---|---|
 | Point d'observation | le poste Windows (processus, table TCP, cache DNS, registre, fichiers) | le poste (bases locales de Cursor, Cline, Claude Code), toutes les heures | la passerelle de Cloudflare qui relaie le trafic HTTP des utilisateurs | un point de capture du réseau (miroir, TAP) ou un journal de proxy |
 | Ce qu'il faut installer | un détecteur sur chaque poste (Intune) | un capteur sur chaque poste | la passerelle (organisation Zero Trust, filtrage HTTP actif) et le déchiffrement TLS (blog du 2026-08-14) | une sonde (Zeek ou capture) ; rien sur les postes ni les serveurs |
@@ -29,10 +29,10 @@ Les trois familles regardent des endroits différents et se complètent : le pos
 ce qui est installé et lancé, y compris les serveurs stdio, mais pas les machines
 qu'il n'équipe pas ; la passerelle voit et bloque ce qui la traverse ; le réseau voit,
 sans rien installer, les serveurs et l'usage qui y circulent, y compris dans des
-conteneurs ou des machines virtuelles que le poste ne voit pas. MCP-SENTINEL ajoute
+conteneurs ou des machines virtuelles que le poste ne voit pas. MCP-RachiDAR ajoute
 déjà une vue de poste (inventaire osquery, fusion des vues, docs/FUSION.md), sans
 prétendre remplacer un détecteur dédié.
 
 Ce tableau ne compare AUCUN chiffre : 2611.12377 est évalué sur une machine Windows,
 ADR sur des tâches agentiques, Cloudflare ne publie pas de mesure dans les pages lues,
-et MCP-SENTINEL sur du trafic de laboratoire et des captures tierces.
+et MCP-RachiDAR sur du trafic de laboratoire et des captures tierces.

@@ -7,8 +7,8 @@ description: >
     par une fiche OSV (champ cve : CVE de la fiche). Identité déclarative, non
     vérifiée par le protocole : confirmer la version installée avant toute action.
 references:
-    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
-author: AGRO-Rachidi (MCP-SENTINEL)
+    - https://github.com/AGRO-Rachidi/MCP-RachiDAR/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-RachiDAR)
 date: 2026-11-13
 modified: 2026-11-13
 tags:
@@ -16,11 +16,11 @@ tags:
     - attack.initial-access
     - attack.t1190
 logsource:
-    product: mcp-sentinel
+    product: mcp-rachidar
     category: mcp-constat
 detection:
     selection:
-        source: mcp-sentinel
+        source: mcp-rachidar
         categorie: constat
         probleme: VERSION_VULNERABLE_CONNUE
     condition: selection

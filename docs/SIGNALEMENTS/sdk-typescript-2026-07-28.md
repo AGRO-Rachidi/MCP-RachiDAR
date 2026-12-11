@@ -93,7 +93,7 @@ reproduction repository if helpful.
 
 ## Pourquoi ce signalement (pour AGRO)
 
-MCP-SENTINEL s'appuie sur la révision 2026-07-28 (validation en-tête/corps,
+MCP-RachiDAR s'appuie sur la révision 2026-07-28 (validation en-tête/corps,
 server/discover). Savoir que le SDK TypeScript officiel stable négocie encore
 2025-11-25 par défaut change ce qu'un déploiement rencontrera réellement sur le
 réseau (surtout des serveurs 2025-11-25 côté TypeScript). C'est consigné dans

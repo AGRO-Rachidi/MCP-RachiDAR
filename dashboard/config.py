@@ -1,5 +1,5 @@
 """
-MCP-SENTINEL, Configuration centralisée
+MCP-RachiDAR, Configuration centralisée
 
 Toutes les valeurs configurables sont ici, lues depuis les variables
 d'environnement avec des valeurs par défaut pour le développement.
@@ -28,14 +28,14 @@ RACINE_PROJET = Path(__file__).parent.parent
 
 # ---- Métadonnées de l'outil ----
 VERSION     = "0.11.0-dev"
-NOM         = "MCP-SENTINEL"
+NOM         = "MCP-RachiDAR"
 DESCRIPTION = (
     "Système de détection et gouvernance réseau des serveurs MCP "
     "non autorisés pour analystes SOC à ressources limitées"
 )
 AUTEUR      = "Rachidi Tchêgoun AGRO"
 INSTITUTION = "Recherche indépendante (Bénin)"
-DEPOT_GITHUB = "https://github.com/AGRO-Rachidi/MCP-Sentinel"
+DEPOT_GITHUB = "https://github.com/AGRO-Rachidi/MCP-RachiDAR"
 DATE_BUILD  = "Décembre 2026"
 
 # ---- Neo4j ----
@@ -57,11 +57,11 @@ FLASK_HOTES = [h for h in os.getenv("FLASK_HOTES", "127.0.0.1,localhost").split(
 FLASK_TLS_CERT = os.getenv("FLASK_TLS_CERT", "")
 FLASK_TLS_CLE = os.getenv("FLASK_TLS_CLE", "")
 # Comptes (hachés) : fichier HORS du dépôt, créé par scripts/gerer_utilisateurs.py.
-FICHIER_COMPTES = os.getenv("MCP_SENTINEL_COMPTES", str(RACINE_PROJET / "secrets" / "comptes.json"))
+FICHIER_COMPTES = os.getenv("MCP_RACHIDAR_COMPTES", str(RACINE_PROJET / "secrets" / "comptes.json"))
 
 # ---- Fichiers de log ----
 LOG_ALERTES = RACINE_PROJET / os.getenv(
-    "LOG_ALERTES_PATH", "logs/mcp-sentinel.log")
+    "LOG_ALERTES_PATH", "logs/mcp-rachidar.log")
 LOG_GRAPHE  = RACINE_PROJET / os.getenv(
     "LOG_GRAPHE_PATH",  "logs/mcp-graph.log")
 

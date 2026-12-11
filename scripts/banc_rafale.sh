@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL, 9B.2 : une RAFALE coupée par une frontière de fragment.
+# MCP-RachiDAR, 9B.2 : une RAFALE coupée par une frontière de fragment.
 #
 # Seuil de la démo (policy/mcp_autorises.yml) : 18 requêtes ou plus en 10 s par
 # couple (poste, serveur). Une rafale RÉELLE de 30 requêtes en quelques secondes
 # vers la cible mcp-2026 du labo est capturée et passée dans Zeek (paquet
-# MCP-SENTINEL). Son http.log est ensuite REJOUÉ comme en direct, en deux
+# MCP-RachiDAR). Son http.log est ensuite REJOUÉ comme en direct, en deux
 # fragments coupés au milieu (15 + 15 lignes), par la fonction de la démo :
 #   A : traiter_fragment AVANT 9B.2 (lue telle quelle dans Git, commit 377c59d) ;
 #   B : traiter_fragment avec la fenêtre glissante (scripts/lib_demo_pipeline.sh).
@@ -59,10 +59,10 @@ sleep 2
 nettoyer
 trap - EXIT
 
-echo "[3/4] Zeek (paquet MCP-SENTINEL) sur la capture"
+echo "[3/4] Zeek (paquet MCP-RachiDAR) sur la capture"
 docker run --rm --user "$(id -u):$(id -g)" -v "$ROOT:/data:ro" -v "$M/zeek:/out" -w /out \
     zeek/zeek:9.0.0 zeek -C -r /data/mesures/9b2/rafale/pcap/rafale.pcap \
-    /data/zeek-mcp-sentinel/scripts LogAscii::use_json=T >/dev/null 2>&1
+    /data/zeek-mcp-rachidar/scripts LogAscii::use_json=T >/dev/null 2>&1
 L=$(grep -c . "$M/zeek/http.log")
 echo "    http.log : $L lignes ; durée de la rafale : $("$PY" -c "
 import json; t=[json.loads(l)['ts'] for l in open('$M/zeek/http.log')]; print(round(max(t)-min(t),2),'s')")"

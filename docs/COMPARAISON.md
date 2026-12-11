@@ -2,18 +2,18 @@
 
 ## But
 
-Situer MCP-SENTINEL par rapport aux outils qu'un SOC emploie déjà, sans
+Situer MCP-RachiDAR par rapport aux outils qu'un SOC emploie déjà, sans
 tricher : mêmes captures, outils figés, lecture honnête de ce que chacun voit
 et ne voit pas. On compare trois familles plus un paradigme différent :
 
 1. un IDS à signatures (Suricata + jeu de règles ET Open) ;
 2. Zeek SANS notre paquet (ce qu'un capteur Zeek générique voit déjà) ;
-3. MCP-SENTINEL (nos deux sondes passives, conscientes de MCP) ;
+3. MCP-RachiDAR (nos deux sondes passives, conscientes de MCP) ;
 4. un scanner MCP ACTIF open source (paradigme différent : il interroge le
    serveur au lieu d'observer le trafic).
 
 Mesure faite sur le code de détection GELÉ (tag `v0.9.1-gel-article`) = score A.
-Corpus : les 4 captures de `datasets/mcp-sentinel-corpus-v1/captures/`.
+Corpus : les 4 captures de `datasets/mcp-rachidar-corpus-v1/captures/`.
 
 ## Biais de construction (à lire avant les chiffres)
 
@@ -24,7 +24,7 @@ cherche pas ces classes ne peut pas y marquer de points : le 0 sur 65 de
 Suricata + ET Open est donc ATTENDU PAR CONSTRUCTION, et ne dit rien de la
 qualité de Suricata sur ce pour quoi il est fait. La lecture correcte de cette
 comparaison est : **aucun outil évalué ne couvre ces classes de risque**. Elle
-ne permet PAS de dire que MCP-SENTINEL « surpasse » un outil, et ce document ne
+ne permet PAS de dire que MCP-RachiDAR « surpasse » un outil, et ce document ne
 le dit pas.
 
 ## Outils et versions figés
@@ -35,8 +35,8 @@ le dit pas.
   `emerging.rules.tar.gz`, SHA-256
   `d5330ebe76cb36cfad3621f2d9c66d0d5894d55a8778dba1f6c21c99a777b035`,
   52803 règles chargées. HOME_NET = `172.20.0.0/16` (le sous-réseau du lab).
-- Zeek 9.0.0, avec et sans le paquet `zeek-mcp-sentinel`.
-- MCP-SENTINEL : `analyzer/mcp_fingerprint.py` (PCAP) et `analyzer/zeek_parser.py`
+- Zeek 9.0.0, avec et sans le paquet `zeek-mcp-rachidar`.
+- MCP-RachiDAR : `analyzer/mcp_fingerprint.py` (PCAP) et `analyzer/zeek_parser.py`
   (Zeek), politique `policy/mcp_autorises.yml`.
 
 Reproduction : image et règles via `scripts/` et `mesures/m7.2-comparaison/`
@@ -60,15 +60,15 @@ d'exploitation armée. La signature ne matche donc pas, à juste titre.
 Lecture : un IDS à signatures attrape l'exploit connu d'un produit connu, écrit
 après coup par un analyste. Il ne dit rien d'un serveur MCP simplement exposé,
 d'un produit non couvert, ou d'une variante de l'attaque. C'est complémentaire
-de MCP-SENTINEL, pas redondant.
+de MCP-RachiDAR, pas redondant.
 
-## Résultat 2 : Zeek seul (sans notre paquet) contre MCP-SENTINEL
+## Résultat 2 : Zeek seul (sans notre paquet) contre MCP-RachiDAR
 
 Même logique de détection, mais appliquée aux journaux d'un Zeek GÉNÉRIQUE
 (`http_standard.log`, sans le paquet) plutôt qu'aux journaux enrichis
 (`http.log`, avec le paquet). Comptes d'alertes, politique chargée :
 
-| Capture | MCP-SENTINEL (PCAP = Zeek+paquet) | Zeek SANS notre paquet |
+| Capture | MCP-RachiDAR (PCAP = Zeek+paquet) | Zeek SANS notre paquet |
 |---------|-----------------------------------|------------------------|
 | heritee-sans-etat | AUTH_ABSENTE 8, INVENTAIRE 2, VERSION 16, REBINDING 3, SERVEUR_NON_DECLARE 1, HOTES_MULTIPLES 2 | REBINDING 3, SERVEUR_NON_DECLARE 1, HOTES_MULTIPLES 2 |
 | heritee-session-pinot | AUTH_ABSENTE 5, INVENTAIRE 1, VERSION 6 | aucune |
@@ -81,7 +81,7 @@ SERVEUR_NON_DECLARE et HOTES_MULTIPLES (IP:port). Il PERD en revanche toutes les
 alertes de SÉMANTIQUE MCP, parce que le journal standard ne consigne ni le corps
 JSON-RPC ni les en-têtes pertinents : AUTH_ABSENTE, INVENTAIRE_OUTILS_EXPOSE,
 VERSION_PROTOCOLE_OBSOLETE, DESYNC_EN_TETE_CORPS, OUTIL_NON_AUTORISE
-disparaissent. Le paquet `zeek-mcp-sentinel` sert exactement à récupérer ces
+disparaissent. Le paquet `zeek-mcp-rachidar` sert exactement à récupérer ces
 champs (version et nom d'outil tirés du corps, état d'authentification) et donc
 ces détections. Pour mcp-pinot (une seule IP:port déclarée, trafic de session),
 le Zeek générique ne lève RIEN du tout.
@@ -112,7 +112,7 @@ CONNAÎT et qui est JOIGNABLE au moment du scan. Ses limites structurelles :
 il faut lui fournir l'URL à l'avance (il ne découvre pas un serveur inconnu) ;
 il ne voit rien d'un serveur déjà éteint (les serveurs MCP éphémères, mesurés en
 M7.3, lui échappent) ; il se connecte réellement aux serveurs (intrusif, et il
-faut pouvoir s'authentifier sur un serveur protégé). MCP-SENTINEL est l'inverse :
+faut pouvoir s'authentifier sur un serveur protégé). MCP-RachiDAR est l'inverse :
 il ne se connecte à rien, mais il voit tout MCP qui PASSE sur le fil, y compris
 un serveur qu'on n'avait pas déclaré et un serveur éphémère tant qu'il émet.
 
@@ -150,20 +150,20 @@ Script : `python scripts/comparer_outils.py`. Sorties brutes versionnées dans
 |---|---|---|---|---|---|---|---|
 | Suricata 7.0.7 + ET Open | 0 | 0 | 0 | 65 | 0 | 169,6 | 633 |
 | Zeek sans notre paquet (+ nos règles) | 13 | 4 | 1 | 61 | 8 | 28,1 | 139 |
-| MCP-SENTINEL, Zeek + paquet | 74 | 65 | 1 | 0 | 8 | 27,2 | 96 |
-| MCP-SENTINEL, sonde PCAP | 74 | 65 | 1 | 0 | 8 | 4,1 | 80 |
+| MCP-RachiDAR, Zeek + paquet | 74 | 65 | 1 | 0 | 8 | 27,2 | 96 |
+| MCP-RachiDAR, sonde PCAP | 74 | 65 | 1 | 0 | 8 | 4,1 | 80 |
 
 Rappel du biais de construction : ces 65 types attendus sont NOS classes
 d'alerte. Le tableau montre qu'aucun outil évalué ne les couvre ; il ne classe
 pas les outils entre eux.
 
-Le faux positif unique de MCP-SENTINEL (et de Zeek générique) est le cas L08 sur
+Le faux positif unique de MCP-RachiDAR (et de Zeek générique) est le cas L08 sur
 la cible corrigée non déclarée : REBINDING_DNS sur un nom DNS interne légitime,
 déjà documenté et supprimé quand la politique déclare l'hôte.
 
 ### Outils passifs, par cible (VP / FP / FN)
 
-| Cible | Flux | Suricata + ET Open | Zeek sans paquet | MCP-SENTINEL Zeek + paquet | MCP-SENTINEL PCAP |
+| Cible | Flux | Suricata + ET Open | Zeek sans paquet | MCP-RachiDAR Zeek + paquet | MCP-RachiDAR PCAP |
 |---|---|---|---|---|---|
 | dnsrebind-patched | 8 | 0 / 0 / 14 | 1 / 1 / 13 | 14 / 1 / 0 | 14 / 1 / 0 |
 | dnsrebind-vuln | 8 | 0 / 0 / 14 | 1 / 0 / 13 | 14 / 0 / 0 | 14 / 0 / 0 |
@@ -215,7 +215,7 @@ il ne produit donc pas de VP/FP comparables ; on rapporte ses constats.
 
 ## Synthèse
 
-| Critère | Suricata + ET Open | Zeek générique | MCP-SENTINEL | Scanner actif |
+| Critère | Suricata + ET Open | Zeek générique | MCP-RachiDAR | Scanner actif |
 |---------|--------------------|----------------|--------------|----------------|
 | Paradigme | passif, signatures | passif, enveloppe | passif, conscient de MCP | actif, interroge |
 | Conscient de MCP | règles par CVE/produit | non | oui (source de règles unique) | oui |
@@ -232,6 +232,6 @@ version obsolète, ciblé par un rebinding ou une désynchronisation. Ce constat
 découle en partie du corpus, construit autour de ces classes (voir « Biais de
 construction »). Chaque outil garde son domaine : Suricata attrape l'exploit
 armé d'un produit pour lequel une signature existe ; le scanner actif inventorie
-des serveurs connus, même inactifs ; MCP-SENTINEL observe la sémantique MCP sur
+des serveurs connus, même inactifs ; MCP-RachiDAR observe la sémantique MCP sur
 le trafic, sans se connecter aux serveurs, pour un coût d'intégration faible
 (un paquet Zeek, ou une sonde PCAP). Recommandation : les combiner.

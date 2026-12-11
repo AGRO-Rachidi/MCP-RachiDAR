@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, Briques communes d'analyse MCP.
+MCP-RachiDAR, Briques communes d'analyse MCP.
 
 Pourquoi ce module existe : les constantes et les fonctions de parsing et de
 détection étaient auparavant recopiées à l'identique dans plusieurs scripts
@@ -928,7 +928,7 @@ def alertes_frequence(horodatages, fenetre=FREQUENCE_FENETRE_DEFAUT,
             nb_max = max(nb_max, j - i)
         if nb_max >= seuil:
             alertes.append({
-                "timestamp": ts_iso, "source": "mcp-sentinel",
+                "timestamp": ts_iso, "source": "mcp-rachidar",
                 "type": "FREQUENCE_ANORMALE", "cve": None, "severite": "MOYENNE",
                 "serveur_ip": ip_s, "serveur_port": port_s, "client_ip": ip_c,
                 "nb_appels": nb_max, "fenetre_secondes": fenetre, "seuil": seuil,
@@ -974,7 +974,7 @@ def alertes_connectivite_sortante(flux_sortants, ip_serveurs_mcp, politique,
         if politique.sortie_autorisee(ip_init, ip_dest, port_dest):
             continue
         alertes.append({
-            "timestamp": ts_iso, "source": "mcp-sentinel",
+            "timestamp": ts_iso, "source": "mcp-rachidar",
             "type": "CONNECTIVITE_SORTANTE_NON_DECLAREE", "cve": None,
             "severite": "HAUTE", "serveur_ip": ip_init,
             "destination_ip": ip_dest, "destination_port": port_dest,
@@ -1066,7 +1066,7 @@ def alertes_sni_rebinding(observations, politique):
             continue
         alertes.append({
             "timestamp": datetime.fromtimestamp(float(ts), tz=timezone.utc).isoformat(),
-            "source": "mcp-sentinel", "type": "REBINDING_SNI", "cve": None,
+            "source": "mcp-rachidar", "type": "REBINDING_SNI", "cve": None,
             "severite": "MOYENNE", "resultat": "INCONNU",
             "serveur_ip": si, "serveur_port": int(sp), "client_ip": ci, "client_port": cp,
             "methode": None, "sni": nom,
@@ -1090,7 +1090,7 @@ def alertes_hotes_multiples(hosts_par_serveur, ts_iso=""):
         identites = {_identite_hote(h, ip) for h in hosts if h}
         if len(identites) >= 2:
             alertes.append({
-                "timestamp": ts_iso, "source": "mcp-sentinel",
+                "timestamp": ts_iso, "source": "mcp-rachidar",
                 "type": "HOTES_MULTIPLES", "cve": None, "severite": "MOYENNE",
                 "serveur_ip": ip, "serveur_port": port,
                 "hotes_observes": sorted(h for h in hosts if h),

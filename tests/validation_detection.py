@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, Validation quantitative de la détection.
+MCP-RachiDAR, Validation quantitative de la détection.
 
 Réponse directe à l'autocritique : « Sur une capture de 30 paquets… »
 sans analyse de faux positifs. Ce script évalue le détecteur sur le corpus
@@ -101,7 +101,7 @@ def agreger(par_classe):
 def rapport_texte(par_classe, details):
     lignes = []
     lignes.append("=" * 70)
-    lignes.append("MCP-SENTINEL - Validation FONCTIONNELLE de la detection")
+    lignes.append("MCP-RachiDAR - Validation FONCTIONNELLE de la detection")
     lignes.append("(corpus interne fabrique et etiquete par nous, "
                   "pas une evaluation de performance)")
     lignes.append(f"Corpus : {len(CORPUS)} requêtes étiquetées "
@@ -140,7 +140,7 @@ def rapport_texte(par_classe, details):
 
 def main():
     ap = argparse.ArgumentParser(description="Validation quantitative "
-                                             "MCP-SENTINEL")
+                                             "MCP-RachiDAR")
     ap.add_argument("--json", default=None,
                     help="Écrit aussi les métriques au format JSON")
     args = ap.parse_args()

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MCP-SENTINEL : Dashboard SOC</title>
+  <title>MCP-RachiDAR : Dashboard SOC</title>
   <meta name="csrf-token" content="{{ jeton_csrf }}">
   <script src="{{ url_for('static', filename='vendor/vis-4.21.0/vis.min.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/vis-4.21.0/vis.min.css') }}">
@@ -104,7 +104,7 @@
 <body>
 <header>
   <div class="logo-bloc">
-    <span class="logo">&#128737; MCP-SENTINEL</span>
+    <span class="logo">&#128737; MCP-RachiDAR</span>
     <span class="version-badge" id="version-badge">v&#8230;</span>
   </div>
   <div class="stats-bar">
@@ -177,7 +177,7 @@
     <div class="soar-grid" id="soar-grid"><div class="empty"><span class="spinner"></span> Chargement&#8230;</div></div>
   </div>
   <div class="section" id="section-apropos">
-    <div class="refresh-bar"><h2>&#192; propos de MCP-SENTINEL</h2><button class="refresh-btn" data-action="chargerHealth">&#8635; V&#233;rifier la sant&#233;</button></div>
+    <div class="refresh-bar"><h2>&#192; propos de MCP-RachiDAR</h2><button class="refresh-btn" data-action="chargerHealth">&#8635; V&#233;rifier la sant&#233;</button></div>
     <div class="about-grid">
       <div class="about-card">
         <h3>Pr&#233;sentation</h3>
@@ -212,11 +212,11 @@
       <div class="about-card">
         <h3>Utilisation rapide</h3>
         <ol style="line-height:2.1">
-          <li>Voir une d&#233;monstration : <code>./mcp-sentinel demo</code></li>
-          <li>Analyser une capture : <code>./mcp-sentinel analyser capture.pcap</code></li>
-          <li>Surveiller en direct : <code>./mcp-sentinel surveiller eth0</code></li>
-          <li>Dire ce qui est autoris&#233; : <code>./mcp-sentinel politique creer</code></li>
-          <li>Un probl&#232;me ? <code>./mcp-sentinel docteur</code></li>
+          <li>Voir une d&#233;monstration : <code>./mcp-rachidar demo</code></li>
+          <li>Analyser une capture : <code>./mcp-rachidar analyser capture.pcap</code></li>
+          <li>Surveiller en direct : <code>./mcp-rachidar surveiller eth0</code></li>
+          <li>Dire ce qui est autoris&#233; : <code>./mcp-rachidar politique creer</code></li>
+          <li>Un probl&#232;me ? <code>./mcp-rachidar docteur</code></li>
         </ol>
       </div>
     </div>

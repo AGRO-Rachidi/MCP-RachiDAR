@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Régénère mcp-sentinel-corpus-v1 depuis la racine du dépôt MCP-SENTINEL.
+# Régénère mcp-rachidar-corpus-v1 depuis la racine du dépôt MCP-RachiDAR.
 #
 # Pourquoi un seul script : un relecteur doit pouvoir reproduire le corpus
 # sans deviner l'ordre des étapes. Respecte la limite du labo : deux cibles
@@ -29,7 +29,7 @@ docker compose stop target-mcp-2026 target-mcp-2026-nonconforme
 
 # Copie des captures et étiquettes dans le corpus (empreintes à la fin).
 python3 scripts/construire_corpus.py
-D=datasets/mcp-sentinel-corpus-v1
+D=datasets/mcp-rachidar-corpus-v1
 for c in heritee-sans-etat heritee-session-pinot moderne-2026-07-28; do
     bash scripts/generer_logs_zeek.sh "$D/captures/$c.pcap" "$D/zeek/$c"
     rm -f "$D/zeek/$c/http.tsv.log"

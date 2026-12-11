@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : capture du JEU DE TEST AVEUGLE (M5.1).
+# MCP-RachiDAR : capture du JEU DE TEST AVEUGLE (M5.1).
 #
 # Les scénarios viennent d'un sous-agent qui n'a pas vu l'implémentation
 # (datasets/.../test-aveugle/scenarios.csv). On les REJOUE en trafic réel sans
@@ -20,7 +20,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-SORTIE_DIR="datasets/mcp-sentinel-corpus-v1/test-aveugle"
+SORTIE_DIR="datasets/mcp-rachidar-corpus-v1/test-aveugle"
 ETIQUETTES="$SORTIE_DIR/test-aveugle.labels.csv"
 IMAGE_CLIENT="curlimages/curl:8.10.1"
 IMAGE_CAPTURE="mcp-sentinel-capture:4.99.4"

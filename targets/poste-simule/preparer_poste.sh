@@ -58,7 +58,7 @@ mkdir -p "/sortie/$POSTE"
 python - "$POSTE" <<'EOF'
 import json, subprocess, sys
 poste = sys.argv[1]
-pack = json.load(open("/pack/mcp_sentinel_pack.conf", encoding="utf-8"))
+pack = json.load(open("/pack/mcp_rachidar_pack.conf", encoding="utf-8"))
 for nom, q in pack["queries"].items():
     if q["platform"] not in ("linux", "posix"):
         continue                    # variantes darwin / windows : non testées ici

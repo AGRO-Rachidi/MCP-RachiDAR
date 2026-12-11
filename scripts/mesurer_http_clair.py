@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : part de HTTP EN CLAIR dans une capture (M5.3).
+MCP-RachiDAR : part de HTTP EN CLAIR dans une capture (M5.3).
 
 Pourquoi : la sonde ne peut inspecter que le HTTP en clair (le TLS lui cache
 en-têtes et corps). Pour interpréter une mesure de faux positifs sur une

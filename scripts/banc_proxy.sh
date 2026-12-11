@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : banc « proxy inverse TLS » (M8.2).
+# MCP-RachiDAR : banc « proxy inverse TLS » (M8.2).
 #
 # Fait passer le MÊME trafic devant trois points d'observation :
 #   1. le journal du proxy nginx qui termine le TLS (analyzer/proxy_parser.py) ;
@@ -131,7 +131,7 @@ for seg in tls clair; do
     mkdir -p "$M/zeek/$seg"
     docker run --rm --user "$(id -u):$(id -g)" -v "$ROOT:/data:ro" \
         -v "$M/zeek/$seg:/out" -w /out zeek/zeek:9.0.0 \
-        zeek -C -r "/data/$SORTIE_REL/pcap/$seg.pcap" /data/zeek-mcp-sentinel/scripts \
+        zeek -C -r "/data/$SORTIE_REL/pcap/$seg.pcap" /data/zeek-mcp-rachidar/scripts \
         LogAscii::use_json=T >/dev/null 2>&1
     [ -f "$M/zeek/$seg/http.log" ] || : > "$M/zeek/$seg/http.log"
 done

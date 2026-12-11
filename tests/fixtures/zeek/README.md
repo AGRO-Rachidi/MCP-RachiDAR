@@ -9,9 +9,9 @@ Produits le 2026-10-24 par `scripts/generer_logs_zeek.sh` : Zeek 9.0.0
 | Fichier | Zeek | Format | Rôle |
 |---------|------|--------|------|
 | `http_standard.log` | sans paquet | JSON | ce dont dispose un SOC avec un Zeek par défaut |
-| `http.log` | + zeek-mcp-sentinel | JSON | journal enrichi (auth_present, en-têtes MCP, méthode du corps) |
-| `http.tsv.log` | + zeek-mcp-sentinel | TSV | même contenu au format par défaut de Zeek |
-| `conn.log` | + zeek-mcp-sentinel | JSON | connexions TCP (contrôle : 16 flux) |
+| `http.log` | + zeek-mcp-rachidar | JSON | journal enrichi (auth_present, en-têtes MCP, méthode du corps) |
+| `http.tsv.log` | + zeek-mcp-rachidar | TSV | même contenu au format par défaut de Zeek |
+| `conn.log` | + zeek-mcp-rachidar | JSON | connexions TCP (contrôle : 16 flux) |
 
 Aucun de ces fichiers ne contient de valeur d'en-tête d'authentification
 (vérifié par `tests/test_zeek_parser.py`).

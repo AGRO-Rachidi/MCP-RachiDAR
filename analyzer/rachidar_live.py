@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, Capture et analyse en continu (réponse à l'autocritique
+MCP-RachiDAR, Capture et analyse en continu (réponse à l'autocritique
 « Les alertes sont produites par capture PCAP et non en temps réel »).
 
 Principe : plutôt que d'analyser un PCAP figé a posteriori, on fait tourner
@@ -8,7 +8,7 @@ tcpdump en rotation (un nouveau fichier toutes les N secondes) ; ce programme
 analyse chaque fichier dès qu'il est CLOS. On obtient un flux d'alertes quasi
 temps réel avec les outils déjà présents sur la machine.
 
-       python3 analyzer/sentinel_live.py --iface eth0 --purge      (SANS sudo)
+       python3 analyzer/rachidar_live.py --iface eth0 --purge      (SANS sudo)
 
 Sécurité (audit du 2026-12-10, constat 6). Avant, tout le programme tournait en
 root, écrivait dans /tmp/mcp-live (prévisible : un autre utilisateur pouvait y
@@ -153,7 +153,7 @@ def executer_lancement(args):
         return 2
     preparer_dossier(args.outdir)
     faits = set(glob.glob(os.path.join(args.outdir, "mcp-*.pcap")))   # d'un lancement passé
-    _log("MCP-SENTINEL live, capture en rotation (Ctrl-C pour arrêter)")
+    _log("MCP-RachiDAR live, capture en rotation (Ctrl-C pour arrêter)")
     _log(f"  interface : {args.iface}  rotation : {args.rotate}s  filtre : {args.filter!r}")
     _log(f"  alertes   : {args.logfile}")
     try:
@@ -188,7 +188,7 @@ def executer_lancement(args):
 
 def main():
     ap = argparse.ArgumentParser(
-        description="MCP-SENTINEL, capture/analyse réseau en continu")
+        description="MCP-RachiDAR, capture/analyse réseau en continu")
     ap.add_argument("--iface", default="lo", help="Interface d'écoute")
     ap.add_argument("--rotate", type=int, default=30,
                     help="Durée (s) de chaque fichier avant analyse")
@@ -196,7 +196,7 @@ def main():
                     help="Filtre BPF (ex. 'tcp port 6300')")
     ap.add_argument("--outdir", default=os.path.join(RACINE, "run", "capture"),
                     help="Répertoire des PCAP temporaires")
-    ap.add_argument("--logfile", default=os.path.join(RACINE, "logs", "mcp-sentinel.log"),
+    ap.add_argument("--logfile", default=os.path.join(RACINE, "logs", "mcp-rachidar.log"),
                     help="Alertes JSONL (lues par le tableau de bord et le SIEM)")
     ap.add_argument("-p", "--politique", default=None,
                     help="Politique déclarative (YAML) : serveurs et outils autorisés")

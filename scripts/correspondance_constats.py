@@ -32,7 +32,7 @@ import mcp_fingerprint as m        # noqa: E402
 import zeek_parser as z            # noqa: E402
 from politique import Politique    # noqa: E402
 
-C = os.path.join(RACINE, "datasets", "mcp-sentinel-corpus-v1")
+C = os.path.join(RACINE, "datasets", "mcp-rachidar-corpus-v1")
 
 
 def flux_etiquetes():

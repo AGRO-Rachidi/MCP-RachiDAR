@@ -4,12 +4,12 @@
 |---|---|---|---|---|---|---|---|
 | Suricata + ET Open | 0 | 0 | 0 | 65 | 0 | 169.6 | 633 |
 | Zeek sans paquet | 13 | 4 | 1 | 61 | 8 | 28.1 | 139 |
-| MCP-SENTINEL Zeek + paquet | 74 | 65 | 1 | 0 | 8 | 27.2 | 96 |
-| MCP-SENTINEL PCAP | 74 | 65 | 1 | 0 | 8 | 4.1 | 80 |
+| MCP-RachiDAR Zeek + paquet | 74 | 65 | 1 | 0 | 8 | 27.2 | 96 |
+| MCP-RachiDAR PCAP | 74 | 65 | 1 | 0 | 8 | 4.1 | 80 |
 
 ## Par outil et par cible (VP / FP / FN, en types d'alerte par flux)
 
-| Cible | Flux | Suricata + ET Open | Zeek sans paquet | MCP-SENTINEL Zeek + paquet | MCP-SENTINEL PCAP |
+| Cible | Flux | Suricata + ET Open | Zeek sans paquet | MCP-RachiDAR Zeek + paquet | MCP-RachiDAR PCAP |
 |---|---|---|---|---|---|
 | sentinel-target-dnsrebind-patched | 8 | 0 / 0 / 14 | 1 / 1 / 13 | 14 / 1 / 0 | 14 / 1 / 0 |
 | sentinel-target-dnsrebind-vuln | 8 | 0 / 0 / 14 | 1 / 0 / 13 | 14 / 0 / 0 | 14 / 0 / 0 |

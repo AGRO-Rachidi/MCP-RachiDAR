@@ -61,7 +61,7 @@ Brouillon : docs/ARTICLE_TITRE_RESUME.md (à réaligner sur les nuances).
 - Correspondance OWASP et MCP-38 (12 menaces sur 38 visibles).
 - Sources : docs/MODELE_DE_MENACE.md, docs/CORRESPONDANCE_OWASP_MCP38.md.
 
-## 5. Conception de MCP-SENTINEL
+## 5. Conception de MCP-RachiDAR
 - Deux sondes passives (PCAP, paquet Zeek), journal de proxy ; règles en source unique ;
   politique déclarative ; graphe ; constats ; Sigma et Wazuh.
 - Contribution 2 : désynchronisation en-tête et corps.
@@ -75,7 +75,7 @@ Brouillon : docs/ARTICLE_TITRE_RESUME.md (à réaligner sur les nuances).
 - Laboratoire isolé ; cibles vulnérables et témoins ; vrais clients officiels ; vérité
   terrain indépendante (port source) ; versions et images figées ; scores A et B.
 - Test à l'aveugle (section citée par la déclaration d'IA : écrit par un agent IA séparé).
-- Sources : datasets/mcp-sentinel-corpus-v1/DATASHEET.md, docs/EVALUATION.md (M5.1).
+- Sources : datasets/mcp-rachidar-corpus-v1/DATASHEET.md, docs/EVALUATION.md (M5.1).
 
 ## 7. Évaluation
 1. Validation fonctionnelle : corpus 48/48 (PCAP et Zeek, avec et sans politique) ; test

@@ -38,7 +38,7 @@ captures que nous avons produites le sont.
 ## Résultat (2026-10-29)
 
 Mesuré par les deux sondes (PCAP `mcp_fingerprint.py` et Zeek `zeek_parser.py`
-sur un `http.log` du paquet `zeek-mcp-sentinel`), avec la politique :
+sur un `http.log` du paquet `zeek-mcp-rachidar`), avec la politique :
 
 | Service | Requêtes | Serveurs MCP détectés | Alertes PCAP | Alertes Zeek |
 |---------|----------|-----------------------|--------------|--------------|

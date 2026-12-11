@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : surcoût du paquet Zeek, mesuré en ORDRE TOURNANT (2026-12-11).
+# MCP-RachiDAR : surcoût du paquet Zeek, mesuré en ORDRE TOURNANT (2026-12-11).
 #
 # Pourquoi un second banc : mesurer_debit_reel.sh passe toujours « Zeek seul » en
 # premier ; un effet d'ordre (cache, température du processeur) peut donc se faire
@@ -21,7 +21,7 @@ N=${#CONFIGS[@]}
 for ((t = 0; t < TOURS; t++)); do
     for ((i = 0; i < N; i++)); do
         m=${CONFIGS[$(((t + i) % N))]}
-        case $m in seul) x="" ;; ancien) x="/data/$ANCIEN" ;; paquet) x="/data/zeek-mcp-sentinel/scripts" ;; esac
+        case $m in seul) x="" ;; ancien) x="/data/$ANCIEN" ;; paquet) x="/data/zeek-mcp-rachidar/scripts" ;; esac
         r=$(docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/data:ro" --tmpfs /out:mode=1777 -w /out \
             --entrypoint bash zeek/zeek:9.0.0 -c "TIMEFORMAT='%R %U %S'; time zeek -C -r /data/$C $x LogAscii::use_json=T >/out/o 2>/out/e; wc -l < /out/http.log || echo AUCUN_JOURNAL" 2>&1 | tr '\n' ' ')
         echo "$((t + 1)) $m $r"

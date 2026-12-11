@@ -1,4 +1,4 @@
-# Durcir le déploiement de MCP-SENTINEL (M10.3)
+# Durcir le déploiement de MCP-RachiDAR (M10.3)
 
 Pour l'administrateur qui installe l'outil. Complète docs/SECURITE_TABLEAU_DE_BORD.md
 (l'application, M10.2) ; modèle de menace : docs/MODELE_DE_MENACE_OUTIL.md.

@@ -8,7 +8,7 @@ mais une recherche de texte ne la voit pas. Cinq connexions, trafic FABRIQUÉ :
   41005 doublon dont la seconde clé est échappée (le serveur garde la dernière).
 
 Usage : python scripts/generer_pcap_cles_echappees.py sortie.pcap
-Puis  : zeek -C -r sortie.pcap zeek-mcp-sentinel/scripts LogAscii::use_json=T
+Puis  : zeek -C -r sortie.pcap zeek-mcp-rachidar/scripts LogAscii::use_json=T
 """
 
 import sys

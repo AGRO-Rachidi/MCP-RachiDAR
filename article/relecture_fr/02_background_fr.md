@@ -51,7 +51,7 @@ un capteur passif. Quand HTTP circule en clair, ou est déchiffré par un proxy 
 dont le SOC collecte le trafic ou les journaux, l'observateur voit la méthode, la cible,
 la version du protocole, la présence ou non d'un en-tête `Authorization`, et la réponse
 du serveur. Un observateur passif pourrait aussi lire des identifiants en clair ;
-MCP-SENTINEL n'enregistre volontairement que la présence de l'en-tête, jamais sa valeur.
+MCP-RachiDAR n'enregistre volontairement que la présence de l'en-tête, jamais sa valeur.
 Quand TLS va de bout en bout, seules les métadonnées de connexion et le nom de serveur
 indiqué par le client (SNI) restent visibles. Un serveur stdio ne produit aucun trafic
 réseau ; seul un inventaire de poste peut le trouver.

@@ -37,7 +37,7 @@ Les fiches gardent leur licence d'origine :
   Source : https://github.com/ossf/malicious-packages
 
 Données agrégées par OSV (https://osv.dev). Extrait réduit et transformé par
-MCP-SENTINEL (champs gardés ci-dessus) ; aucune garantie d'exhaustivité.
+MCP-RachiDAR (champs gardés ci-dessus) ; aucune garantie d'exhaustivité.
 
 ## Limites
 

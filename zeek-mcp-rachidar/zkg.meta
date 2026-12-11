@@ -2,7 +2,7 @@
 description = Enrichit http.log avec des champs MCP (Model Context Protocol) :
 	présence d'un en-tête d'authentification (jamais sa valeur), en-têtes
 	Mcp-Method, Mcp-Name, MCP-Protocol-Version, et méthode JSON-RPC lue au
-	début du corps. Conçu pour MCP-SENTINEL (détection passive des serveurs
+	début du corps. Conçu pour MCP-RachiDAR (détection passive des serveurs
 	MCP vulnérables).
 tags = mcp, http, json-rpc, detection, ai-agents
 script_dir = scripts

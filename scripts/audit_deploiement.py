@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, M10.3 : audit du durcissement du DÉPLOIEMENT de l'outil.
+MCP-RachiDAR, M10.3 : audit du durcissement du DÉPLOIEMENT de l'outil.
 
 Pourquoi un auditeur plutôt qu'un simple « j'ai durci » : la même grille, appliquée
 avant (score A, arbre gelé) et après (score B), rend la mesure vérifiable par un

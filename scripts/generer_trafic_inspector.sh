@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : rejeu RÉEL de CVE-2025-49596 (MCP Inspector), capturé (M4.6).
+# MCP-RachiDAR : rejeu RÉEL de CVE-2025-49596 (MCP Inspector), capturé (M4.6).
 #
 # La CVE : le proxy de MCP Inspector < 0.14.1 n'exige aucune authentification.
 # Preuve par groupe témoin, sur le proxy (port 6277), sans jeton :

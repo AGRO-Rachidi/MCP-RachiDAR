@@ -1,13 +1,13 @@
-# MCP-SENTINEL et Zeek
+# MCP-RachiDAR et Zeek
 
 Zeek est souvent déjà déployé dans un SOC et produit des journaux structurés en
 continu. `analyzer/zeek_parser.py` lit un `http.log` Zeek (JSON ou TSV) et
 produit les mêmes alertes JSON Lines que l'analyseur PCAP, en réutilisant les
 règles de `analyzer/mcp_common.py`.
 
-Le projet fournit un paquet Zeek, `zeek-mcp-sentinel/` (format zkg), qui
+Le projet fournit un paquet Zeek, `zeek-mcp-rachidar/` (format zkg), qui
 ajoute à `http.log` les sept champs dont la détection MCP a besoin (voir
-`zeek-mcp-sentinel/README.md`). Sans lui, un Zeek standard ne voit qu'une
+`zeek-mcp-rachidar/README.md`). Sans lui, un Zeek standard ne voit qu'une
 partie des classes.
 
 ## Environnement de mesure
@@ -49,7 +49,7 @@ le contenu des messages.
 
 Depuis M4.0, le paquet journalise aussi `mcp_tool_name_body` : le nom de
 l'outil d'un `tools/call`, lu dans `params.name`. Option redéfinissable
-`MCPSentinel::log_tool_name`, activée par défaut.
+`MCPRachiDAR::log_tool_name`, activée par défaut.
 
 Pourquoi c'est acceptable et nécessaire :
 - un nom d'outil (`read_query`, `lire_capteur`) n'est ni une donnée

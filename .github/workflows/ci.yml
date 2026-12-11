@@ -1,4 +1,4 @@
-name: CI MCP-SENTINEL
+name: CI MCP-RachiDAR
 
 # Intégration continue légère : tests, validation des règles Sigma, contrôle des
 # fuites et, depuis M10.5, chaîne d'approvisionnement.

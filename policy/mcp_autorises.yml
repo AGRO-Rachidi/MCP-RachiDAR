@@ -1,5 +1,5 @@
 # =============================================================================
-# MCP-SENTINEL : politique déclarative des serveurs MCP autorisés.
+# MCP-RachiDAR : politique déclarative des serveurs MCP autorisés.
 #
 # Pourquoi ce fichier : détecter une faille ne suffit pas à un SOC industriel.
 # Il doit aussi répondre à "ce serveur MCP a-t-il le droit d'exister ?" (les

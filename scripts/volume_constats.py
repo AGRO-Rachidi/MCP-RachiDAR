@@ -26,7 +26,7 @@ import constats as k               # noqa: E402
 import mcp_fingerprint as m        # noqa: E402
 from politique import Politique    # noqa: E402
 
-C = os.path.join(RACINE, "datasets", "mcp-sentinel-corpus-v1")
+C = os.path.join(RACINE, "datasets", "mcp-rachidar-corpus-v1")
 JEUX = {
     "corpus (développement)": glob.glob(os.path.join(C, "captures", "*.pcap")),
     "clients réels": glob.glob(os.path.join(C, "clients-reels", "*.pcap")),

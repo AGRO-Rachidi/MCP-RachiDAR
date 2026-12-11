@@ -1,4 +1,4 @@
-# MCP-SENTINEL
+# MCP-RachiDAR
 
 English: [README.md](README.md) · Pour UTILISER l'outil : [Guide utilisateur](docs/GUIDE_UTILISATEUR.md)
 
@@ -16,7 +16,7 @@ Ce pont, quand il est mal configuré, devient une porte d'entrée pour les attaq
 
 L'analyste SOC, lui, n'a pas ce code. Il surveille le réseau, lit des logs, gère des alertes. Aucun outil ne lui permettait de détecter, simplement en observant le trafic réseau, qu'un serveur MCP non authentifié tourne quelque part sur son périmètre.
 
-MCP-SENTINEL est une première réponse à ce manque. Ce n'est pas un produit fini. C'est une preuve de concept reproductible, construite pour montrer que la détection réseau des serveurs MCP vulnérables est réalisable avec des outils open source, même sur une machine aux ressources limitées.
+MCP-RachiDAR est une première réponse à ce manque. Ce n'est pas un produit fini. C'est une preuve de concept reproductible, construite pour montrer que la détection réseau des serveurs MCP vulnérables est réalisable avec des outils open source, même sur une machine aux ressources limitées.
 
 ---
 
@@ -68,12 +68,12 @@ mcp-sentinel-lab/
 │   ├── politique.py            # Politique déclarative (gouvernance)
 │   ├── neo4j_peupler.py        # Peuplement du graphe Neo4j (couche 4)
 │   ├── tls_metadata.py         # Métadonnées TLS (SNI + JA3), couverture HTTPS
-│   └── sentinel_live.py        # Capture + analyse en continu (tcpdump rotatif)
+│   └── rachidar_live.py        # Capture + analyse en continu (tcpdump rotatif)
 │
-├── zeek-mcp-sentinel/          # Paquet Zeek (zkg) : champs MCP dans http.log
+├── zeek-mcp-rachidar/          # Paquet Zeek (zkg) : champs MCP dans http.log
 ├── proxy/nginx/nginx.conf      # Proxy inverse TLS du labo, journal MCP minimal (M8.2)
 ├── policy/mcp_autorises.yml    # Exemple de politique : serveurs, outils, versions
-├── datasets/mcp-sentinel-corpus-v1/  # Jeu de données public (CC BY 4.0)
+├── datasets/mcp-rachidar-corpus-v1/  # Jeu de données public (CC BY 4.0)
 │
 ├── targets/
 │   ├── mcp-inspector-vuln/     # CVE-2025-49596 : Inspector 0.13.0 (vulnérable)
@@ -123,7 +123,7 @@ pas le faire tourner en même temps que les cibles sur une machine de 8 Go.
 Sans Docker, à partir des captures réelles versionnées :
 
 ```bash
-git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
+git clone https://github.com/AGRO-Rachidi/MCP-RachiDAR.git && cd MCP-RachiDAR
 python3 -m venv .venv && . .venv/bin/activate   # environnement isolé du système
 pip install --require-hashes -r requirements-ci.lock   # outil + tests, empreintes vérifiées
 pytest -q
@@ -151,7 +151,7 @@ docker compose --profile labo up -d target-mcp-2026 target-mcp-2026-nonconforme
 bash scripts/generer_trafic_2026.sh
 docker compose --profile labo stop target-mcp-2026 target-mcp-2026-nonconforme
 
-# Journaux Zeek réels (avec et sans le paquet zeek-mcp-sentinel)
+# Journaux Zeek réels (avec et sans le paquet zeek-mcp-rachidar)
 bash scripts/generer_logs_zeek.sh
 
 # Analyse et comparaison flux par flux à la vérité terrain
@@ -161,7 +161,7 @@ python3 scripts/comparer_attendu_obtenu.py tests/fixtures/demo-mcp.labels.csv \
     alertes.jsonl --politique
 ```
 
-Le corpus complet se régénère avec `bash datasets/mcp-sentinel-corpus-v1/generer.sh`.
+Le corpus complet se régénère avec `bash datasets/mcp-rachidar-corpus-v1/generer.sh`.
 
 ### Neo4j : mot de passe et premier démarrage
 
@@ -202,7 +202,7 @@ règles**, pas une mesure de performance sur trafic d'entreprise.
 | Sonde | Sans politique | Avec politique |
 |-------|----------------|----------------|
 | Analyseur PCAP | 48/48 flux | 48/48 flux |
-| Zeek + paquet zeek-mcp-sentinel | 48/48 | 48/48 |
+| Zeek + paquet zeek-mcp-rachidar | 48/48 | 48/48 |
 | Zeek standard (sans paquet), capture de démonstration | 8/16 | n/a |
 
 Corpus v1.6 (jeu de développement : 4 captures, 48 flux, deux époques du
@@ -220,7 +220,7 @@ observé sur le fil :
 | CVE-2025-49596 | Inspector 0.13.0 : `200`/`500` (journal) | Inspector 0.14.1 : `401` (journal) |
 
 Détails : `tests/fixtures/README.md`, `docs/DESYNC.md`,
-`datasets/mcp-sentinel-corpus-v1/DATASHEET.md`.
+`datasets/mcp-rachidar-corpus-v1/DATASHEET.md`.
 
 Sur du **trafic tiers réel** antérieur à MCP (échantillon de CTU-Normal-32,
 276 420 paquets), la sonde ne lève **aucun faux positif** ; noyés dans ce
@@ -233,7 +233,7 @@ fond, les flux MCP du corpus restent détectés à l'identique
 
 Deux niveaux, tous deux de la validation fonctionnelle (pas de la performance) :
 
-- **Corpus réel de laboratoire** (`datasets/mcp-sentinel-corpus-v1`, v1.6,
+- **Corpus réel de laboratoire** (`datasets/mcp-rachidar-corpus-v1`, v1.6,
   48 flux MCP étiquetés, quatre captures dont le rejeu réel de CVE-2025-49596,
   deux époques du protocole) : voir le tableau ci-dessus, recalculable par
   `python3 scripts/evaluer_corpus.py`.
@@ -350,14 +350,14 @@ identifiées ont fait l'objet d'un traitement concret ; elles sont listées ici
 avec leur état réel.
 
 **1. Capture temps réel (traitée).** La capture PCAP ponctuelle est complétée
-par un mode continu `analyzer/sentinel_live.py` : tcpdump tourne en rotation
+par un mode continu `analyzer/rachidar_live.py` : tcpdump tourne en rotation
 et déclenche l'analyse (empreinte + TLS) de chaque fichier dès sa clôture,
 produisant un flux d'alertes quasi temps réel avec les outils déjà présents.
 Zeek reste l'option recommandée au-delà d'un certain débit (voir ci-dessous).
 
 ```bash
 # SANS sudo : seul tcpdump demandera les droits de capture.
-python3 analyzer/sentinel_live.py --iface lo --rotate 30 \
+python3 analyzer/rachidar_live.py --iface lo --rotate 30 \
     --tls-logfile logs/mcp-tls.log --purge
 ```
 
@@ -375,7 +375,7 @@ python3 analyzer/tls_metadata.py capture.pcap --logfile logs/mcp-tls.log
 **3. Correspondance MITRE (traitée).** Le document `docs/MITRE_MAPPING.md`
 formalise, règle par règle, la technique ATT&CK/ATLAS la plus proche avec un
 **niveau de confiance explicite**, et introduit un namespace interne stable
-`mcp-sentinel.mcp00x` pour le vecteur MCP réel. Les approximations ne sont plus
+`mcp-rachidar.mcp00x` pour le vecteur MCP réel. Les approximations ne sont plus
 subies mais documentées et traçables ; le double marquage des règles Sigma
 (technique approchée + namespace interne) est délibéré. Ce travail alimente le
 vide taxonomique identifié par la Cloud Security Alliance (mai 2026).

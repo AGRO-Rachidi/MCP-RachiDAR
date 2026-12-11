@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, 9B.1 : version VULNÉRABLE connue d'un serveur MCP.
+MCP-RachiDAR, 9B.1 : version VULNÉRABLE connue d'un serveur MCP.
 
 Entrée : l'identité ANNONCÉE par le serveur (nom et version : serverInfo, ou
 _meta["io.modelcontextprotocol/serverInfo"] en révision 2026-07-28), relevée

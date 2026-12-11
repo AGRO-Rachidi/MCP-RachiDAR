@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : négatifs les PLUS confusables (M6.3) : A2A et LSP.
+# MCP-RachiDAR : négatifs les PLUS confusables (M6.3) : A2A et LSP.
 #
 # A2A (Agent2Agent, SDK officiel a2a-sdk 1.3.0, Apache-2.0) et LSP (Language
 # Server Protocol) parlent tous deux JSON-RPC 2.0, comme MCP. A2A a des
@@ -25,7 +25,7 @@ RESEAU="mcp-sentinel-net"
 IMAGE_CLIENT="curlimages/curl:8.10.1"
 IMAGE_PY="python:3.12.11-slim"
 IMAGE_CAPTURE="mcp-sentinel-capture:4.99.4"
-SORTIE_DIR="datasets/mcp-sentinel-corpus-v1/negatifs-difficiles"
+SORTIE_DIR="datasets/mcp-rachidar-corpus-v1/negatifs-difficiles"
 PORT=8900
 SINK="sentinel-sink-$PROTO"
 CLIENT="sentinel-client-$PROTO"

@@ -1,5 +1,5 @@
 # =============================================================================
-# MCP-SENTINEL : traitement INCRÉMENTAL du http.log de Zeek pour la démo en
+# MCP-RachiDAR : traitement INCRÉMENTAL du http.log de Zeek pour la démo en
 # continu (scripts/demo_continue.sh). Fichier à sourcer, isolé pour être testé
 # (tests/test_demo_pipeline.py).
 #

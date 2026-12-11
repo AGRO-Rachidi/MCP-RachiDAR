@@ -1,4 +1,4 @@
-"""MCP-SENTINEL : « que faire ? » pour chaque constat (audit du 2026-12-10).
+"""MCP-RachiDAR : « que faire ? » pour chaque constat (audit du 2026-12-10).
 
 Pourquoi : un constat qui ne dit pas quoi faire laisse seul l'analyste débutant. Version
 COURTE des fiches de docs/FICHES_ANALYSTE.md, affichée à côté du constat (tableau de bord et

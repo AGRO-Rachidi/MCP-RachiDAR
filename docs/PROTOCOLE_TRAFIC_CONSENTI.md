@@ -18,7 +18,7 @@ usage normal, pour :
 
 1. remplacer la calibration de laboratoire du seuil de fréquence par une
    baseline (docs/FAUX_POSITIFS.md) ;
-2. mesurer les faux positifs de MCP-SENTINEL sur du trafic MCP réel bénin ;
+2. mesurer les faux positifs de MCP-RachiDAR sur du trafic MCP réel bénin ;
 3. observer la répartition réelle des versions du protocole et des
    comportements (authentification, en-têtes 2026-07-28).
 
@@ -28,7 +28,7 @@ MCP, pas l'utilisateur.
 ## 2. Données collectées
 
 Seulement des MÉTADONNÉES protocolaires, extraites sur le poste ou le
-réseau du participant par le paquet `zeek-mcp-sentinel`, jamais la capture
+réseau du participant par le paquet `zeek-mcp-rachidar`, jamais la capture
 brute :
 
 | Donnée | Exemple | Pourquoi |
@@ -107,11 +107,11 @@ de conservation limitée et l'interdiction de publier les données brutes
 ## 9. Formulaire de consentement
 
 > **Participation volontaire à une collecte de métadonnées de trafic MCP
-> (projet de recherche MCP-SENTINEL)**
+> (projet de recherche MCP-RachiDAR)**
 >
 > Responsable : Rachidi Tchêgoun AGRO, contact : [adresse à compléter].
 >
-> **But.** Le projet MCP-SENTINEL étudie la détection, sur le réseau, des
+> **But.** Le projet MCP-RachiDAR étudie la détection, sur le réseau, des
 > serveurs MCP (Model Context Protocol) vulnérables ou non déclarés. Votre
 > participation aide à mesurer le comportement normal de ces serveurs.
 >

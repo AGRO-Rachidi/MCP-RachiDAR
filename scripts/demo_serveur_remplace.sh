@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL, 9B.5 : un serveur REMPLACÉ par un autre à la même adresse.
+# MCP-RachiDAR, 9B.5 : un serveur REMPLACÉ par un autre à la même adresse.
 #
 # Avant 9B.5, un constat était identifié par (adresse, port) : deux logiciels
 # différents qui se succèdent au même point d'accès étaient confondus (constaté

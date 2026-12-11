@@ -55,7 +55,7 @@ Table~\ref{tab:visibility} summarizes the signals available to a passive sensor.
 HTTP is in clear, or terminated by a reverse proxy whose traffic or logs the SOC
 collects, the observer sees the method, the target, the protocol version, whether an
 \texttt{Authorization} header is present, and the server's answer. A passive observer
-could also read credentials in clear; MCP-SENTINEL deliberately records only the presence
+could also read credentials in clear; MCP-RachiDAR deliberately records only the presence
 of the header, never its value. When TLS is
 end-to-end, only connection metadata and the server name indicated by the client (SNI)
 remain visible. A stdio server produces no network traffic at all; only an endpoint

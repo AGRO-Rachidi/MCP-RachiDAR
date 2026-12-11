@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : capture d'une session produite par un VRAI client MCP Python
+# MCP-RachiDAR : capture d'une session produite par un VRAI client MCP Python
 # (SDK officiel "mcp", M7.1). Seconde implementation independante du client TS
 # (scripts/capturer_clients_reels.sh). Meme but, meme portee honnete : session
 # LEGITIME (initialize + tools/list + tools/call) vers une cible du lab, pour

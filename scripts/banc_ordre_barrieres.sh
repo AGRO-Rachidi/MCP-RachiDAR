@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL, 9B.4 : ordre des barrières (Host, lecture du corps, jeton) des
+# MCP-RachiDAR, 9B.4 : ordre des barrières (Host, lecture du corps, jeton) des
 # SDK officiels, et ce que NOS constats en concluent.
 #
 # Règle mise à l'épreuve (M9.7) : « un 400/422 en réponse à une requête sans

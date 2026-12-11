@@ -1,5 +1,5 @@
 # =============================================================================
-# MCP-SENTINEL : politique d'EXEMPLE pour une entreprise FICTIVE (M9.7).
+# MCP-RachiDAR : politique d'EXEMPLE pour une entreprise FICTIVE (M9.7).
 #
 # « Aciéries du Val » (fictive) : un site industriel, 400 postes, une équipe
 # OT qui expose deux serveurs MCP internes, une équipe données qui en expose un
@@ -108,7 +108,7 @@ sonde_active:
   adresses_source:
     - 10.20.250.10
   journaux:
-    - /var/log/mcp-sentinel/sonde_active.jsonl
+    - /var/log/mcp-rachidar/sonde_active.jsonl
   fenetre_correlation_secondes: 10
 
 # --- Délais (décision 4 du superviseur, 2026-11-13) -------------------------------

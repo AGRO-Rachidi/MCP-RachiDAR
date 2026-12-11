@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, M10.2 : intermédiaire LIMITÉ entre le tableau de bord et Docker.
+MCP-RachiDAR, M10.2 : intermédiaire LIMITÉ entre le tableau de bord et Docker.
 
 Avant M10.2, le tableau de bord appelait lui-même le démon Docker de l'hôte
 (docker.from_env()), ce qui équivaut à un accès administrateur : une faille du

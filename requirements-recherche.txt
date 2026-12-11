@@ -1,4 +1,4 @@
-# MCP-SENTINEL : dépendances des scripts de RECHERCHE (pas de l'outil)
+# MCP-RachiDAR : dépendances des scripts de RECHERCHE (pas de l'outil)
 #
 # Pourquoi un fichier à part : scripts/classifieur_tls.py (étude M9.4, classifieur
 # TLS jugé non concluant) a besoin de NumPy et scikit-learn. L'outil de détection,

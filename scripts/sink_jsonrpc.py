@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : puits HTTP JSON-RPC minimal pour les négatifs confusables (M6.3).
+MCP-RachiDAR : puits HTTP JSON-RPC minimal pour les négatifs confusables (M6.3).
 
 Pourquoi : pour éprouver la confusabilité, la sonde n'inspecte que la REQUÊTE
 (méthode et corps JSON-RPC). On n'a donc pas besoin d'un vrai serveur A2A ou

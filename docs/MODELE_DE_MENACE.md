@@ -19,7 +19,7 @@ On distingue trois profils, par capacité croissante :
 1. **Développeur ou agent interne imprudent (non malveillant).** Déploie un
    serveur MCP sans authentification, négocie une version obsolète, expose un
    inventaire d'outils. C'est la cible PRINCIPALE : pas une intrusion, une
-   mauvaise posture. MCP-SENTINEL la révèle en passif (AUTH_ABSENTE,
+   mauvaise posture. MCP-RachiDAR la révèle en passif (AUTH_ABSENTE,
    INVENTAIRE_OUTILS_EXPOSE, VERSION_PROTOCOLE_OBSOLETE, SERVEUR_NON_DECLARE).
 2. **Attaquant sur le réseau interne, sans contrôle de la sonde.** Tente un
    rebinding DNS (Host usurpé), une désynchronisation en-tête/corps, l'appel
@@ -94,7 +94,7 @@ Conséquences honnêtes :
   surveillé en clair ; il peut seulement déformer la requête (évasions, M7.4) ou
   chiffrer/changer de transport (hors-périmètre ci-dessus).
 
-## Attaques contre MCP-SENTINEL lui-même (mission 9)
+## Attaques contre MCP-RachiDAR lui-même (mission 9)
 
 | Attaque | Effet sans parade | Parade en place | Reste |
 |---|---|---|---|
@@ -105,7 +105,7 @@ Conséquences honnêtes :
 | **Changement d'identité à la même adresse** (9B.5) pour éclater ses constats ou se faire passer pour une mise à jour | constats répartis, inventaire SERVEUR_REMPLACE noyé | SERVEUR_REMPLACE visible dans l'inventaire et la fiche analyste ; le comportement reste regroupé par époque | un attaquant qui garde l'identité annoncée en changeant de logiciel n'est pas vu par 9B.5 |
 | **Rafale étalée** (9B.2) : moins de 18 requêtes par fenêtre de 10 s | pas d'alerte de fréquence | seuil à calibrer sur le trafic de l'organisation | limite inhérente à un seuil |
 | **Rebinding HTTPS sans nom TLS** (9B.6) : connexion par adresse IP, ou ClientHello chiffré (ECH) | tentative invisible | aucune | un navigateur victime de rebinding envoie un nom (celui de l'attaquant) : le cas sans nom concerne surtout un attaquant direct, pas la victime d'une page piégée |
-| **Fichiers d'état altérés** (9B.2, 9B.3 : `etat_glissant.json`, `etat-constats.json`) | alertes supprimées ou constats clos à tort | écriture atomique | intégrité des fichiers de MCP-SENTINEL (mission 10) |
+| **Fichiers d'état altérés** (9B.2, 9B.3 : `etat_glissant.json`, `etat-constats.json`) | alertes supprimées ou constats clos à tort | écriture atomique | intégrité des fichiers de MCP-RachiDAR (mission 10) |
 
 ## Renvois
 

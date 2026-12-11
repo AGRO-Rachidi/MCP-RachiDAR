@@ -5,8 +5,8 @@ description: >
     Constat de gouvernance : un serveur MCP a été observé alors qu'il ne figure
     pas dans la politique. Gravité HAUTE s'il a servi des requêtes, MOYENNE sinon.
 references:
-    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
-author: AGRO-Rachidi (MCP-SENTINEL)
+    - https://github.com/AGRO-Rachidi/MCP-RachiDAR/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-RachiDAR)
 date: 2026-11-10
 modified: 2026-11-10
 tags:
@@ -14,11 +14,11 @@ tags:
     - attack.persistence
     - attack.t1133
 logsource:
-    product: mcp-sentinel
+    product: mcp-rachidar
     category: mcp-constat
 detection:
     selection:
-        source: mcp-sentinel
+        source: mcp-rachidar
         categorie: constat
         probleme: SERVEUR_NON_DECLARE
     condition: selection

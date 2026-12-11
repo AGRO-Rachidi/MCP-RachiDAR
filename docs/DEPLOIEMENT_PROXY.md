@@ -242,7 +242,7 @@ static_resources:
                   # ci-dessous AVANT la réécriture. %REQ(:AUTHORITY)% donnerait le
                   # Host DÉJÀ RÉÉCRIT (le routeur modifie les en-têtes en place) :
                   # le rebinding serait effacé du journal (constaté, score A).
-                  host: "%REQ(X-MCP-SENTINEL-HOST-ORIGINE)%"
+                  host: "%REQ(X-MCP-RACHIDAR-HOST-ORIGINE)%"
                   method: "%REQ(:METHOD)%"
                   uri: "%REQ(:PATH)%"
                   status: "%RESPONSE_CODE%"
@@ -283,7 +283,7 @@ static_resources:
               mutations:
                 request_mutations:
                 - append:
-                    header: { key: x-mcp-sentinel-host-origine, value: "%REQ(:AUTHORITY)%" }
+                    header: { key: x-mcp-rachidar-host-origine, value: "%REQ(:AUTHORITY)%" }
                     append_action: OVERWRITE_IF_EXISTS_OR_ADD
           - name: envoy.filters.http.router
             typed_config:

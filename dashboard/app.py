@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, Couche 5 : Dashboard SOAR (v2)
+MCP-RachiDAR, Couche 5 : Dashboard SOAR (v2)
 
 Améliorations v2 :
 - Configuration centralisée via config.py (plus de credentials dans le code)
@@ -271,7 +271,7 @@ def api_inventaire():
     d = neo4j_driver()
     if not d:
         return jsonify({"erreur": ("La base Neo4j n'est pas démarrée. L'onglet Constats fonctionne "
-                                   "sans elle. Pour l'inventaire : ./mcp-sentinel base demarrer"),
+                                   "sans elle. Pour l'inventaire : ./mcp-rachidar base demarrer"),
                         "serveurs": []})
     try:
         with d.session() as s:
@@ -413,7 +413,7 @@ def export_alertes_csv():
         mimetype="text/csv",
         headers={
             "Content-Disposition":
-                f"attachment; filename=mcp-sentinel-alertes.csv"
+                f"attachment; filename=mcp-rachidar-alertes.csv"
         }
     )
 
@@ -426,7 +426,7 @@ def export_alertes_csv():
 def api_cve(cve_id):
     cve = CVE_REFERENCES.get(cve_id.upper())
     if not cve:
-        return jsonify({"erreur": f"CVE {cve_id} non référencée dans MCP-SENTINEL"}), 404
+        return jsonify({"erreur": f"CVE {cve_id} non référencée dans MCP-RachiDAR"}), 404
     return jsonify({"cve_id": cve_id.upper(), **cve})
 
 

@@ -1,4 +1,4 @@
-# Fiche technique : mcp-sentinel-corpus-v1 (version 1.3)
+# Fiche technique : mcp-rachidar-corpus-v1 (version 1.3)
 
 Fiche rédigée selon le modèle « Datasheets for Datasets » (T. Gebru et al.,
 Communications of the ACM, 64(12), 2021 ; arXiv:1803.09010). Les sept
@@ -6,7 +6,7 @@ rubriques du modèle sont reprises. Historique des versions : `CHANGELOG.md`.
 
 ## 0. Rôle : jeu de DÉVELOPPEMENT
 
-Ce corpus (v1.1) est le **jeu de développement** de MCP-SENTINEL : les règles,
+Ce corpus (v1.1) est le **jeu de développement** de MCP-RachiDAR : les règles,
 les seuils et le paquet Zeek ont été calibrés et mis au point dessus. Les
 scores obtenus sur lui (48/48) sont donc une **validation fonctionnelle**, pas
 une preuve de généralisation. Pour mesurer la généralisation, un **jeu de test
@@ -39,10 +39,10 @@ usurpé, désynchronisation) restent forgés : un client légitime ne les émet 
   de captures MCP avec vérité terrain par flux, couvrant les deux époques du
   protocole (poignée de main `initialize` et révision 2026-07-28 sans état).
 - **Quel manque comble-t-il ?** Il permet de rejouer, et de comparer à
-  d'autres outils, la validation fonctionnelle de MCP-SENTINEL : sonde PCAP,
+  d'autres outils, la validation fonctionnelle de MCP-RachiDAR : sonde PCAP,
   sonde Zeek, politique déclarative. La v1.1 ajoute le rejeu réel de
   CVE-2025-49596 (MCP Inspector).
-- **Qui l'a créé ?** Le projet MCP-SENTINEL (Rachidi Tchêgoun AGRO), le
+- **Qui l'a créé ?** Le projet MCP-RachiDAR (Rachidi Tchêgoun AGRO), le
   2026-10-24.
 - **Financement :** aucun.
 
@@ -75,7 +75,7 @@ usurpé, désynchronisation) restent forgés : un client légitime ne les émet 
   avec la politique `policy/mcp_autorises.yml` du dépôt.
 - **Journaux Zeek (`zeek/<capture>/`) :** produits par Zeek 9.0.0 : 
   `http_standard.log` (Zeek sans paquet), `http.log` (avec le paquet
-  `zeek-mcp-sentinel`), `conn.log`.
+  `zeek-mcp-rachidar`), `conn.log`.
 - **Répartition des classes :** volontairement équilibrée pour couvrir chaque
   règle. Elle ne reflète PAS la prévalence réelle, où les attaques sont rares.
 - **Données personnelles ou sensibles :** aucune. Adresses IP privées d'un
@@ -112,9 +112,9 @@ usurpé, désynchronisation) restent forgés : un client légitime ne les émet 
 - **Étiquetage :** écrit par les scripts de génération, au moment où chaque
   requête est envoyée, avec le port source TCP renvoyé par curl. Il est donc
   **indépendant des sondes évaluées** : aucune étiquette ne dérive d'une
-  sortie de MCP-SENTINEL.
+  sortie de MCP-RachiDAR.
 - **Limite de l'étiquetage :** les « alertes attendues » découlent de la
-  définition des règles de MCP-SENTINEL. Elles mesurent la conformité d'une
+  définition des règles de MCP-RachiDAR. Elles mesurent la conformité d'une
   sonde à ces règles, pas la justesse des règles elles-mêmes. Exemple
   assumé : la classe `benin_host_interne` est bénigne, mais la règle de base
   lève `REBINDING_DNS` (faux positif connu, corrigé par la politique).
@@ -133,7 +133,7 @@ usurpé, désynchronisation) restent forgés : un client légitime ne les émet 
   | Sonde | Sans politique | Avec politique |
 |-------|----------------|----------------|
 | Analyseur PCAP | 48/48 | 48/48 |
-| Zeek + zeek-mcp-sentinel | 48/48 | 48/48 |
+| Zeek + zeek-mcp-rachidar | 48/48 | 48/48 |
 
 Depuis la v1.1, le paquet Zeek lit le nom de l'outil et la version du corps
 d'un `initialize` : Zeek atteint la même conformité que la sonde PCAP, sans
@@ -142,7 +142,7 @@ trafic chiffré) : `docs/ZEEK.md`, `docs/DESYNC.md`.
 
 ## 6. Distribution
 
-- **Où :** dans le dépôt MCP-SENTINEL, dossier `datasets/mcp-sentinel-corpus-v1/`.
+- **Où :** dans le dépôt MCP-RachiDAR, dossier `datasets/mcp-rachidar-corpus-v1/`.
 - **Licence :** Creative Commons Attribution 4.0 International (CC BY 4.0),
   texte officiel dans `LICENSE`. Le code du dépôt est sous Apache-2.0.
 - **Intégrité :** empreintes SHA-256 de chaque fichier dans `SHA256SUMS`
@@ -150,9 +150,9 @@ trafic chiffré) : `docs/ZEEK.md`, `docs/DESYNC.md`.
 
 ## 7. Maintenance
 
-- **Responsable :** le mainteneur du dépôt MCP-SENTINEL (contact via GitHub).
+- **Responsable :** le mainteneur du dépôt MCP-RachiDAR (contact via GitHub).
 - **Versions :** toute modification produit une nouvelle version
-  (`mcp-sentinel-corpus-v2`, ...) ; la v1 n'est pas modifiée après
+  (`mcp-rachidar-corpus-v2`, ...) ; la v1 n'est pas modifiée après
   publication.
 - **Régénération :** `bash generer.sh` (les ports clients et horodatages
   changent d'une exécution à l'autre, pas les alertes attendues).

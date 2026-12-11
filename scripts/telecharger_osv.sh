@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL, 9B.1 : instantané DATÉ de la base de vulnérabilités OSV pour
+# MCP-RachiDAR, 9B.1 : instantané DATÉ de la base de vulnérabilités OSV pour
 # les écosystèmes des serveurs MCP (npm et PyPI).
 #
 # Pourquoi : comparer le nom et la version ANNONCÉS par un serveur à une base

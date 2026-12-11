@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : calibration du seuil de FREQUENCE_ANORMALE sur les séquences
+MCP-RachiDAR : calibration du seuil de FREQUENCE_ANORMALE sur les séquences
 réelles d'agent du corpus (M4.2).
 
 Pourquoi : le seuil d'origine (8 appels en 10 s) était arbitraire et levait
@@ -35,7 +35,7 @@ sys.path[:0] = [os.path.join(RACINE, "analyzer")]
 from mcp_common import (MCP_METHODS, reassembler_flux,    # noqa: E402
                         decouper_messages_http, extraire_json_rpc)
 
-CORPUS = os.path.join(RACINE, "datasets", "mcp-sentinel-corpus-v1", "captures")
+CORPUS = os.path.join(RACINE, "datasets", "mcp-rachidar-corpus-v1", "captures")
 FENETRES = (1, 10, 60)
 
 

@@ -44,7 +44,7 @@ laboratoire (aucun essai : pas d'implémentation sans décision).
 - **Vie privée et minimisation** : la sonde voit TOUT le texte clair des
   processus visés : invites, documents, réponses, et les jetons d'accès en clair
   (en-tête `Authorization`). C'est l'opposé de la règle actuelle de
-  MCP-SENTINEL (ne noter que la PRÉSENCE d'une authentification). Toute mise en
+  MCP-RachiDAR (ne noter que la PRÉSENCE d'une authentification). Toute mise en
   œuvre devrait filtrer au plus près de la capture et ne garder que la méthode,
   le nom d'outil et la présence d'authentification.
 - **Cadre juridique** : intercepter le contenu des échanges d'un poste de
@@ -58,7 +58,7 @@ laboratoire (aucun essai : pas d'implémentation sans décision).
 
 ## Recommandation
 
-Ne pas l'implémenter dans MCP-SENTINEL à ce stade. Ordre conseillé, du moins au
+Ne pas l'implémenter dans MCP-RachiDAR à ce stade. Ordre conseillé, du moins au
 plus intrusif : journal du proxy inverse là où le TLS est terminé (M8.2) ; sonde
 active pour l'existence des serveurs (M9.1) ; inventaire des postes par
 osquery (M9.3) ; eBPF seulement en dernier recours, sur des SERVEURS MCP

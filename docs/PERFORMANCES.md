@@ -103,7 +103,7 @@ de vrai trafic), avec le coût fixe exclu :
 | Sonde / config | Temps de traitement (s) | Débit (Mb/s) | Pic mémoire (Mo) |
 |----------------|-------------------------|--------------|------------------|
 | Zeek seul (scripts par défaut) | 38,8 | 177,8 | 492 |
-| Zeek + paquet zeek-mcp-sentinel | 37,7 | 182,9 | 562 |
+| Zeek + paquet zeek-mcp-rachidar | 37,7 | 182,9 | 562 |
 | Sonde PCAP (Python) | 634 | 10,9 | 123 |
 
 Lecture :
@@ -127,7 +127,7 @@ Lecture :
 
 ## Débit après le correctif Zeek de la mission 7-bis (M8.1, 2026-11-03)
 
-Le paquet `zeek-mcp-sentinel` a changé en mission 7-bis (`v0.9.3-gel-article` :
+Le paquet `zeek-mcp-rachidar` a changé en mission 7-bis (`v0.9.3-gel-article` :
 décodage des échappements JSON, choix de la clé `method` du niveau racine,
 tampon conservé jusqu'à la fin du corps). Son débit est remesuré ici avec
 EXACTEMENT le protocole de M6.1 : même capture CTU-Normal-32 complète

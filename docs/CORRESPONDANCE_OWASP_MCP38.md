@@ -1,7 +1,7 @@
 # Correspondance des détections avec l'OWASP MCP Top 10 et MCP-38
 
 Demande du superviseur (2026-12-03, point 4). Pour chaque famille de détection de
-MCP-SENTINEL : la ou les catégories de l'OWASP MCP Top 10 (2025) et les menaces de
+MCP-RachiDAR : la ou les catégories de l'OWASP MCP Top 10 (2025) et les menaces de
 la taxonomie MCP-38 qu'elle rend VISIBLES sur le réseau. « Visible » ne veut pas dire
 « empêchée » : l'outil observe et signale, il ne bloque pas.
 
@@ -23,7 +23,7 @@ Servers.
 
 ## Correspondance
 
-| Détection de MCP-SENTINEL (constats et règles Sigma) | OWASP MCP Top 10 | MCP-38 | Nature du lien |
+| Détection de MCP-RachiDAR (constats et règles Sigma) | OWASP MCP Top 10 | MCP-38 | Nature du lien |
 |---|---|---|---|
 | Serveur non déclaré (`SERVEUR_NON_DECLARE`) ; usage d'un MCP externe (`MCP_EXTERNE_UTILISE`) | **MCP09** Shadow MCP Servers | **MCP-18** Shadow MCP Servers | direct : la fiche MCP09 recommande des sondes réseau passives qui reconnaissent le trafic MCP |
 | Accès sans authentification (`AUTH_ABSENTE`, `ACCES_SANS_AUTH`) | **MCP07** Insufficient Authentication & Authorization | **MCP-01** Identity Spoofing / Improper Authentication ; **MCP-29** Protocol Gaps / Weak Transport Security (« absence of [...] authentication headers ») | direct pour l'absence ; la QUALITÉ d'une authentification présente n'est pas jugée |
@@ -38,7 +38,7 @@ Servers.
 | Serveur remplacé à la même adresse (`SERVEUR_REMPLACE`, identité par certificat) | MCP09 (partiel) | MCP-01 (partiel) ; **MCP-16** Rug Pull / Dynamic Behavior Change (partiel) | partiel : un changement d'identité est vu, pas un changement de comportement à identité égale |
 | L'outil dans son ensemble : journal continu de l'usage MCP, constats, Sigma et Wazuh | **MCP08** Lack of Audit and Telemetry | **MCP-38** Invisible Agent Activity / No Observability | direct : c'est le manque que l'outil comble côté réseau |
 
-## Ce que MCP-SENTINEL ne couvre pas
+## Ce que MCP-RachiDAR ne couvre pas
 
 Les menaces portées par le CONTENU (descriptions d'outils, invites, données renvoyées)
 et par le raisonnement de l'agent ne se voient pas sur le fil sans comprendre ce
@@ -56,7 +56,7 @@ détecteurs sur poste (docs/VEILLE_2026-12.md) : complémentarité, pas concurre
 
 ## Limites de cette correspondance
 
-- Correspondance établie par l'auteur de MCP-SENTINEL, non validée par les auteurs des
+- Correspondance établie par l'auteur de MCP-RachiDAR, non validée par les auteurs des
   référentiels.
 - Les deux référentiels sont antérieurs à la révision 2026-07-28 du protocole : la
   désynchronisation en-tête et corps n'y a pas de catégorie propre.

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : comparaison avec un IDS a signatures (M7.2).
+# MCP-RachiDAR : comparaison avec un IDS a signatures (M7.2).
 #
 # Rejoue Suricata 7.0.7 + regles ET Open (figees par empreinte) sur les 4
 # captures du corpus, et affiche les alertes. But : montrer honnetement ce
-# qu'un IDS a signatures voit (ou non) sur du trafic MCP, face a MCP-SENTINEL.
+# qu'un IDS a signatures voit (ou non) sur du trafic MCP, face a MCP-RachiDAR.
 # Voir docs/COMPARAISON.md.
 #
 # ET Open est une publication ROULANTE : on ne la versionne pas (licence +
@@ -44,7 +44,7 @@ echo "[3/3] Suricata sur les 4 captures du corpus"
 for cap in heritee-sans-etat heritee-session-pinot moderne-2026-07-28 heritee-inspector-cve-2025-49596; do
     od="$M/out/$cap"; rm -rf "$od"; mkdir -p "$od"
     docker run --rm -v "$ROOT":/data -w /data "$IMAGE" \
-        suricata -r "/data/datasets/mcp-sentinel-corpus-v1/captures/$cap.pcap" \
+        suricata -r "/data/datasets/mcp-rachidar-corpus-v1/captures/$cap.pcap" \
         -S "/data/$M/all.rules" -l "/data/$od" \
         --set vars.address-groups.HOME_NET="[172.20.0.0/16]" \
         --set vars.address-groups.EXTERNAL_NET=any >/dev/null 2>&1

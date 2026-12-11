@@ -5,8 +5,8 @@ description: >
     Constat de gouvernance : un tools/call vers un outil absent de la politique du
     serveur a été ACCEPTÉ.
 references:
-    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
-author: AGRO-Rachidi (MCP-SENTINEL)
+    - https://github.com/AGRO-Rachidi/MCP-RachiDAR/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-RachiDAR)
 date: 2026-11-10
 modified: 2026-11-10
 tags:
@@ -14,11 +14,11 @@ tags:
     - attack.execution
     - attack.t1059
 logsource:
-    product: mcp-sentinel
+    product: mcp-rachidar
     category: mcp-constat
 detection:
     selection:
-        source: mcp-sentinel
+        source: mcp-rachidar
         categorie: constat
         probleme: OUTIL_INTERDIT_EXECUTE
     condition: selection

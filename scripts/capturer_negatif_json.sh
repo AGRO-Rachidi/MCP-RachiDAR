@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : capture de NÉGATIFS DIFFICILES (M5.2).
+# MCP-RachiDAR : capture de NÉGATIFS DIFFICILES (M5.2).
 #
 # But : éprouver les faux positifs de la sonde sur de vrais logiciels tiers qui
 # parlent JSON, voire JSON-RPC 2.0, en clair sur HTTP, mais qui NE SONT PAS des
@@ -21,7 +21,7 @@ SERVICE="${1:-}"
 RESEAU="mcp-sentinel-net"
 IMAGE_CLIENT="curlimages/curl:8.10.1"
 IMAGE_CAPTURE="mcp-sentinel-capture:4.99.4"
-SORTIE_DIR="datasets/mcp-sentinel-corpus-v1/negatifs-difficiles"
+SORTIE_DIR="datasets/mcp-rachidar-corpus-v1/negatifs-difficiles"
 CLIENT="sentinel-client-negatif"
 SRV="sentinel-negatif-$SERVICE"
 TMP="$(mktemp -d)"

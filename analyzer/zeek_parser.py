@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : lecture des journaux Zeek (http.log) pour la détection MCP.
+MCP-RachiDAR : lecture des journaux Zeek (http.log) pour la détection MCP.
 
 Pourquoi : en déploiement SOC réel, Zeek est souvent déjà en place et produit
 des journaux structurés en continu. Ce module lit un http.log Zeek (format
@@ -8,14 +8,14 @@ JSON ou TSV) et produit les MÊMES alertes JSON Lines que l'analyseur PCAP,
 en réutilisant les règles de analyzer/mcp_common.py (source unique).
 
 Deux niveaux de visibilité, selon que le paquet Zeek du projet
-(zeek-mcp-sentinel/) est chargé ou non :
+(zeek-mcp-rachidar/) est chargé ou non :
 
   http.log standard (sans le paquet) :
     - présence d'un serveur MCP : champ `uri` (ex. /mcp) ;
     - rebinding DNS : champ `host` comparé à l'IP serveur `id.resp_h` ;
     - PAS d'authentification ni de méthode MCP (ni en-têtes, ni corps).
 
-  http.log enrichi par zeek-mcp-sentinel :
+  http.log enrichi par zeek-mcp-rachidar :
     - `auth_present` : présence d'un en-tête d'authentification (jamais sa
       valeur) -> AUTH_ABSENTE devient décidable ;
     - `mcp_method_body` : méthode JSON-RPC lue au début du corps
@@ -34,7 +34,7 @@ qu'écrit Zeek en production), filtré par --depuis et --jusqua. Un serveur MCP
 éphémère, disparu depuis, se retrouve ainsi dans les archives.
 
 Usage :
-  python3 analyzer/zeek_parser.py http.log --logfile logs/mcp-sentinel.log
+  python3 analyzer/zeek_parser.py http.log --logfile logs/mcp-rachidar.log
   python3 analyzer/zeek_parser.py /archives/zeek --depuis 2026-10-01 \
       --jusqua 2026-10-24 --graphlog logs/mcp-graph.log
 """
@@ -64,7 +64,7 @@ from datetime import datetime, timezone       # noqa: E402
 # Indices d'URI considérés comme révélateurs d'un endpoint MCP.
 INDICES_URI_MCP = ("/mcp", "/sse", "/messages")
 
-# Colonnes ajoutées par le paquet zeek-mcp-sentinel. Leur présence dans une
+# Colonnes ajoutées par le paquet zeek-mcp-rachidar. Leur présence dans une
 # ligne prouve que le paquet était chargé lors de la production du journal.
 CHAMP_AUTH = "auth_present"
 CHAMP_METHODE_CORPS = "mcp_method_body"
@@ -399,7 +399,7 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
 
         for a in nouvelles:
             alerte = {
-                "timestamp": ts, "source": "mcp-sentinel",
+                "timestamp": ts, "source": "mcp-rachidar",
                 "serveur_ip": ip_serveur, "serveur_port": serveur[1],
                 "client_ip": client[0], "client_port": client[1],
                 "methode": methode or _val(enreg, "method"),
@@ -597,7 +597,7 @@ def analyser_zeek_http(chemin, chemin_log=None, politique=None,
         "serveurs_mcp_vus": len(serveurs_vus),
         "requetes_sonde_active_ecartees": ecartes_sonde,
         "alertes": alertes,
-        "paquet_zeek_mcp_sentinel": paquet,
+        "paquet_zeek_mcp_rachidar": paquet,
         "auth_indeterminee": not paquet,
         "note": ("Contenu des réponses (outils exposés) et clientInfo non "
                  "visibles dans http.log : graphe agents/outils partiel."),
@@ -606,7 +606,7 @@ def analyser_zeek_http(chemin, chemin_log=None, politique=None,
 
 def main():
     ap = argparse.ArgumentParser(
-        description="MCP-SENTINEL : parser de http.log Zeek (JSON ou TSV)")
+        description="MCP-RachiDAR : parser de http.log Zeek (JSON ou TSV)")
     ap.add_argument("httplog", help="Fichier http.log Zeek, ou dossier "
                     "d'archives (http*.log, http*.log.gz)")
     ap.add_argument("--logfile", "-l", default=None,
@@ -629,7 +629,7 @@ def main():
                                  chemin_graphlog=args.graphlog)
     print(json.dumps(rapport, indent=2, ensure_ascii=False))
     if args.logfile:
-        print(f"[MCP-SENTINEL] {len(rapport['alertes'])} alerte(s) ecrite(s) "
+        print(f"[MCP-RachiDAR] {len(rapport['alertes'])} alerte(s) ecrite(s) "
               f"dans : {args.logfile}", file=sys.stderr)
 
 

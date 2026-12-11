@@ -25,7 +25,7 @@ sys.path[:0] = [os.path.join(RACINE, "analyzer")]
 import mcp_fingerprint as m        # noqa: E402
 from politique import Politique    # noqa: E402
 
-C = os.path.join(RACINE, "datasets", "mcp-sentinel-corpus-v1")
+C = os.path.join(RACINE, "datasets", "mcp-rachidar-corpus-v1")
 JEUX = {
     "corpus (développement)": sorted(glob.glob(os.path.join(C, "captures", "*.pcap"))),
     "clients réels": sorted(glob.glob(os.path.join(C, "clients-reels", "*.pcap"))),

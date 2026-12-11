@@ -82,12 +82,12 @@ def test_expurger():
 def test_journal_osqueryd(tmp_path):
     f = tmp_path / "osqueryd.results.log"
     lignes = [
-        {"name": "pack_mcp-sentinel_mcp_poste_adresses", "hostIdentifier": "pc-42",
+        {"name": "pack_mcp-rachidar_mcp_poste_adresses", "hostIdentifier": "pc-42",
          "snapshot": [{"interface": "eth0", "address": "10.0.0.42"}]},
-        {"name": "pack_mcp-sentinel_mcp_processus", "hostIdentifier": "pc-42",
+        {"name": "pack_mcp-rachidar_mcp_processus", "hostIdentifier": "pc-42",
          "snapshot": [{"pid": "7", "uid": "1000", "name": "uvx",
                        "cmdline": "uvx mcp-server-git --repository /src"}]},
-        {"name": "pack_mcp-sentinel_mcp_configs_linux", "hostIdentifier": "pc-42",
+        {"name": "pack_mcp-rachidar_mcp_configs_linux", "hostIdentifier": "pc-42",
          "action": "added", "columns": {"username": "bob", "path": "/home/bob/.claude.json",
                                         "mtime": "1", "sha256": "ef" * 32}},
     ]

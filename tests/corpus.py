@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, Corpus de validation fonctionnelle (trafic interne étiqueté).
+MCP-RachiDAR, Corpus de validation fonctionnelle (trafic interne étiqueté).
 
 Origine et étiquetage (honnêteté scientifique) :
-  - Trafic FABRIQUÉ par l'équipe MCP-SENTINEL, pas capturé sur un tiers.
+  - Trafic FABRIQUÉ par l'équipe MCP-RachiDAR, pas capturé sur un tiers.
     Chaque requête est construite à la main par la fonction _req() ci-dessous.
   - Étiquetage fait à la main, à partir de la DÉFINITION des vulnérabilités
     (absence d'en-tête d'auth, Host incohérent, tools/list sans auth), et non

@@ -1,6 +1,6 @@
 # Écrire sa politique, de bout en bout (M9.7)
 
-Pour un responsable sécurité ou un administrateur qui déploie MCP-SENTINEL.
+Pour un responsable sécurité ou un administrateur qui déploie MCP-RachiDAR.
 Fichier d'exemple complet et commenté : `policy/exemple_entreprise.yml`
 (entreprise FICTIVE « Aciéries du Val », domaine réservé `.invalid`), vérifié par
 `tests/test_exemple_politique.py`.

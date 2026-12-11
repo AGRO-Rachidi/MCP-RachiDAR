@@ -31,7 +31,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 BASE = "https://registry.modelcontextprotocol.io/v0.1/servers"
-UA = "mcp-sentinel-registre/1.0 (recherche)"   # générique : aucune donnée personnelle
+UA = "mcp-rachidar-registre/1.0 (recherche)"   # générique : aucune donnée personnelle
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 

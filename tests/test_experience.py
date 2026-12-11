@@ -29,22 +29,22 @@ def lire(*chemin):
 
 @pytest.fixture
 def cli(tmp_path, monkeypatch):
-    """La commande ./mcp-sentinel, qui n'écrit que dans un dossier jetable."""
-    chemin = os.path.join(RACINE, "mcp-sentinel")
-    chargeur = importlib.machinery.SourceFileLoader("cli_mcp_sentinel", chemin)
+    """La commande ./mcp-rachidar, qui n'écrit que dans un dossier jetable."""
+    chemin = os.path.join(RACINE, "mcp-rachidar")
+    chargeur = importlib.machinery.SourceFileLoader("cli_mcp_rachidar", chemin)
     monkeypatch.setattr(sys, "dont_write_bytecode", True)
-    m = importlib.util.module_from_spec(importlib.util.spec_from_loader("cli_mcp_sentinel", chargeur))
+    m = importlib.util.module_from_spec(importlib.util.spec_from_loader("cli_mcp_rachidar", chargeur))
     chargeur.exec_module(m)
     logs = tmp_path / "logs"
     monkeypatch.setattr(m, "LOGS", str(logs))
-    monkeypatch.setattr(m, "ALERTES", str(logs / "mcp-sentinel.log"))
+    monkeypatch.setattr(m, "ALERTES", str(logs / "mcp-rachidar.log"))
     monkeypatch.setattr(m, "GRAPHE", str(logs / "mcp-graph.log"))
     monkeypatch.setattr(m, "MA_POLITIQUE", str(tmp_path / "ma_politique.yml"))
     return m
 
 
 def appeler(m, monkeypatch, *args):
-    monkeypatch.setattr(sys, "argv", ["mcp-sentinel", *args])
+    monkeypatch.setattr(sys, "argv", ["mcp-rachidar", *args])
     return m.main()
 
 
@@ -54,7 +54,7 @@ def test_env_lu_sans_ecraser(tmp_path, monkeypatch):
     f = tmp_path / ".env"
     f.write_text('# note\nexport UX_A="un=deux"\nUX_B=fichier\nUX_VIDE=\npas une ligne\n')
     f.chmod(0o600)
-    monkeypatch.delenv("MCP_SENTINEL_SANS_ENV")
+    monkeypatch.delenv("MCP_RACHIDAR_SANS_ENV")
     monkeypatch.delenv("UX_A", raising=False)
     monkeypatch.setenv("UX_B", "ligne de commande")
     env_local.charger(str(f))
@@ -129,7 +129,7 @@ def test_demo_explique_et_garde_les_anciens_resultats(cli, monkeypatch, capsys, 
     premier = open(cli.ALERTES).read()
     assert appeler(cli, monkeypatch, "demo") == 0
     (archive,) = os.listdir(tmp_path / "logs" / "archives")
-    assert (tmp_path / "logs" / "archives" / archive / "mcp-sentinel.log").read_text() == premier
+    assert (tmp_path / "logs" / "archives" / archive / "mcp-rachidar.log").read_text() == premier
     assert stat.S_IMODE(os.stat(cli.ALERTES).st_mode) == 0o600
 
 
@@ -159,16 +159,16 @@ def test_docteur_donne_un_remede_a_chaque_probleme(cli):
 def test_siem_n_ecrit_que_les_changements(cli, monkeypatch, tmp_path):
     appeler(cli, monkeypatch, "demo")
     assert appeler(cli, monkeypatch, "siem") == 0
-    f = tmp_path / "logs" / "mcp-sentinel-constats-evenements.log"
+    f = tmp_path / "logs" / "mcp-rachidar-constats-evenements.log"
     avant = f.read_text()
-    assert avant and all(json.loads(x)["source"] == "mcp-sentinel" for x in avant.splitlines())
+    assert avant and all(json.loads(x)["source"] == "mcp-rachidar" for x in avant.splitlines())
     assert appeler(cli, monkeypatch, "siem") == 0 and f.read_text() == avant
 
 
 def test_commande_executable_par_le_python_du_systeme():
     """Avant toute installation, l'aide doit marcher (bibliothèque standard seule)."""
-    assert os.access(os.path.join(RACINE, "mcp-sentinel"), os.X_OK)
-    r = subprocess.run([sys.executable, "-I", os.path.join(RACINE, "mcp-sentinel")],
+    assert os.access(os.path.join(RACINE, "mcp-rachidar"), os.X_OK)
+    r = subprocess.run([sys.executable, "-I", os.path.join(RACINE, "mcp-rachidar")],
                        capture_output=True, text=True)
     assert r.returncode == 0 and "installer" in r.stdout
 
@@ -207,9 +207,9 @@ def test_aucune_commande_ni_fichier_inexistant_cite():
 
 
 def test_commandes_citees_existent(cli):
-    source = lire("mcp-sentinel")
+    source = lire("mcp-rachidar")
     for doc in ("README.md", "docs/GUIDE_UTILISATEUR.md", "docs/WAZUH.md"):
-        for c in re.findall(r"\./mcp-sentinel ([a-z][a-z-]+)", lire(*doc.split("/"))):
+        for c in re.findall(r"\./mcp-rachidar ([a-z][a-z-]+)", lire(*doc.split("/"))):
             assert f'"{c}"' in source, (doc, c)
 
 

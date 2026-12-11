@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : démonstration M9.2, usage de serveurs MCP PUBLICS connus.
+# MCP-RachiDAR : démonstration M9.2, usage de serveurs MCP PUBLICS connus.
 #
 # Tout reste dans mcp-sentinel-net. Des noms RÉELS de points d'accès du
 # registre MCP officiel sont SIMULÉS : un serveur DNS DU LABO

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Intégrité du jeu de données public datasets/mcp-sentinel-corpus-v1.
+Intégrité du jeu de données public datasets/mcp-rachidar-corpus-v1.
 
 Pourquoi : les captures existent en deux exemplaires (fixtures des tests et
 corpus publié). Ce test empêche qu'ils divergent, et vérifie que les
@@ -12,7 +12,7 @@ import hashlib
 import os
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CORPUS = os.path.join(RACINE, "datasets", "mcp-sentinel-corpus-v1")
+CORPUS = os.path.join(RACINE, "datasets", "mcp-rachidar-corpus-v1")
 PAIRES = {"heritee-sans-etat": "demo-mcp", "heritee-session-pinot": "pinot",
           "moderne-2026-07-28": "mcp-2026"}
 

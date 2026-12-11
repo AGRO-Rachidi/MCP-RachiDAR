@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : sessions MCP CHIFFRÉES pour le classifieur de M9.4.
+# MCP-RachiDAR : sessions MCP CHIFFRÉES pour le classifieur de M9.4.
 #
 # Même infrastructure que scripts/banc_proxy.sh (cible target-mcp-2026 derrière
 # nginx 1.27.3 qui termine le TLS), mais le client joue N sessions tirées au

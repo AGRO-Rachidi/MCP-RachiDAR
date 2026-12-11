@@ -2,7 +2,7 @@
 
 ## Pourquoi
 
-Tout ce que lisent les parseurs de MCP-SENTINEL vient d'un tiers potentiellement
+Tout ce que lisent les parseurs de MCP-RachiDAR vient d'un tiers potentiellement
 hostile : paquets réseau, journaux Zeek ou proxy, résultats osquery d'un poste,
 réponses d'un serveur sondé. Contrat vérifié : **quelle que soit l'entrée, le
 parseur rend la main** (il peut ignorer, renvoyer rien) ; il ne lève jamais
@@ -158,7 +158,7 @@ hasard ne prouve pas l'absence de défaut.
 - Fuzzing par propriétés, NON guidé par la couverture du code : il peut manquer un
   chemin rare qu'un fuzzer guidé (atheris) atteindrait. Travail futur.
 - Scapy (décodage des paquets) et Zeek eux-mêmes ne sont PAS fuzzés : hors du code
-  de MCP-SENTINEL. Seule leur sortie l'est (charges TCP, lignes de journal).
+  de MCP-RachiDAR. Seule leur sortie l'est (charges TCP, lignes de journal).
 - En lecture de secours, le NOM de l'outil n'est pas identifié (seule la méthode) :
   un attaquant pourrait placer un faux « name » dans la partie imbriquée ; la règle
   OUTIL_NON_AUTORISE ne s'applique donc pas à ces requêtes.

@@ -1,4 +1,4 @@
-# Conteneur de capture réseau du labo MCP-SENTINEL.
+# Conteneur de capture réseau du labo MCP-RachiDAR.
 #
 # Pourquoi un conteneur : capturer sans sudo. Le conteneur reçoit la seule
 # capacité NET_RAW (--cap-add) et s'attache à l'espace réseau d'une cible

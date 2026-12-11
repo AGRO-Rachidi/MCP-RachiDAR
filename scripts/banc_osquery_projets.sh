@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : banc de la couverture des configurations MCP DE PROJET par
+# MCP-RachiDAR : banc de la couverture des configurations MCP DE PROJET par
 # l'inventaire osquery (demande du superviseur du 2026-12-03, point 5).
 #
 # Pourquoi : un .mcp.json (ou .cursor/mcp.json, .vscode/mcp.json) posé dans un
@@ -11,7 +11,7 @@
 # 9 configurations de projet à des profondeurs et endroits réalistes, 1 témoin
 # global, 1 leurre (« mcp.json.bak », ne doit PAS sortir), et 20 000 fichiers
 # ordinaires pour mesurer le COÛT de la requête (osquery parcourt le disque).
-# La requête testée est LUE dans le pack (osquery/mcp_sentinel_pack.conf, clé
+# La requête testée est LUE dans le pack (osquery/mcp_rachidar_pack.conf, clé
 # mcp_configs_linux) d'un arbre donné : la même procédure sert au score A
 # (pack d'avant) et au score B (pack corrigé).
 # Usage : bash scripts/banc_osquery_projets.sh <fichier_pack> <sortie.json>

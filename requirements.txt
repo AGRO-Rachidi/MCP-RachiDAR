@@ -1,4 +1,4 @@
-# MCP-SENTINEL : dépendances de L'OUTIL (ce qu'il faut pour le faire tourner)
+# MCP-RachiDAR : dépendances de L'OUTIL (ce qu'il faut pour le faire tourner)
 #
 # M10.5 : ce fichier ne contient plus que l'outil. Les outils de développement
 # (tests, fuzzing, validation Sigma, audit) sont dans requirements-dev.txt, ceux de

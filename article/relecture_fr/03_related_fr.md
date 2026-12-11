@@ -35,7 +35,7 @@ les descriptions d'outils malveillantes par apprentissage automatique. Yuan et a
 détectent les outils MCP piégés d'après l'activité réseau qu'ils produisent, derrière un
 proxy d'interception qui déchiffre le TLS. Sun et al. cherchent dans les SDK officiels
 les écarts avec la spécification. Ces approches jugent ce que fait un serveur ou un
-outil. MCP-SENTINEL juge comment les serveurs sont exposés et utilisés, sans avoir
+outil. MCP-RachiDAR juge comment les serveurs sont exposés et utilisés, sans avoir
 besoin d'y accéder.
 
 **Gouvernance sur poste et en ligne.** Canale et Soulis détectent des agents IA non
@@ -86,7 +86,7 @@ que l'approche analyse les messages MCP.
 | Padilla | Internet, actif | oui | non | non | campagnes | annoncé |
 | Règles communautaires | réseau (Zeek, Suricata) | oui | non | non | oui | oui |
 | MCPHawk | interface locale (débogage) | oui | non (renifleur de 2025) | non | local seulement | oui |
-| **MCP-SENTINEL** | réseau, plus sonde et poste | oui | oui | oui | oui | oui |
+| **MCP-RachiDAR** | réseau, plus sonde et poste | oui | oui | oui | oui | oui |
 
 ---
 

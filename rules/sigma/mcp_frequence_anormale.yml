@@ -5,8 +5,8 @@ description: >
     Alerte CLIENT : un poste dépasse le seuil de requêtes MCP par fenêtre de temps
     (seuil calibré ou fixé par la politique).
 references:
-    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
-author: AGRO-Rachidi (MCP-SENTINEL)
+    - https://github.com/AGRO-Rachidi/MCP-RachiDAR/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-RachiDAR)
 date: 2026-11-10
 modified: 2026-11-10
 tags:
@@ -14,11 +14,11 @@ tags:
     - attack.collection
     - attack.t1119
 logsource:
-    product: mcp-sentinel
+    product: mcp-rachidar
     category: mcp-constat
 detection:
     selection:
-        source: mcp-sentinel
+        source: mcp-rachidar
         categorie: alerte_client
         probleme: FREQUENCE_ANORMALE
     condition: selection

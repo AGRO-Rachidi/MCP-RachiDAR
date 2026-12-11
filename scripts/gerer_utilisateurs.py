@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, M10.2 : comptes du tableau de bord.
+MCP-RachiDAR, M10.2 : comptes du tableau de bord.
 
 Les comptes vivent dans un fichier HORS du dépôt (défaut : secrets/comptes.json,
 ignoré par Git, droits 600), mots de passe hachés par scrypt (Werkzeug). Le mot de
@@ -10,7 +10,7 @@ Usage :
   python scripts/gerer_utilisateurs.py ajouter NOM lecteur|analyste|administrateur
   python scripts/gerer_utilisateurs.py supprimer NOM      (ses sessions ouvertes sont coupées)
   python scripts/gerer_utilisateurs.py lister
-  (fichier : variable MCP_SENTINEL_COMPTES, sinon secrets/comptes.json)
+  (fichier : variable MCP_RACHIDAR_COMPTES, sinon secrets/comptes.json)
 """
 
 import getpass
@@ -22,7 +22,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RACINE, "dashboard"))
 import securite as sec                                         # noqa: E402
 
-FICHIER = os.environ.get("MCP_SENTINEL_COMPTES", os.path.join(RACINE, "secrets", "comptes.json"))
+FICHIER = os.environ.get("MCP_RACHIDAR_COMPTES", os.path.join(RACINE, "secrets", "comptes.json"))
 
 
 def main():

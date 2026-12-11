@@ -164,7 +164,7 @@ le reste est dans le journal brut, `/api/alertes`). Principe : docs/SEVERITE.md.
 
 ### Événements Wazuh (9B.3)
 
-- Une alerte Wazuh MCP-SENTINEL correspond à une TRANSITION d'un constat : CREATION,
+- Une alerte Wazuh MCP-RachiDAR correspond à une TRANSITION d'un constat : CREATION,
   HAUSSE (la sévérité a monté : relire en priorité), CLOTURE (plus de nouvelle preuve
   depuis 24 h ; ne signifie pas « corrigé »).
 - Niveaux : 12 CRITIQUE, 10 HAUTE, 7 MOYENNE, 4 BASSE, 3 clôture.

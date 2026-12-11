@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : téléchargement du trafic NÉGATIF tiers (M4.4).
+# MCP-RachiDAR : téléchargement du trafic NÉGATIF tiers (M4.4).
 #
 # Pourquoi : mesurer les faux positifs sur des données que nous n'avons PAS
 # produites. Vérité terrain : la capture date de 2017, avant la création de

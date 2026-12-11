@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : production de VRAIS journaux Zeek à partir d'une capture.
+# MCP-RachiDAR : production de VRAIS journaux Zeek à partir d'une capture.
 #
 # Pourquoi : les journaux Zeek de la mission 1 étaient écrits à la main. Ici,
 # c'est Zeek lui-même (image officielle, version figée) qui lit la capture
-# réelle et écrit les journaux, avec et sans le paquet zeek-mcp-sentinel, pour
+# réelle et écrit les journaux, avec et sans le paquet zeek-mcp-rachidar, pour
 # pouvoir comparer ce que voit un Zeek standard et un Zeek enrichi.
 #
 # Usage :
@@ -39,10 +39,10 @@ zeek_run() {  # dossier, arguments supplémentaires...
 
 echo "[1/3] Zeek standard (sans paquet), JSON"
 zeek_run std LogAscii::use_json=T
-echo "[2/3] Zeek + zeek-mcp-sentinel, JSON"
-zeek_run pkg /data/zeek-mcp-sentinel/scripts LogAscii::use_json=T
-echo "[3/3] Zeek + zeek-mcp-sentinel, TSV (format par défaut de Zeek)"
-zeek_run tsv /data/zeek-mcp-sentinel/scripts
+echo "[2/3] Zeek + zeek-mcp-rachidar, JSON"
+zeek_run pkg /data/zeek-mcp-rachidar/scripts LogAscii::use_json=T
+echo "[3/3] Zeek + zeek-mcp-rachidar, TSV (format par défaut de Zeek)"
+zeek_run tsv /data/zeek-mcp-rachidar/scripts
 
 cp "$TMP/std/http.log" "$SORTIE/http_standard.log"
 cp "$TMP/pkg/http.log" "$SORTIE/http.log"

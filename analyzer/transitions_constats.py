@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, 9B.3 : des CONSTATS (états) aux ÉVÉNEMENTS pour un SIEM.
+MCP-RachiDAR, 9B.3 : des CONSTATS (états) aux ÉVÉNEMENTS pour un SIEM.
 
 Problème (objection 21) : un constat est un ÉTAT (« ce serveur répond sans
 jeton »), alors qu'un SIEM comme Wazuh lit des ÉVÉNEMENTS ajoutés en fin de
@@ -47,7 +47,7 @@ def _epoch(iso):
 
 
 def _evenement(c, transition, maintenant, **extra):
-    e = {"timestamp": maintenant, "source": "mcp-sentinel", "type_evenement": "constat",
+    e = {"timestamp": maintenant, "source": "mcp-rachidar", "type_evenement": "constat",
          "transition": transition}
     e.update({k: c.get(k) for k in CHAMPS})
     e.update(extra)

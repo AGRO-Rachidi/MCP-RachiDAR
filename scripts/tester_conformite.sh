@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : banc de conformité des serveurs MCP à la révision 2026-07-28
+# MCP-RachiDAR : banc de conformité des serveurs MCP à la révision 2026-07-28
 # (M4.5). Interroge une cible déjà démarrée et classe sa conformité.
 #
 # Tests (toutes requêtes POST sur l'endpoint MCP, Host localhost) :

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL, M10.4 : campagne de fuzzing publiée.
+# MCP-RachiDAR, M10.4 : campagne de fuzzing publiée.
 #
 # Lance tests/test_fuzz_parseurs.py avec le profil « campagne » (MCP_FUZZ_CAS cas
 # au plus par cible) et les statistiques d'Hypothesis, qui donnent pour CHAQUE cible

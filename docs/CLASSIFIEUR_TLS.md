@@ -71,5 +71,5 @@ Règle apprise, presque à elle seule : « octets par paquet émis par le client
 ## Conclusion
 
 Piste NON concluante en l'état. Elle n'entre pas dans les sondes de
-MCP-SENTINEL. Elle reste écrite pour l'article comme résultat négatif honnête,
+MCP-RachiDAR. Elle reste écrite pour l'article comme résultat négatif honnête,
 avec le contrôle qui a révélé le biais.

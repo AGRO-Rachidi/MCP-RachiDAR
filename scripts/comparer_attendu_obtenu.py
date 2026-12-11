@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : comparaison entre alertes attendues (étiquettes) et alertes
+MCP-RachiDAR : comparaison entre alertes attendues (étiquettes) et alertes
 obtenues (sortie d'une sonde), flux par flux.
 
 Pourquoi : sur une capture réelle, dire "la détection marche" ne suffit pas.

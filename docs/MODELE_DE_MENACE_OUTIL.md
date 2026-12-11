@@ -1,4 +1,4 @@
-# Modèle de menace de MCP-SENTINEL lui-même (M10.1)
+# Modèle de menace de MCP-RachiDAR lui-même (M10.1)
 
 Un outil de sécurité fragile est pire que pas d'outil : il donne une fausse
 assurance et offre un point d'entrée. Ce document recense, composant par composant,

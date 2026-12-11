@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : banc d'evasion adversariale (M7.4).
+# MCP-RachiDAR : banc d'evasion adversariale (M7.4).
 #
 # Pour chaque technique d'evasion, envoie REELLEMENT une requete tools/list non
 # authentifiee deformee a un serveur du lab (echo dnsrebind), capture le

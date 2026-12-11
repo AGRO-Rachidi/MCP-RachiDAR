@@ -1,6 +1,6 @@
 # État de l'art : détection des serveurs MCP et de leur trafic
 
-Ce document situe MCP-SENTINEL par rapport aux travaux et outils publiés. Il
+Ce document situe MCP-RachiDAR par rapport aux travaux et outils publiés. Il
 résume chaque source fidèlement, sans extrapoler. Toutes les sources ont été
 consultées le 2026-10-24 ; celles qui n'ont pas pu être lues à la source
 primaire sont marquées NON VÉRIFIÉ.
@@ -46,7 +46,7 @@ primaire sont marquées NON VÉRIFIÉ.
   **41,6 % des serveurs confirmés disparaissent en trois jours** entre deux
   campagnes.
 - Ouvert : Corvus est annoncé comme publié en source ouverte.
-- Lien avec MCP-SENTINEL : l'éphémérité mesurée justifie de conserver
+- Lien avec MCP-RachiDAR : l'éphémérité mesurée justifie de conserver
   première et dernière observation et de pouvoir chasser dans des journaux
   archivés (M3.3). Le périmètre diffère : Internet et sondage actif d'un
   côté, réseau interne et écoute passive de l'autre.
@@ -65,7 +65,7 @@ primaire sont marquées NON VÉRIFIÉ.
   alertes échantillonnées sont de vrais positifs**, avec des incohérences
   entre scanners.
 - Ouvert : interface de requête publique annoncée.
-- Lien avec MCP-SENTINEL : avertissement direct contre les chiffres de
+- Lien avec MCP-RachiDAR : avertissement direct contre les chiffres de
   détection non validés. C'est pourquoi nos résultats sont présentés comme
   une validation fonctionnelle, avec vérité terrain indépendante, et non
   comme une performance (docs/PROPOSITION_EVALUATION.md).
@@ -85,8 +85,8 @@ primaire sont marquées NON VÉRIFIÉ.
 - Où : côté client, avant l'exécution (analyse du texte des descriptions),
   pas sur le réseau.
 - Ouvert : NON VÉRIFIÉ (le résumé ne le précise pas).
-- Lien avec MCP-SENTINEL : complémentaire. Ce travail juge le CONTENU des
-  outils ; MCP-SENTINEL juge l'EXPOSITION et le comportement protocolaire
+- Lien avec MCP-RachiDAR : complémentaire. Ce travail juge le CONTENU des
+  outils ; MCP-RachiDAR juge l'EXPOSITION et le comportement protocolaire
   observés sur le réseau.
 
 ### 1.5 arXiv 2609.19091 : visibilité de MCP pour les NIDS classiques
@@ -102,7 +102,7 @@ primaire sont marquées NON VÉRIFIÉ.
   détection : score de balise 0,0 et quasiment aucune alerte de contenu.
   L'auteur propose un standard d'indication réseau propre aux agents (ALPN
   dédié, en-têtes hors bande).
-- Lien avec MCP-SENTINEL : confirme qu'un NIDS générique ne voit pas MCP sans
+- Lien avec MCP-RachiDAR : confirme qu'un NIDS générique ne voit pas MCP sans
   règles dédiées, ce que comble notre paquet Zeek. Rejoint aussi notre
   constat sur `FREQUENCE_ANORMALE` : une cadence machine n'est pas, à elle
   seule, un indice de compromission (tests/fixtures/README.md).
@@ -120,7 +120,7 @@ primaire sont marquées NON VÉRIFIÉ.
   continue, dont « deploy passive network sensors to identify MCP traffic
   patterns » ; intégration aux playbooks de chasse ; indicateurs comme des
   hôtes non enregistrés exposant `/mcp`.
-- Lien avec MCP-SENTINEL : la politique déclarative (`policy/mcp_autorises.yml`)
+- Lien avec MCP-RachiDAR : la politique déclarative (`policy/mcp_autorises.yml`)
   joue le rôle du registre, la sonde passive celui du capteur, et
   `SERVEUR_NON_DECLARE` matérialise MCP09.
 
@@ -139,13 +139,13 @@ primaire sont marquées NON VÉRIFIÉ.
   ci-dessous viennent de cette lecture ; toute citation dans l'article sera
   revérifiée sur le PDF.
 
-Passages qui concernent directement MCP-SENTINEL :
+Passages qui concernent directement MCP-RachiDAR :
 
 1. **Page 14, « Scan local network for open or vulnerable MCP servers ».**
    Le guide distingue quatre catégories à rechercher. Correspondance avec
    nos alertes :
 
-   | Catégorie du guide | Alertes MCP-SENTINEL | Couverture |
+   | Catégorie du guide | Alertes MCP-RachiDAR | Couverture |
    |--------------------|----------------------|------------|
    | Serveurs non authentifiés | `AUTH_ABSENTE`, `INVENTAIRE_OUTILS_EXPOSE` | oui |
    | Serveurs vulnérables ou obsolètes | `REBINDING_DNS` (CVE-2025-66414), `DESYNC_EN_TETE_CORPS` (non-conformité), `VERSION_PROTOCOLE_OBSOLETE` | partielle : version du PROTOCOLE seulement, pas version du logiciel serveur |
@@ -164,7 +164,7 @@ Passages qui concernent directement MCP-SENTINEL :
 4. **Section « Poor or missing audit logs ».** Le guide recommande des
    journaux qui incluent les en-têtes HTTP et permettent de détecter des
    anomalies de protocole ; c'est ce qu'apporte le paquet
-   `zeek-mcp-sentinel` (présence d'authentification, en-têtes MCP, méthode
+   `zeek-mcp-rachidar` (présence d'authentification, en-têtes MCP, méthode
    et outil, sans secrets ni arguments).
 5. **Outils recommandés.** Pour le balayage du réseau local, le guide cite
    des scanners ACTIFS (MCP Scanner, Ramparts, CyberMCP, Proximity, décrits
@@ -172,7 +172,7 @@ Passages qui concernent directement MCP-SENTINEL :
    appsecco/vulnerable-mcp-servers-lab.
 
 Position honnête : la NSA recommande le balayage actif ; elle ne recommande
-pas MCP-SENTINEL ni la détection passive en tant que telle. MCP-SENTINEL se
+pas MCP-RachiDAR ni la détection passive en tant que telle. MCP-RachiDAR se
 présente comme un COMPLÉMENT passif à ces scanners : il couvre ce qu'un
 balayage ponctuel voit mal (serveurs éphémères ou à port changeant,
 comportement réel en production, désynchronisation, journaux exploitables
@@ -217,11 +217,11 @@ Vérifiés le 2026-10-27 sur leur dépôt GitHub (README et fichier LICENSE).
 | Ramparts | outils, ressources, prompts ; skills d'agents (YARA, analyse statique) | poste ou CI, cible MCP | actif (connexion au serveur) | sans objet | oui (Apache-2.0) |
 | Proximity (nova-proximity) | capacités du serveur évaluées par règles NOVA | poste, cible MCP | actif (connexion au serveur) | sans objet | oui (GPL-3.0) |
 | CyberMCP | sécurité d'API web (pas des serveurs MCP) | serveur MCP outil d'agent | actif (tests d'API) | sans objet | oui (MIT) |
-| **MCP-SENTINEL** | absence d'auth, rebinding DNS, inventaire exposé, désynchronisation en-tête/corps, version, serveur non déclaré, outil non autorisé, éphémérité | **réseau local** (PCAP ou Zeek) | **passif** | requis pour le contenu ; sinon métadonnées TLS (SNI, JA3) | **oui** (Apache-2.0) |
+| **MCP-RachiDAR** | absence d'auth, rebinding DNS, inventaire exposé, désynchronisation en-tête/corps, version, serveur non déclaré, outil non autorisé, éphémérité | **réseau local** (PCAP ou Zeek) | **passif** | requis pour le contenu ; sinon métadonnées TLS (SNI, JA3) | **oui** (Apache-2.0) |
 
 ## 3. Positionnement
 
-MCP-SENTINEL n'est pas l'approche recommandée par la NSA, qui préconise le
+MCP-RachiDAR n'est pas l'approche recommandée par la NSA, qui préconise le
 balayage actif (1.7, 1.8) : il se veut un complément passif à ces scanners.
 
 À notre connaissance, à la date du 24 octobre 2026, et dans le périmètre des
@@ -250,6 +250,6 @@ détection MCP. Ce qui ne l'a pas été : une revue systématique de la
 littérature et des produits commerciaux. La formulation doit rester prudente
 dans l'article.
 
-Limites propres à MCP-SENTINEL, à rappeler en regard : validation sur trafic
+Limites propres à MCP-RachiDAR, à rappeler en regard : validation sur trafic
 de laboratoire uniquement ; contenu invisible sans déchiffrement TLS ; aucune
 évaluation de performance sur trafic tiers à ce jour.

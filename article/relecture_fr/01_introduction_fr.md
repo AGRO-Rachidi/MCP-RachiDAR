@@ -60,8 +60,8 @@ parcours OAuth, par exemple, ressemble à une intrusion échouée, et un détect
 noie les analystes sous ce genre d'alertes. Quatrièmement, un capteur passif ne peut pas
 voir un serveur qui ne reçoit aucun trafic.
 
-Nous présentons MCP-SENTINEL, un capteur et une couche de gouvernance open source pour
-MCP. Deux capteurs passifs, un analyseur de captures de paquets et un paquet Zeek,
+Nous présentons MCP-RachiDAR, un capteur et une couche de gouvernance open source pour
+MCP. Par défaut, comme un radar passif, il repère ses cibles sans émettre le moindre signal. Deux capteurs passifs, un analyseur de captures de paquets et un paquet Zeek,
 appliquent un même jeu de règles aux deux époques du protocole. Ils comparent la méthode
 et la cible des en-têtes avec celles du corps, et signalent à la fois la tentative et
 son acceptation. Un modèle par constats range ensuite chaque détection brute dans l'un
@@ -71,7 +71,7 @@ d'indiquer quels serveurs, outils et versions du protocole il autorise. Enfin, u
 sonde active en lecture seule et un inventaire de poste fondé sur osquery couvrent ce
 que l'observation passive manque, et nous mesurons les angles morts de chaque source.
 
-Nous évaluons MCP-SENTINEL sur un corpus étiqueté qui comprend du trafic de clients SDK
+Nous évaluons MCP-RachiDAR sur un corpus étiqueté qui comprend du trafic de clients SDK
 officiels, sur deux captures de trafic tierces enregistrées avant l'existence de MCP, et
 sur dix serveurs tiers du registre officiel de MCP. Les deux capteurs produisent les
 détections attendues sur les 48 flux du corpus, avec et sans politique. Sur les captures

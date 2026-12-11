@@ -1,5 +1,5 @@
 // =============================================================================
-// MCP-SENTINEL, 9B.4 : dans quel ORDRE les SDK TypeScript officiels placent-ils
+// MCP-RachiDAR, 9B.4 : dans quel ORDRE les SDK TypeScript officiels placent-ils
 // leurs barrières (Host, lecture du JSON, jeton Bearer) ?
 //
 // Pourquoi : depuis M9.7, nos constats lisent un 400/422 comme « refus du

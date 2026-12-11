@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : validation fonctionnelle des deux sondes sur le corpus public
-datasets/mcp-sentinel-corpus-v1 (PCAP et Zeek, sans et avec politique).
+MCP-RachiDAR : validation fonctionnelle des deux sondes sur le corpus public
+datasets/mcp-rachidar-corpus-v1 (PCAP et Zeek, sans et avec politique).
 
 Pourquoi : les chiffres publiés dans la fiche technique doivent pouvoir être
 recalculés par n'importe qui, en une commande, à partir des fichiers publiés.
@@ -24,7 +24,7 @@ import mcp_fingerprint as m              # noqa: E402
 import zeek_parser as z                  # noqa: E402
 from politique import Politique          # noqa: E402
 
-CORPUS = os.path.join(RACINE, "datasets", "mcp-sentinel-corpus-v1")
+CORPUS = os.path.join(RACINE, "datasets", "mcp-rachidar-corpus-v1")
 
 
 def etiquettes_par_capture():

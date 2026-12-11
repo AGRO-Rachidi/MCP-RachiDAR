@@ -1,4 +1,4 @@
-# MCP-SENTINEL : outils de DÉVELOPPEMENT (tests, fuzzing, validation, audit)
+# MCP-RachiDAR : outils de DÉVELOPPEMENT (tests, fuzzing, validation, audit)
 #
 # Jamais nécessaires pour faire tourner l'outil. Installation (avec l'outil et la
 # recherche, comme la CI) : pip install --require-hashes -r requirements-ci.lock

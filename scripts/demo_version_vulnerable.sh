@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL, 9B.1 : version vulnérable CONNUE, puis mise à jour.
+# MCP-RachiDAR, 9B.1 : version vulnérable CONNUE, puis mise à jour.
 #
 # Le serveur de labo (SDK TypeScript officiel v2, cible ts-ordre-barrieres,
 # ouvert) ANNONCE l'identité d'un vrai paquet MCP du registre, touché par une

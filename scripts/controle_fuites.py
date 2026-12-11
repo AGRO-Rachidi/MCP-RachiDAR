@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : contrôle automatique des FUITES dans les fichiers publiés (M9).
+MCP-RachiDAR : contrôle automatique des FUITES dans les fichiers publiés (M9).
 
 POURQUOI. En M9.2, une capture du laboratoire contenait des annonces mDNS de la
 machine hôte (nom de la machine, service annoncé), relayées par le pont Docker.

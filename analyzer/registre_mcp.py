@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : usage de serveurs MCP PUBLICS connus (M9.2).
+MCP-RachiDAR : usage de serveurs MCP PUBLICS connus (M9.2).
 
 POURQUOI. Un poste interne qui parle à un serveur MCP public (SaaS) fait sortir
 des données de l'organisation vers un outil d'IA tiers, souvent sans que le SOC
@@ -118,7 +118,7 @@ def _autorises(politique_donnees):
 
 
 def _iso(ts):
-    """Horodatage ISO 8601 UTC, comme toutes les alertes de MCP-SENTINEL
+    """Horodatage ISO 8601 UTC, comme toutes les alertes de MCP-RachiDAR
     (Zeek donne des secondes depuis 1970, tls_metadata déjà une chaîne ISO)."""
     if isinstance(ts, (int, float)):
         return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
@@ -135,7 +135,7 @@ def _alerte(ts, client, serveur_ip, serveur_port, nom, preuve, entrees, registre
     else:
         type_, severite = TYPE, "BASSE"
     return {
-        "timestamp": _iso(ts), "source": "mcp-sentinel", "type": type_, "cve": None,
+        "timestamp": _iso(ts), "source": "mcp-rachidar", "type": type_, "cve": None,
         "severite": severite, "client_ip": client,
         "serveur_ip": serveur_ip, "serveur_port": serveur_port,
         "nom": nom, "preuve": preuve, "nom_evocateur_mcp": evocateur,

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : banc de mesure des ressources (M4.3).
+MCP-RachiDAR : banc de mesure des ressources (M4.3).
 
 Pourquoi : l'outil vise des SOC à ressources limitées. Il faut donc chiffrer
 ce qu'il consomme (débit en paquets par seconde, mémoire maximale, temps
@@ -19,7 +19,7 @@ ignorent (Zeek avec -C).
 Mesures :
   - sonde PCAP : /usr/bin/time -v (temps écoulé, mémoire résidente max) ;
   - sonde PCAP, ancienne lecture (rdpcap, tout en mémoire) : pour comparer ;
-  - Zeek 9.0.0 + zeek-mcp-sentinel : temps mesuré DANS le conteneur, mémoire
+  - Zeek 9.0.0 + zeek-mcp-rachidar : temps mesuré DANS le conteneur, mémoire
     maximale du cgroup du conteneur (memory.peak, qui inclut le cache de
     pages du fichier lu : majorant).
 
@@ -38,7 +38,7 @@ import sys
 import time
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CORPUS = os.path.join(RACINE, "datasets", "mcp-sentinel-corpus-v1", "captures")
+CORPUS = os.path.join(RACINE, "datasets", "mcp-rachidar-corpus-v1", "captures")
 SORTIE = os.path.join(RACINE, "mesures")
 PYTHON = os.environ.get("PYTHON", sys.executable)
 PORTS_SERVEURS = {6300, 6301, 6400, 6401, 8080, 9000}
@@ -107,7 +107,7 @@ def mesurer_pcap(chemin, ancienne_lecture=False):
 def mesurer_zeek(chemin):
     rel = os.path.relpath(chemin, RACINE)
     script = ("d=$(date +%s.%N); zeek -C -r /data/" + rel +
-              " /data/zeek-mcp-sentinel/scripts LogAscii::use_json=T >/dev/null 2>&1; "
+              " /data/zeek-mcp-rachidar/scripts LogAscii::use_json=T >/dev/null 2>&1; "
               "f=$(date +%s.%N); echo TEMPS $d $f; echo PIC $(cat /sys/fs/cgroup/memory.peak)")
     r = subprocess.run(["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
                         "-v", f"{RACINE}:/data:ro", "--tmpfs", "/out:mode=1777", "-w", "/out",

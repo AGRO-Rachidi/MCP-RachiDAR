@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, M10.5 : audit de la CHAÎNE D'APPROVISIONNEMENT.
+MCP-RachiDAR, M10.5 : audit de la CHAÎNE D'APPROVISIONNEMENT.
 
 Pourquoi une grille : la même, appliquée avant (score A, arbre d'avant M10.5) et
 après (score B), rend la mesure vérifiable par un tiers, comme en M10.3.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : des ÉVÉNEMENTS bruts aux CONSTATS (M9.7).
+MCP-RachiDAR : des ÉVÉNEMENTS bruts aux CONSTATS (M9.7).
 
 POURQUOI. Les sondes (PCAP, Zeek, proxy) lèvent un événement par requête
 suspecte. Deux défauts en découlaient (constat d'AGRO, M9.7) :
@@ -497,7 +497,7 @@ def construire(evenements, graphe=(), base_vuln="defaut"):
         if g["rattachement"] == "serveur" and cible in ep:
             identite = ep[cible][0][epo if epo is not None else 0]["valeurs"]
         sortie.append({
-            "id": ident, "source": "mcp-sentinel", "categorie": g["categorie"],
+            "id": ident, "source": "mcp-rachidar", "categorie": g["categorie"],
             "probleme": g["probleme"], "libelle": g["libelle"], "cve": g["cve"],
             "severite": g["severite"], "rattachement": g["rattachement"], "cible": cible,
             "serveurs": sorted(g["serveurs"]), "appelants": sorted(g["appelants"]),

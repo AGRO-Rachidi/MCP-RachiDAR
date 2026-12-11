@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : débit RÉEL des sondes sur une grosse capture (M6.1).
+# MCP-RachiDAR : débit RÉEL des sondes sur une grosse capture (M6.1).
 #
 # Objection traitée : le "24 Mb/s" annoncé venait de petites captures
 # amplifiées où le COÛT FIXE (démarrage du conteneur + init de Zeek) dominait.
@@ -21,7 +21,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 GROS="${1:-donnees_tierces/ctu-normal-32/2017-05-02_normal.pcap}"
-VIDE="datasets/mcp-sentinel-corpus-v1/negatifs-difficiles/negatif-geth.pcap"  # ~8 Ko
+VIDE="datasets/mcp-rachidar-corpus-v1/negatifs-difficiles/negatif-geth.pcap"  # ~8 Ko
 IMG_ZEEK="zeek/zeek:9.0.0"
 REPS="${REPS:-3}"
 PY="$HOME/anaconda3/bin/python"
@@ -37,7 +37,7 @@ mbps() { awk -v o="$OCTETS" -v t="$1" 'BEGIN{ if(t<=0){print "NA"} else printf "
 # capture (relatif à la racine), $2 = "pkg" pour charger notre paquet, sinon seul.
 zeek_passe() {
     local rel="$1" mode="$2" extra=""
-    [ "$mode" = "pkg" ] && extra="/data/zeek-mcp-sentinel/scripts"
+    [ "$mode" = "pkg" ] && extra="/data/zeek-mcp-rachidar/scripts"
     # M9.0 : le pic MÉMOIRE publié est désormais celui du PROCESSUS zeek (VmHWM,
     # relevé toutes les 0,2 s dans /proc), et non plus memory.peak du conteneur,
     # qui inclut le cache de la capture lue et dépend donc de l'état du cache

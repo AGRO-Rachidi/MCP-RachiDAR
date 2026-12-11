@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Génère les règles Sigma de MCP-SENTINEL sur les CONSTATS (M9.7).
+Génère les règles Sigma de MCP-RachiDAR sur les CONSTATS (M9.7).
 
 Depuis M9.7, l'analyste reçoit des constats (analyzer/constats.py) et non plus
 des événements bruts : une règle reconnaît un PROBLÈME (champ « probleme ») dans
@@ -145,15 +145,15 @@ def ecrire(fichier, ident, titre, desc, cat, problemes, sev, tags, niveau, fp, s
             ligne = "    "
         ligne += m + " "
     lignes.append(ligne.rstrip())
-    # Adresse du dépôt lue dans « git remote » (git@github.com:AGRO-Rachidi/MCP-Sentinel.git).
-    lignes += ["references:", "    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md",
-               "author: AGRO-Rachidi (MCP-SENTINEL)",
+    # Adresse du dépôt lue dans « git remote » (git@github.com:AGRO-Rachidi/MCP-RachiDAR.git).
+    lignes += ["references:", "    - https://github.com/AGRO-Rachidi/MCP-RachiDAR/blob/main/docs/SEVERITE.md",
+               "author: AGRO-Rachidi (MCP-RachiDAR)",
                f"date: {DATES.get(fichier, '2026-11-13' if fichier == 'mcp_version_vulnerable.yml' else '2026-11-10')}",
                f"modified: {MODIFIEES.get(fichier, '2026-11-10')}", "tags:",
                "    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md."]
     lignes += [f"    - {t}" for t in tags]
-    lignes += ["logsource:", "    product: mcp-sentinel", "    category: mcp-constat",
-               "detection:", "    selection:", "        source: mcp-sentinel",
+    lignes += ["logsource:", "    product: mcp-rachidar", "    category: mcp-constat",
+               "detection:", "    selection:", "        source: mcp-rachidar",
                f"        categorie: {cat}"]
     if len(problemes) == 1:
         lignes.append(f"        probleme: {problemes[0]}")

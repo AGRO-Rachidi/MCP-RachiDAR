@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : AGRÉGATION des alertes (M6.7.2).
+MCP-RachiDAR : AGRÉGATION des alertes (M6.7.2).
 
 Pourquoi : sur du trafic réel, une même faiblesse sur un même serveur lève la
 même alerte des centaines de fois (une par requête). Pour l'analyste, ce qui

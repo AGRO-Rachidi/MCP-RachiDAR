@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : trafic RÉEL contre mcp-pinot 3.0.1 (CVE-2026-49257, confused
+# MCP-RachiDAR : trafic RÉEL contre mcp-pinot 3.0.1 (CVE-2026-49257, confused
 # deputy), capturé dans le labo.
 #
 # Pourquoi : c'est la seule des trois CVE du labo dont la cible est le paquet

@@ -1,11 +1,11 @@
 # =============================================================================
-# MCP-SENTINEL : MA POLITIQUE
+# MCP-RachiDAR : MA POLITIQUE
 #
 # Ce fichier dit à l'outil ce qui est NORMAL chez vous. Tout ce qui s'en écarte
 # est signalé. Vous pouvez le laisser tel quel pour commencer : l'outil
 # dressera alors la liste de tous les serveurs MCP qu'il voit.
 #
-# Après chaque modification :  ./mcp-sentinel politique verifier
+# Après chaque modification :  ./mcp-rachidar politique verifier
 # Exemple complet :            policy/exemple_entreprise.yml
 # Guide :                      docs/ECRIRE_SA_POLITIQUE.md
 # =============================================================================

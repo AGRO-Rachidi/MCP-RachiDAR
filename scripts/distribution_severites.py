@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : distribution des alertes du corpus public par type, sévérité
+MCP-RachiDAR : distribution des alertes du corpus public par type, sévérité
 et résultat de la requête (ACCEPTE, REJETE, INCONNU).
 
 Pourquoi : mesurer l'effet d'un changement des règles de sévérité (M4.1)
@@ -20,7 +20,7 @@ sys.path[:0] = [os.path.join(RACINE, "analyzer")]
 import mcp_fingerprint as m   # noqa: E402
 from politique import Politique  # noqa: E402
 
-CORPUS = os.path.join(RACINE, "datasets", "mcp-sentinel-corpus-v1", "captures")
+CORPUS = os.path.join(RACINE, "datasets", "mcp-rachidar-corpus-v1", "captures")
 
 
 def main():

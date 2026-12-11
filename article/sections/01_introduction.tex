@@ -58,7 +58,8 @@ behavior resembles attack traffic. The \texttt{401} response that starts every O
 flow, for instance, looks like a failed intrusion, and a naive detector floods analysts
 with such alerts. Fourth, a passive sensor cannot see a server that receives no traffic.
 
-We present MCP-SENTINEL, an open-source sensor and governance layer for MCP. Two passive
+We present MCP-RachiDAR, an open-source sensor and governance layer for MCP. By default, like a passive radar,
+it detects targets without emitting any signal. Two passive
 sensors, a packet-capture analyzer and a Zeek package, apply one set of rules to both
 protocol epochs. They compare the method and target in the headers with those in the
 body, and report both the attempt and its acceptance. A finding model then sorts every
@@ -68,7 +69,7 @@ state which servers, tools and protocol versions it allows. Finally, a read-only
 probe and an endpoint inventory based on osquery cover what passive observation misses,
 and we measure the blind spots of each source.
 
-We evaluate MCP-SENTINEL on a labeled corpus that includes traffic from official SDK
+We evaluate MCP-RachiDAR on a labeled corpus that includes traffic from official SDK
 clients, on two third-party traffic captures recorded before MCP existed, and on ten
 third-party servers from the official MCP registry. Both sensors produce the expected
 detections on all 48 corpus flows, with and without a policy. On the third-party

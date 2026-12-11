@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, Couche 4 : Peuplement complet du graphe Neo4j
+MCP-RachiDAR, Couche 4 : Peuplement complet du graphe Neo4j
 
 Construit le graphe complet à 4 types de noeuds prévu par la conception du projet
 (section 3.5) : Host, MCPServer, Tool, Agent, reliés par EXPOSES,
@@ -14,15 +14,15 @@ qui les expose, quels outils sont accessibles") :
     (Agent)  -[:INVOKES]->  (Tool)
 
 Ce script lit DEUX fichiers produits par mcp_fingerprint.py :
-  - logs/mcp-sentinel.log : les alertes de sécurité (AUTH_ABSENTE, etc.)
+  - logs/mcp-rachidar.log : les alertes de sécurité (AUTH_ABSENTE, etc.)
   - logs/mcp-graph.log    : les événements de structure (AGENT_CONNECTE,
                             OUTIL_EXPOSE, OUTIL_INVOQUE)
 
 Usage :
   python3 neo4j_peupler.py
-  python3 neo4j_peupler.py logs/mcp-sentinel.log logs/mcp-graph.log
+  python3 neo4j_peupler.py logs/mcp-rachidar.log logs/mcp-graph.log
 
-Auteur : AGRO-Rachidi (MCP-SENTINEL)
+Auteur : AGRO-Rachidi (MCP-RachiDAR)
 """
 
 import os
@@ -72,7 +72,7 @@ def creer_contraintes(session):
 
 
 # ---------------------------------------------------------------------------
-# Traitement des alertes de sécurité (logs/mcp-sentinel.log)
+# Traitement des alertes de sécurité (logs/mcp-rachidar.log)
 # Identique à la version précédente, inchangé
 # ---------------------------------------------------------------------------
 
@@ -483,7 +483,7 @@ TRAITEMENTS_GRAPHE = {
 
 def afficher_resume(session):
     print("\n" + "=" * 68)
-    print("  RÉSUMÉ DU GRAPHE NEO4J, MCP-SENTINEL (Host/Server/Tool/Agent)")
+    print("  RÉSUMÉ DU GRAPHE NEO4J, MCP-RachiDAR (Host/Server/Tool/Agent)")
     print("=" * 68)
 
     compte = session.run("""
@@ -529,7 +529,7 @@ def lire_jsonl(chemin):
 
 
 def main():
-    chemin_alertes = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("logs/mcp-sentinel.log")
+    chemin_alertes = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("logs/mcp-rachidar.log")
     chemin_graphe  = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("logs/mcp-graph.log")
 
     if not PASSWORD:

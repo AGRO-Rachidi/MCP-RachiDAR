@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : fusion de plusieurs captures PCAP en une seule, par horodatage.
+MCP-RachiDAR : fusion de plusieurs captures PCAP en une seule, par horodatage.
 
 Pourquoi : la capture se fait sans sudo, en attachant un conteneur tcpdump à
 l'espace réseau de CHAQUE cible. On obtient donc un fichier par cible. Pour

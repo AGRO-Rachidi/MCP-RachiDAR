@@ -1,5 +1,5 @@
 // =============================================================================
-// MCP-SENTINEL, tableau de bord : script de la page (M10.2).
+// MCP-RachiDAR, tableau de bord : script de la page (M10.2).
 // Sorti de la page pour que la politique CSP interdise TOUT script en ligne.
 // Aucun gestionnaire « onclick » : un seul écouteur lit les attributs
 // data-action ; les valeurs venues des données (adresse, port) passent par des
@@ -85,7 +85,7 @@ async function chargerAlertes(filtre){
     // ALERTES CLIENT ; les événements bruts restent sur /api/alertes.
     const url=filtreActif?"/api/constats?severite="+filtreActif:"/api/constats";
     const d=await(await fetch(url)).json();
-    if(!d.constats.length){c.innerHTML='<div class="empty">'+(d.evenements_bruts?"Aucun constat pour ce filtre.":"Aucune analyse pour l'instant, ou rien trouv\u00e9. Pour analyser une capture : <code>./mcp-sentinel analyser capture.pcap</code>")+'</div>';return;}
+    if(!d.constats.length){c.innerHTML='<div class="empty">'+(d.evenements_bruts?"Aucun constat pour ce filtre.":"Aucune analyse pour l'instant, ou rien trouv\u00e9. Pour analyser une capture : <code>./mcp-rachidar analyser capture.pcap</code>")+'</div>';return;}
     const col={CRITIQUE:"var(--critique)",HAUTE:"var(--haute)",MOYENNE:"var(--moyenne)",BASSE:"var(--text-dim)"};
     c.innerHTML=d.constats.map(k=>{
       const ts=dateCourte(k.derniere);
@@ -184,7 +184,7 @@ async function chargerHealth(){
   g.innerHTML='<div class="health-item"><span class="spinner"></span> V\u00e9rification\u2026</div>';
   try{
     const d=await(await fetch("/api/health")).json();
-    const items=[{label:"Neo4j",ok:d.neo4j,desc:"Base de l'inventaire et du graphe (facultative)"},{label:"Logs alertes",ok:d.log_alertes,desc:"Fichier mcp-sentinel.log"},{label:"Docker",ok:d.docker,desc:"Action \u00ab isoler \u00bb seulement (facultative)"}];
+    const items=[{label:"Neo4j",ok:d.neo4j,desc:"Base de l'inventaire et du graphe (facultative)"},{label:"Logs alertes",ok:d.log_alertes,desc:"Fichier mcp-rachidar.log"},{label:"Docker",ok:d.docker,desc:"Action \u00ab isoler \u00bb seulement (facultative)"}];
     g.innerHTML=items.map(i=>'<div class="health-item '+(i.ok?"health-ok":"health-err")+'"><span style="font-size:1.1rem">'+(i.ok?"\u2705":"\u274c")+'</span><div><div style="font-weight:600;font-size:.82rem">'+i.label+'</div><div style="font-size:.74rem;color:var(--text-dim)">'+i.desc+'</div></div></div>').join("");
   }catch(e){g.innerHTML='<div class="health-item health-err">&#10060; Impossible de v&#233;rifier</div>';}
 }

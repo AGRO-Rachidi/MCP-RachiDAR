@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : politique déclarative des serveurs MCP autorisés (gouvernance).
+MCP-RachiDAR : politique déclarative des serveurs MCP autorisés (gouvernance).
 
 Pourquoi : les règles de détection disent si une requête est dangereuse ;
 elles ne peuvent pas dire si un serveur a le DROIT d'exister, ni si un outil
@@ -216,7 +216,7 @@ def alertes_politique_requete(politique, serveur, client, methode, version,
         return []
     alertes = []
     base = {
-        "timestamp": ts, "source": "mcp-sentinel", "cve": None,
+        "timestamp": ts, "source": "mcp-rachidar", "cve": None,
         "serveur_ip": serveur[0], "serveur_port": serveur[1],
         "client_ip": client[0], "client_port": client[1],
         "methode": methode,
@@ -250,7 +250,7 @@ def alertes_serveurs_non_declares(politique, serveurs, ts):
     for (ip, port), hosts in sorted(serveurs.items(), key=lambda kv: str(kv[0])):
         if politique.entree_pour(ip, port, hosts) is None:
             alertes.append({
-                "timestamp": ts, "source": "mcp-sentinel",
+                "timestamp": ts, "source": "mcp-rachidar",
                 "type": "SERVEUR_NON_DECLARE", "cve": None, "severite": "HAUTE",
                 "serveur_ip": ip, "serveur_port": port,
                 "hosts_observes": sorted(h for h in hosts if h),

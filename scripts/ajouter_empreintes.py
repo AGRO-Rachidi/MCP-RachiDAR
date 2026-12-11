@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, M10.5 : ajoute les empreintes SHA-256 à une liste de versions résolues.
+MCP-RachiDAR, M10.5 : ajoute les empreintes SHA-256 à une liste de versions résolues.
 
 Pourquoi : « pip-compile --generate-hashes » a échoué quatre fois sur un réseau lent
 (délais dépassés sur files.pythonhosted.org). La résolution SEULE prend une minute ;

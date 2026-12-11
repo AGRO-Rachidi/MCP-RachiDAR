@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : évaluation sur trafic NÉGATIF tiers (M4.4).
+MCP-RachiDAR : évaluation sur trafic NÉGATIF tiers (M4.4).
 
 Vérité terrain : la capture tierce date d'avant la création de MCP
 (novembre 2024). Elle ne contient aucun serveur MCP ; toute alerte MCP y est
@@ -32,7 +32,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(RACINE, "analyzer")]
 import mcp_fingerprint as m   # noqa: E402
 
-CORPUS = os.path.join(RACINE, "datasets", "mcp-sentinel-corpus-v1", "captures")
+CORPUS = os.path.join(RACINE, "datasets", "mcp-rachidar-corpus-v1", "captures")
 
 
 def _entete_et_records(chemin):

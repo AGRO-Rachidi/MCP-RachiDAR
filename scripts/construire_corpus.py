@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : assemblage du jeu de données public mcp-sentinel-corpus-v1.
+MCP-RachiDAR : assemblage du jeu de données public mcp-rachidar-corpus-v1.
 
 Pourquoi un script : un jeu de données publié doit pouvoir être reconstruit
 et vérifié. Ce script part des captures réelles et de leurs étiquettes
@@ -21,7 +21,7 @@ import os
 import shutil
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CORPUS = os.path.join(RACINE, "datasets", "mcp-sentinel-corpus-v1")
+CORPUS = os.path.join(RACINE, "datasets", "mcp-rachidar-corpus-v1")
 FIXTURES = os.path.join(RACINE, "tests", "fixtures")
 
 # capture du corpus -> (fixture source, époque du protocole)

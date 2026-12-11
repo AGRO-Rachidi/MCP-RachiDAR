@@ -1,11 +1,12 @@
-# MCP-SENTINEL
+# MCP-RachiDAR
 
 **Find the MCP servers running on your network, and know which ones are dangerous.**
-A passive, open-source detector for security teams with limited resources.
+A passive, open-source detector for security teams with limited resources. Like a passive radar, by default
+it locates hidden targets by listening, without emitting anything.
 Version française : [README.fr.md](README.fr.md) · [Guide utilisateur](docs/GUIDE_UTILISATEUR.md)
 
 MCP (Model Context Protocol) lets AI agents use your company's tools and data. Anyone can start an
-MCP server on a laptop in one command, often with no password. MCP-SENTINEL watches network traffic
+MCP server on a laptop in one command, often with no password. MCP-RachiDAR watches network traffic
 and tells you:
 
 - which MCP servers exist, including those nobody declared;
@@ -20,21 +21,21 @@ It only listens. It sends nothing to the network by default, and nothing leaves 
 Linux, Python 3.10 or later (tested on 3.12), about 60 MB of disk. No Docker needed.
 
 ```bash
-git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git && cd MCP-Sentinel
-./mcp-sentinel installer      # one-time setup
-./mcp-sentinel demo           # see it work on a sample capture
-./mcp-sentinel tableau        # open the dashboard: http://127.0.0.1:5000
+git clone https://github.com/AGRO-Rachidi/MCP-RachiDAR.git && cd MCP-RachiDAR
+./mcp-rachidar installer      # one-time setup
+./mcp-rachidar demo           # see it work on a sample capture
+./mcp-rachidar tableau        # open the dashboard: http://127.0.0.1:5000
 ```
 
 | You want to | Command |
 |---|---|
-| Analyze a capture file | `./mcp-sentinel analyser capture.pcap` |
-| Watch a network card live | `./mcp-sentinel surveiller eth0` |
-| Say what is allowed on your network | `./mcp-sentinel politique creer` |
-| Check your policy for mistakes | `./mcp-sentinel politique verifier` |
-| Send findings to a SIEM (Wazuh) | `./mcp-sentinel siem` ([docs/WAZUH.md](docs/WAZUH.md)) |
-| Fix a problem | `./mcp-sentinel docteur` |
-| Update / remove | `./mcp-sentinel mettre-a-jour` / `desinstaller` |
+| Analyze a capture file | `./mcp-rachidar analyser capture.pcap` |
+| Watch a network card live | `./mcp-rachidar surveiller eth0` |
+| Say what is allowed on your network | `./mcp-rachidar politique creer` |
+| Check your policy for mistakes | `./mcp-rachidar politique verifier` |
+| Send findings to a SIEM (Wazuh) | `./mcp-rachidar siem` ([docs/WAZUH.md](docs/WAZUH.md)) |
+| Fix a problem | `./mcp-rachidar docteur` |
+| Update / remove | `./mcp-rachidar mettre-a-jour` / `desinstaller` |
 
 Command names and messages are in French; an English interface is planned.
 
@@ -55,7 +56,7 @@ MCP. It has not been evaluated on enterprise MCP traffic. Results and limits:
 
 ## For researchers
 
-Labeled corpus (CC BY 4.0): [datasets/mcp-sentinel-corpus-v1](datasets/mcp-sentinel-corpus-v1/DATASHEET.md).
+Labeled corpus (CC BY 4.0): [datasets/mcp-rachidar-corpus-v1](datasets/mcp-rachidar-corpus-v1/DATASHEET.md).
 Reproduction: [docs/REPRODUCTIBILITE.md](docs/REPRODUCTIBILITE.md). Citation: [CITATION.cff](CITATION.cff).
 
 The vulnerable targets of the laboratory never start by themselves: they require

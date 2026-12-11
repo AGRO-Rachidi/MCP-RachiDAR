@@ -1,4 +1,4 @@
-# Anatomie de MCP-SENTINEL, expliquée pas à pas
+# Anatomie de MCP-RachiDAR, expliquée pas à pas
 
 Ce document explique le projet de bout en bout, pour quelqu'un qui débute. Il
 sert de support aux séances d'explication. Chaque couche a une analogie, puis
@@ -10,7 +10,7 @@ relecteur poserait avec sa réponse.
 Les agents IA se branchent aux outils internes d'une entreprise via des
 serveurs MCP. Mal configurés, ces serveurs deviennent des portes d'entrée. Le
 développeur voit son code ; l'analyste SOC, lui, ne voit que le réseau.
-MCP-SENTINEL donne à l'analyste un moyen de repérer ces serveurs depuis le
+MCP-RachiDAR donne à l'analyste un moyen de repérer ces serveurs depuis le
 réseau, sans agent sur les machines.
 
 ## Le flux de données, en schéma
@@ -60,7 +60,7 @@ tourne.
   en-têtes `Mcp-Method`, `Mcp-Name`, `MCP-Protocol-Version`.
 - **Composants** : `mcp_fingerprint.py` (lit un PCAP, en flux, avec
   réassemblage TCP) ; `zeek_parser.py` (lit les journaux Zeek) ; le paquet
-  `zeek-mcp-sentinel/` qui ajoute à `http.log` les champs MCP nécessaires.
+  `zeek-mcp-rachidar/` qui ajoute à `http.log` les champs MCP nécessaires.
 - **Pourquoi deux sondes** : l'analyste travaille parfois sur une capture
   (enquête), parfois sur du Zeek déjà déployé (surveillance continue).
 - **Pourquoi le réassemblage** : sur du vrai trafic, un message HTTP arrive en
@@ -212,7 +212,7 @@ Depuis la première version de ce document :
 
 ## Mise à jour (mission 9 : découverte hybride et visibilité sous chiffrement)
 
-L'image du gardien : jusqu'ici, MCP-SENTINEL était une caméra (il regarde passer
+L'image du gardien : jusqu'ici, MCP-RachiDAR était une caméra (il regarde passer
 le trafic). La mission 9 lui ajoute trois autres sens, et un carnet qui
 rassemble ce qu'ils voient.
 
@@ -257,7 +257,7 @@ rassemble ce qu'ils voient.
 ## Mise à jour (mission 9-bis : consolidation des constats)
 
 - **La carte d'identité des serveurs** (9B.5) : quand un serveur dit son nom et sa
-  version, ou montre son certificat, MCP-SENTINEL les note. Deux logiciels qui se
+  version, ou montre son certificat, MCP-RachiDAR les note. Deux logiciels qui se
   succèdent à la même adresse ne sont plus mélangés dans le même dossier. Mais une
   carte d'identité MCP est DÉCLARATIVE : le serveur l'écrit lui-même (2 serveurs
   tiers sur 8 annonçaient une version fausse).

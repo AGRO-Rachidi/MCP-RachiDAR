@@ -8,8 +8,8 @@ description: >
     c'est le début normal du parcours d'autorisation OAuth. Exemple de la classe
     (pas une attribution) : CVE-2025-49596 (MCP Inspector).
 references:
-    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
-author: AGRO-Rachidi (MCP-SENTINEL)
+    - https://github.com/AGRO-Rachidi/MCP-RachiDAR/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-RachiDAR)
 date: 2026-09-18
 modified: 2026-11-13
 tags:
@@ -17,11 +17,11 @@ tags:
     - attack.initial-access
     - attack.t1190
 logsource:
-    product: mcp-sentinel
+    product: mcp-rachidar
     category: mcp-constat
 detection:
     selection:
-        source: mcp-sentinel
+        source: mcp-rachidar
         categorie: constat
         probleme: ACCES_SANS_AUTH
     condition: selection

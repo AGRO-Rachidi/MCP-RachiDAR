@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL, 9B.4 (seconde partie) : ordre des barrières d'un serveur TIERS.
+# MCP-RachiDAR, 9B.4 (seconde partie) : ordre des barrières d'un serveur TIERS.
 #
 # Parmi les dix serveurs tiers de M9.6, un seul exige un jeton : s03
 # (@aventurevc/mcp-server 0.8.408, Apache-2.0), qui répondait 401 Bearer. C'est

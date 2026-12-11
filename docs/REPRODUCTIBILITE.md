@@ -1,6 +1,6 @@
 # Reproductibilité et artefacts
 
-Ce document situe MCP-SENTINEL par rapport au standard d'évaluation d'artefacts
+Ce document situe MCP-RachiDAR par rapport au standard d'évaluation d'artefacts
 le plus courant en informatique, l'ACM Artifact Review and Badging
 (https://www.acm.org/publications/policies/artifact-review-badging/), qui définit
 les badges Artifacts Available, Functional, Reusable et Results Reproduced. Le

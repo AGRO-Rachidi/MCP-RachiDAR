@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, M9.6 : serveurs MCP ÉCRITS PAR D'AUTRES, pris dans le registre.
+MCP-RachiDAR, M9.6 : serveurs MCP ÉCRITS PAR D'AUTRES, pris dans le registre.
 
 Sélection (fixée AVANT tout essai, docs/SERVEURS_TIERS.md) : paquets npm ou PyPI
 du registre officiel déclarant un transport streamable-http à URL locale, sans

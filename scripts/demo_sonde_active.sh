@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : démonstration M9.1, sonde PASSIVE puis sonde ACTIVE.
+# MCP-RachiDAR : démonstration M9.1, sonde PASSIVE puis sonde ACTIVE.
 #
 # Question : que voit la sonde passive d'un serveur MCP en HTTPS sans proxy,
 # et la sonde active comble-t-elle ce trou SANS contourner l'authentification ?
@@ -90,10 +90,10 @@ sleep 2
 docker stop -t 2 capture-passif "$CLIENT" >/dev/null 2>&1
 cat "$M/trafic_client.jsonl"
 
-echo "[4/7] Sonde PASSIVE : Zeek + paquet MCP-SENTINEL sur la capture"
+echo "[4/7] Sonde PASSIVE : Zeek + paquet MCP-RachiDAR sur la capture"
 docker run --rm --user "$(id -u):$(id -g)" -v "$ROOT:/data:ro" \
     -v "$M/zeek/passif:/out" -w /out zeek/zeek:9.0.0 \
-    zeek -C -r "/data/$SORTIE_REL/pcap/passif.pcap" /data/zeek-mcp-sentinel/scripts \
+    zeek -C -r "/data/$SORTIE_REL/pcap/passif.pcap" /data/zeek-mcp-rachidar/scripts \
     LogAscii::use_json=T >/dev/null 2>&1
 touch "$M/zeek/passif/http.log" "$M/zeek/passif/ssl.log"
 "$PY" analyzer/zeek_parser.py "$M/zeek/passif/http.log" -p policy/mcp_autorises.yml \
@@ -146,6 +146,6 @@ docker run --rm -v "$M/pcap":/p --entrypoint tcpdump "$IMG_CAPTURE" -nr /p/actif
     "host 192.0.2.10" 2>/dev/null | wc -l | sed 's/^/    paquets vers 192.0.2.10 (hors plage) : /'
 docker run --rm --user "$(id -u):$(id -g)" -v "$ROOT:/data:ro" \
     -v "$M/zeek/actif:/out" -w /out zeek/zeek:9.0.0 \
-    zeek -C -r "/data/$SORTIE_REL/pcap/actif.pcap" /data/zeek-mcp-sentinel/scripts \
+    zeek -C -r "/data/$SORTIE_REL/pcap/actif.pcap" /data/zeek-mcp-rachidar/scripts \
     LogAscii::use_json=T >/dev/null 2>&1
 echo "[FIN] sorties dans $M ; synthèse : python scripts/analyser_sonde_active.py $SORTIE_REL"

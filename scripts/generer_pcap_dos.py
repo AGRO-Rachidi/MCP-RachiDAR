@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, M10.4 et M10.6 : capture de DÉNI DE SERVICE par trafic malformé.
+MCP-RachiDAR, M10.4 et M10.6 : capture de DÉNI DE SERVICE par trafic malformé.
 
 Trafic GÉNÉRÉ PAR NOUS (synthétique, adresses du labo), jamais du trafic tiers.
 Six connexions TCP complètes (poignée de main, données, FIN), dans cet ordre ;

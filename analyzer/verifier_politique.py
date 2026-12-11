@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MCP-SENTINEL : vérificateur de politique (audit d'expérience utilisateur du 2026-12-10).
+"""MCP-RachiDAR : vérificateur de politique (audit d'expérience utilisateur du 2026-12-10).
 
 Pourquoi : une faute de frappe (« serveur: » au lieu de « serveurs: ») était acceptée en
 silence. L'outil tournait sans la règle que l'utilisateur croyait avoir écrite : c'est pire
@@ -66,10 +66,10 @@ def verifier(donnees):
                        + (f" Vouliez-vous dire « {proche[0]} » ?" if proche else ""))
 
     if donnees is None:
-        return [("ERREUR", "le fichier est vide. Partez du modèle : ./mcp-sentinel politique creer")]
+        return [("ERREUR", "le fichier est vide. Partez du modèle : ./mcp-rachidar politique creer")]
     if not isinstance(donnees, dict):
         return [("ERREUR", "le fichier doit contenir des lignes « clé: valeur ». Partez du modèle : "
-                           "./mcp-sentinel politique creer")]
+                           "./mcp-rachidar politique creer")]
     cles(donnees, CLES, "Fichier")
     for k in LISTES:
         if donnees.get(k) is not None and not isinstance(donnees[k], list):
@@ -164,7 +164,7 @@ def verifier_fichier(chemin):
         with open(chemin, encoding="utf-8") as f:
             donnees = yaml.safe_load(f)
     except FileNotFoundError:
-        return [("ERREUR", f"fichier introuvable : {chemin}. Pour en créer un : ./mcp-sentinel politique creer")]
+        return [("ERREUR", f"fichier introuvable : {chemin}. Pour en créer un : ./mcp-rachidar politique creer")]
     except (OSError, UnicodeDecodeError) as e:
         return [("ERREUR", f"fichier illisible : {e}")]
     except yaml.YAMLError as e:

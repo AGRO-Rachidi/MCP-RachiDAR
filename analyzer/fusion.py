@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : FUSION des vues (M9.5).
+MCP-RachiDAR : FUSION des vues (M9.5).
 
 POURQUOI. Depuis la mission 9, un même serveur MCP peut être vu par cinq
 sources : sondes passives (PCAP, Zeek), journal de proxy, sonde active, agent

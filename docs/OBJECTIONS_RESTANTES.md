@@ -258,7 +258,7 @@ NON VÉRIFIÉ par un juriste.
 ## 15. Le registre MCP est à publication ouverte : empoisonnement et noms génériques
 Gravité : MODÉRÉE. Statut : OUVERTE (posture pentesteur, mission 9). N'importe
 qui peut publier dans le registre un serveur dont l'URL distante est celle d'un
-domaine très fréquenté ; MCP-SENTINEL signalerait alors chaque visite de ce
+domaine très fréquenté ; MCP-RachiDAR signalerait alors chaque visite de ce
 domaine. Constaté dans l'instantané du 2026-11-09 : `huggingface.co` (site visité
 quotidiennement par les développeurs) y figure comme point d'accès MCP ; 74 % des
 noms indexés sont génériques ; certains hôtes servent des milliers d'entrées.
@@ -330,7 +330,7 @@ d'événements en AJOUT SEUL (création, hausse, clôture), règles du manager W
 validées par wazuh-logtest (16 événements, 16 bonnes règles). Reste : la lecture
 du fichier par le collecteur de Wazuh (logcollector) n'a pas été mesurée (manager
 seul, sans agent). Texte d'origine (M9.7) : Le pipeline
-VIDE puis réécrit `logs/mcp-sentinel-constats.log` à chaque passage
+VIDE puis réécrit `logs/mcp-rachidar-constats.log` à chaque passage
 (scripts/run_pipeline.sh). Un collecteur qui suit la fin d'un fichier (Wazuh)
 pourrait relire tous les constats à chaque passage (doublons) ou en manquer
 après la troncature : comportement NON VÉRIFIÉ (les conteneurs Wazuh de la

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : sonde ACTIVE de confirmation (M9.1).
+MCP-RachiDAR : sonde ACTIVE de confirmation (M9.1).
 
 POURQUOI. La sonde passive a deux angles morts majeurs : le trafic chiffré sans
 point de terminaison TLS (elle ne voit que la poignée de main) et le serveur
@@ -77,7 +77,7 @@ CHEMINS_DEFAUT = ["/mcp"]           # chemin conventionnel des SDK officiels
 PORTS_EXCLUS_DEFAUT = [22, 25, 53, 110, 143, 389, 445, 636, 3306, 5432, 6379, 7687]
 
 META = {"io.modelcontextprotocol/protocolVersion": VERSION_MODERNE,
-        "io.modelcontextprotocol/clientInfo": {"name": "mcp-sentinel-sonde-active",
+        "io.modelcontextprotocol/clientInfo": {"name": "mcp-rachidar-sonde-active",
                                                "version": "1.0"},
         "io.modelcontextprotocol/clientCapabilities": {}}
 
@@ -182,7 +182,7 @@ def requete(garde, journal, cible, methode, chemin, corps=None, entetes=None,
     ip, port, tls = cible["ip"], int(cible["port"]), cible.get("tls", False)
     hote = cible.get("hote")
     e = {"Host": f"{hote}:{port}" if hote else f"{ip}:{port}",
-         "User-Agent": "mcp-sentinel-sonde-active/1.0"}
+         "User-Agent": "mcp-rachidar-sonde-active/1.0"}
     e.update(entetes or {})
     base = {"cible": f"{ip}:{port}", "tls": tls, "methode_http": methode,
             "chemin": chemin, "host_envoye": e["Host"], "motif": motif,

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : capture de trafic produit par un VRAI client MCP (M7.1).
+# MCP-RachiDAR : capture de trafic produit par un VRAI client MCP (M7.1).
 #
 # POURQUOI. Le corpus v1.3 est forgé par nous (payloads JSON-RPC envoyés par
 # curl vers de vrais serveurs). Un relecteur peut objecter : « vos sondes
@@ -25,7 +25,7 @@
 # Exemple :
 #   bash scripts/capturer_clients_reels.sh target-dnsrebind-vuln \
 #        sentinel-target-dnsrebind-vuln 6300 echo message \
-#        datasets/mcp-sentinel-corpus-v1/clients-reels/dnsrebind-vuln.pcap
+#        datasets/mcp-rachidar-corpus-v1/clients-reels/dnsrebind-vuln.pcap
 # =============================================================================
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -35,7 +35,7 @@ CIBLE="${2:?nom du conteneur cible}"
 PORT="${3:?port du serveur}"
 OUTIL="${4:-echo}"
 ARG="${5:-message}"
-SORTIE="${6:-datasets/mcp-sentinel-corpus-v1/clients-reels/${SERVICE}.pcap}"
+SORTIE="${6:-datasets/mcp-rachidar-corpus-v1/clients-reels/${SERVICE}.pcap}"
 
 IMAGE_NODE="node:22.20.0-bookworm-slim"
 IMAGE_CAPTURE="mcp-sentinel-capture:4.99.4"

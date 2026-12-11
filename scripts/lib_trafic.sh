@@ -1,5 +1,5 @@
 # =============================================================================
-# MCP-SENTINEL : fonctions communes de génération et de capture de trafic réel.
+# MCP-RachiDAR : fonctions communes de génération et de capture de trafic réel.
 #
 # Pourquoi une bibliothèque : plusieurs scripts (trafic de démonstration,
 # trafic révision 2026-07-28, jeu de données) capturent de la même façon. Un

@@ -164,7 +164,7 @@ def main():
             "--cap-add=NET_RAW", "--cap-add=NET_ADMIN",
             "-v", f"{RACINE}:/data:ro", "-v", f"{sortie}/zeek:/out", "-w", "/out",
             IMAGE_ZEEK, "zeek", "-C", "-i", pont,
-            "/data/zeek-mcp-sentinel/scripts", "LogAscii::use_json=T"])
+            "/data/zeek-mcp-rachidar/scripts", "LogAscii::use_json=T"])
         for nom, ip in (("m7b1-client", IP_CLIENT), ("m7b1-scanner", IP_SCANNER)):
             sh(["docker", "run", "-d", "--rm", "--name", nom, "--network", RESEAU,
                 "--ip", ip, "-v", f"{RACINE}/scripts:/s", "-w", "/s",

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : chaîne complète de traitement, de la capture au dashboard.
+# MCP-RachiDAR : chaîne complète de traitement, de la capture au dashboard.
 #
 # Pourquoi ce script : rejouer la chaîne des couches 2 à 5 dans le bon ordre,
 # de façon reproductible et commentée, sur un PCAP donné (par défaut la fixture
@@ -29,7 +29,7 @@ while [ $# -gt 0 ]; do
         *) PCAP="$1"; shift ;;
     esac
 done
-LOG_ALERTES="logs/mcp-sentinel.log"
+LOG_ALERTES="logs/mcp-rachidar.log"
 LOG_GRAPHE="logs/mcp-graph.log"
 # Interpréteur Python : surchargeable (PYTHON=~/anaconda3/bin/python ...) quand
 # scapy n'est installé que dans un environnement particulier.
@@ -55,20 +55,20 @@ done
     --logfile "$LOG_ALERTES" \
     --graphlog "$LOG_GRAPHE" \
     --politique "$POLITIQUE" \
-    --output logs/mcp-sentinel-rapport.json
+    --output logs/mcp-rachidar-rapport.json
 echo "      Événements bruts -> $LOG_ALERTES ; graphe -> $LOG_GRAPHE"
 # M9.7 : les CONSTATS (un par serveur et problème, ou par poste client pour une
 # intention malveillante refusée) sont ce que l'analyste, Wazuh et les règles
 # Sigma (catégorie mcp-constat) consomment ; les événements bruts restent pour
 # l'enquête.
-LOG_CONSTATS="${LOG_CONSTATS:-logs/mcp-sentinel-constats.log}"
+LOG_CONSTATS="${LOG_CONSTATS:-logs/mcp-rachidar-constats.log}"
 : > "$LOG_CONSTATS"
 "$PY" analyzer/constats.py "$LOG_ALERTES" -g "$LOG_GRAPHE" -o "$LOG_CONSTATS"
 echo "      Constats (état, réécrit à chaque passage) -> $LOG_CONSTATS"
 # 9B.3 : ce que le SIEM (Wazuh) doit suivre, c'est ce journal d'ÉVÉNEMENTS en
 # AJOUT SEUL (création, hausse de sévérité, clôture d'un constat), jamais
 # l'instantané ci-dessus. L'état entre deux passages est gardé à côté.
-LOG_EVT_CONSTATS="${LOG_EVT_CONSTATS:-logs/mcp-sentinel-constats-evenements.log}"
+LOG_EVT_CONSTATS="${LOG_EVT_CONSTATS:-logs/mcp-rachidar-constats-evenements.log}"
 # Décision 4 : délai de clôture lu dans la politique (défaut 24 h).
 DELAI_CLOTURE=$("$PY" -c "import sys; sys.path.insert(0, 'analyzer'); from politique import Politique; print(Politique.charger('$POLITIQUE').delai_cloture)")
 "$PY" analyzer/transitions_constats.py "$LOG_CONSTATS" --etat logs/etat-constats.json \

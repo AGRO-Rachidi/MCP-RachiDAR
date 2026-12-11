@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : démonstration M9.3, inventaire d'un POSTE par osquery.
+# MCP-RachiDAR : démonstration M9.3, inventaire d'un POSTE par osquery.
 #
 #   1. poste simulé jetable (targets/poste-simule) : une utilisatrice, cinq
 #      fichiers de configuration MCP, trois VRAIS serveurs MCP (stdio, HTTP sur
 #      toutes les interfaces, HTTP sur la boucle locale), deux leurres ;
-#   2. osquery interroge le poste avec le pack (osquery/mcp_sentinel_pack.conf) ;
+#   2. osquery interroge le poste avec le pack (osquery/mcp_rachidar_pack.conf) ;
 #   3. analyzer/osquery_parser.py en tire des événements de graphe ;
 #   4. ces événements sont versés dans Neo4j (même graphe que les sondes réseau)
 #      et relus par une requête Cypher ;
 #   5. contrôle de minimisation : le FAUX secret de test ne doit figurer dans
-#      aucune sortie de MCP-SENTINEL.
+#      aucune sortie de MCP-RachiDAR.
 # Usage : bash scripts/demo_osquery.sh   (sortie : mesures/m9.3/)
 # =============================================================================
 set -u
@@ -75,6 +75,6 @@ docker compose stop neo4j >/dev/null 2>&1
 echo "[5/5] Minimisation : le faux secret de test dans les sorties"
 printf '    résultats BRUTS d osquery (sur le poste) : %s fichier(s)\n' \
     "$(grep -l NEPASCOPIER "$M"/sortie/poste-alice/*.json 2>/dev/null | wc -l)"
-printf '    événements MCP-SENTINEL : %s occurrence(s)\n' \
+printf '    événements MCP-RachiDAR : %s occurrence(s)\n' \
     "$(grep -c NEPASCOPIER "$M/evenements_poste.jsonl")"
 echo "[FIN] sorties dans $M"

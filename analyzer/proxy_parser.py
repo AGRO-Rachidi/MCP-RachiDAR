@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-MCP-SENTINEL : troisième sonde, les journaux d'un PROXY INVERSE (M8.2).
+MCP-RachiDAR : troisième sonde, les journaux d'un PROXY INVERSE (M8.2).
 
 POURQUOI. Sans déchiffrement, le TLS rend les deux autres sondes aveugles au
 contenu (objection 1). Un proxy inverse qui TERMINE le TLS voit la requête en
@@ -243,7 +243,7 @@ def analyser_journal_proxy(chemin, chemin_log=None, politique=None,
 
         for a in nouvelles:
             alerte = {
-                "timestamp": ts, "source": "mcp-sentinel",
+                "timestamp": ts, "source": "mcp-rachidar",
                 "serveur_ip": serveur[0], "serveur_port": serveur[1],
                 "client_ip": client[0], "client_port": client[1],
                 "methode": methode or enreg.get("method", ""),

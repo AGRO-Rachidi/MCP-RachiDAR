@@ -343,16 +343,16 @@ preuve. Un changement donne l'entrée d'inventaire SERVEUR_REMPLACE (INFO).
 - **Tableau de bord** : onglet « Constats » (`/api/constats`, filtres
   `?severite=` et `?inventaire=1`) ; `/api/alertes` reste la vue brute.
 - **Agrégation** : `agregation.agreger_constats` (constats par tranche de temps).
-- **SIEM (9B.3)** : journal `logs/mcp-sentinel-constats-evenements.log` en AJOUT
+- **SIEM (9B.3)** : journal `logs/mcp-rachidar-constats-evenements.log` en AJOUT
   SEUL, une ligne par TRANSITION d'un constat (CREATION, HAUSSE de sévérité,
   CLOTURE après 24 h sans nouvelle preuve, ou disparition) ; règles du manager
-  Wazuh `rules/wazuh/mcp_sentinel_rules.xml` (niveau 12 CRITIQUE, 10 HAUTE,
-  7 MOYENNE, 4 BASSE, 3 clôture). L'instantané `logs/mcp-sentinel-constats.log`
+  Wazuh `rules/wazuh/mcp_rachidar_rules.xml` (niveau 12 CRITIQUE, 10 HAUTE,
+  7 MOYENNE, 4 BASSE, 3 clôture). L'instantané `logs/mcp-rachidar-constats.log`
   reste un état réécrit, à ne pas faire suivre par un SIEM.
 - **Sigma** : 13 règles, dont 12 générées par `scripts/generer_regles_constats.py`
   sur la source `mcp-constat` (champs `categorie`, `probleme`, `severite`) ;
   `mcp_hotes_multiples` est DÉPRÉCIÉE (l'indice est devenu une preuve) ;
-  `mcp_tls_observe` inchangée. Le pipeline écrit `logs/mcp-sentinel-constats.log`.
+  `mcp_tls_observe` inchangée. Le pipeline écrit `logs/mcp-rachidar-constats.log`.
 
 Ces sévérités restent des CHOIX de conception, non validés par des analystes :
 validation humaine prévue en M13.7.

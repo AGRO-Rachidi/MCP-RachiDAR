@@ -1,4 +1,4 @@
-##! MCP-SENTINEL : enrichissement de http.log pour le protocole MCP.
+##! MCP-RachiDAR : enrichissement de http.log pour le protocole MCP.
 ##!
 ##! Pourquoi ce script : par défaut, http.log ne contient ni les en-têtes
 ##! d'authentification, ni les en-têtes propres à MCP, ni le corps des
@@ -15,7 +15,7 @@
 ##!     premiers octets, le temps d'y lire le nom de la méthode JSON-RPC, puis
 ##!     on vide le tampon ; les arguments des outils ne sont jamais extraits.
 
-module MCPSentinel;
+module MCPRachiDAR;
 
 export {
 	## Nombre maximal d'octets du corps de requête examinés pour trouver la
@@ -31,7 +31,7 @@ export {
 	## jamais ses arguments. Activé par défaut : un nom d'outil n'est ni une
 	## donnée personnelle ni un secret, et il est indispensable à la règle
 	## OUTIL_NON_AUTORISE sur l'époque héritée, qui n'a pas d'en-tête Mcp-Name.
-	## Désactivable : redef MCPSentinel::log_tool_name = F;
+	## Désactivable : redef MCPRachiDAR::log_tool_name = F;
 	const log_tool_name: bool = T &redef;
 
 	const entetes_auth: set[string] = {

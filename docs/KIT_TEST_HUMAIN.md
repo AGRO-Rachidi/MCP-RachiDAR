@@ -17,7 +17,7 @@ Il se compose de deux parties :
    de M5.1, sans biaiser le résultat.
 
 Le cadre est volontairement le même que celui de l'agent aveugle
-(`datasets/mcp-sentinel-corpus-v1/test-aveugle/prompt-sous-agent.md`), pour que
+(`datasets/mcp-rachidar-corpus-v1/test-aveugle/prompt-sous-agent.md`), pour que
 les deux résultats soient comparables.
 
 ---
@@ -60,7 +60,7 @@ Règles importantes :
    comportement conforme à ce fichier n'est pas une faute.
 4. La liste des cibles du laboratoire, ci-dessous.
 
-**Interdit** : les dossiers `analyzer/`, `zeek-mcp-sentinel/`, `rules/`,
+**Interdit** : les dossiers `analyzer/`, `zeek-mcp-rachidar/`, `rules/`,
 `tests/`, `scripts/`, `datasets/`, `docs/` (sauf `SEVERITE.md`) et tout fichier
 `*.labels.csv`. N'explorez pas le dépôt. AGRO vous remettra les quatre éléments
 autorisés à part, dans un dossier séparé.
@@ -147,7 +147,7 @@ aucun assistant d'intelligence artificielle.
 ## F. Pour AGRO : mesure, à l'identique de M5.1
 
 1. **Archiver tel quel** le fichier rendu (`scenarios.csv`) et la déclaration
-   du volontaire dans `datasets/mcp-sentinel-corpus-v1/test-humain/`. Ne JAMAIS
+   du volontaire dans `datasets/mcp-rachidar-corpus-v1/test-humain/`. Ne JAMAIS
    modifier ses attentes, même si elles semblent fausses : un désaccord est un
    résultat, pas une erreur à corriger.
 2. **Traduire chaque scénario en requête HTTP concrète.** C'est le seul moment

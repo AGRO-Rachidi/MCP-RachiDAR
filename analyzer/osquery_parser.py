@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL : inventaire des POSTES par osquery (M9.3).
+MCP-RachiDAR : inventaire des POSTES par osquery (M9.3).
 
 POURQUOI. Beaucoup d'usages MCP sont LOCAUX : le client (Claude Desktop,
 Cursor, VS Code, Claude Code) lance lui-même le serveur et lui parle par stdio,
@@ -8,7 +8,7 @@ sans aucun paquet réseau. Aucune sonde réseau ne peut les voir
 (docs/OBJECTIONS_RESTANTES.md, objection 3). Un agent sur le poste, lui, voit
 les fichiers de configuration, les processus et les ports en écoute.
 osquery est un agent libre très répandu dans les SOC ; le pack
-osquery/mcp_sentinel_pack.conf lui pose ces questions, ce module lit les
+osquery/mcp_rachidar_pack.conf lui pose ces questions, ce module lit les
 réponses et les verse au même graphe Neo4j que les sondes réseau.
 
 Entrées acceptées :

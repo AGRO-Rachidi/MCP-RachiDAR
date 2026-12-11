@@ -20,7 +20,7 @@ reproductible applicable à n'importe quel serveur MCP.
 ## Méthode
 
 `scripts/tester_conformite.sh <conteneur> <port> [chemin]` envoie, sur
-l'endpoint MCP (Host localhost), sans dépendre de MCP-SENTINEL :
+l'endpoint MCP (Host localhost), sans dépendre de MCP-RachiDAR :
 
 | Test | Requête | Attendu d'un serveur conforme |
 |------|---------|-------------------------------|
@@ -49,7 +49,7 @@ mais un corps qui appelle `lire_capteur` ; il exécute `lire_capteur` et répond
 200. Le SDK officiel refuse (`-32020`, « mcp-name header does not match the
 request body's 'name' parameter »).
 
-La sonde MCP-SENTINEL voit-elle ces cas ? Oui : sur la capture réelle
+La sonde MCP-RachiDAR voit-elle ces cas ? Oui : sur la capture réelle
 `moderne-2026-07-28` du corpus, elle lève `DESYNC_EN_TETE_CORPS` (sévérité
 HAUTE quand le serveur accepte, MOYENNE quand il rejette), côté PCAP et côté
 Zeek. La conformité de l'implémentation et la détection par la sonde sont
@@ -89,7 +89,7 @@ Nuance de source importante : le README du paquet affirme « implementing the
 Nous retenons le COMPORTEMENT OBSERVÉ (constantes du paquet), pas la seule
 annonce du README. `docs/REFERENCES.md` est corrigé en ce sens.
 
-Portée pour MCP-SENTINEL : en déploiement, une grande part des serveurs TS
+Portée pour MCP-RachiDAR : en déploiement, une grande part des serveurs TS
 rencontrés seront encore de l'époque 2025-11-25 (à session). La détection de
 désynchronisation en-tête/corps (et le correctif de version de M5.1) reste
 tournée vers l'avenir : elle vise les serveurs 2026-07-28 (SDK Python officiel,

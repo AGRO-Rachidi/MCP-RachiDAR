@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : M9.7, scénario « parcours OAuth complet » (consigne du
+# MCP-RachiDAR : M9.7, scénario « parcours OAuth complet » (consigne du
 # superviseur : un client officiel qui suit le parcours d'autorisation contre
 # un serveur protégé ne doit produire AUCUNE alerte).
 #
@@ -74,10 +74,10 @@ docker logs "$AS" > "$M/journal_as.jsonl" 2>&1
 nettoyer
 trap - EXIT
 
-echo "[4/5] Zeek (paquet MCP-SENTINEL) sur la capture"
+echo "[4/5] Zeek (paquet MCP-RachiDAR) sur la capture"
 docker run --rm --user "$(id -u):$(id -g)" -v "$ROOT:/data:ro" -v "$M/zeek:/out" -w /out \
     zeek/zeek:9.0.0 zeek -C -r /data/mesures/m9.7/oauth/pcap/oauth.pcap \
-    /data/zeek-mcp-sentinel/scripts LogAscii::use_json=T >/dev/null 2>&1
+    /data/zeek-mcp-rachidar/scripts LogAscii::use_json=T >/dev/null 2>&1
 
 echo "[5/5] Événements bruts (score A) puis constats (score B), sans puis avec politique"
 "$PY" - "$M" <<'EOF'

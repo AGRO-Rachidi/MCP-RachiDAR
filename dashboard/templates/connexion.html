@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MCP-SENTINEL : connexion</title>
+  <title>MCP-RachiDAR : connexion</title>
   <!-- M10.2 : page sans aucun script ; formulaire protégé par un jeton CSRF. -->
   <style>
     body{font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3;display:flex;
@@ -20,7 +20,7 @@
 </head>
 <body>
   <form method="post" action="/connexion" autocomplete="off">
-    <h1>&#128737; MCP-SENTINEL</h1>
+    <h1>&#128737; MCP-RachiDAR</h1>
     <input type="hidden" name="jeton_csrf" value="{{ jeton_csrf }}">
     <label for="nom">Compte</label>
     <input id="nom" name="nom" required maxlength="64">

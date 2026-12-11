@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL, 9B.3 : validation des règles Wazuh avec le SEUL manager et
+# MCP-RachiDAR, 9B.3 : validation des règles Wazuh avec le SEUL manager et
 # wazuh-logtest (consigne : sans indexeur ; arrêt si la mémoire ne le permet pas).
 #
 # 1. Événements RÉELS : transitions calculées sur les vrais constats de la
@@ -9,7 +9,7 @@
 #    jours plus tard (clôtures par inactivité).
 # 2. Manager JETABLE (image figée wazuh/wazuh-manager:4.14.0, déjà présente ;
 #    nom propre, le conteneur Wazuh existant de la machine n'est PAS touché),
-#    règles rules/wazuh/mcp_sentinel_rules.xml montées en lecture seule.
+#    règles rules/wazuh/mcp_rachidar_rules.xml montées en lecture seule.
 # 3. Chaque événement passe dans wazuh-logtest ; on relève règle et niveau.
 # Usage : bash scripts/valider_wazuh.sh   (sortie : mesures/9b3/wazuh/)
 # =============================================================================
@@ -63,7 +63,7 @@ ko=$(awk '/MemAvailable/{print $2}' /proc/meminfo)
 echo "    mémoire disponible avant : $((ko / 1024)) Mo"
 [ "$ko" -lt 2097152 ] && { echo "[ARRET] moins de 2 Go disponibles : le manager n'est pas lancé" >&2; exit 2; }
 docker run -d --name "$NOM" --memory 1500m --network none \
-    -v "$ROOT/rules/wazuh/mcp_sentinel_rules.xml":/var/ossec/etc/rules/mcp_sentinel_rules.xml:ro \
+    -v "$ROOT/rules/wazuh/mcp_rachidar_rules.xml":/var/ossec/etc/rules/mcp_rachidar_rules.xml:ro \
     "$IMG" >/dev/null
 # Prêt = l'analyseur RÉPOND (le socket apparaît avant qu'il ne réponde : défaut
 # du premier passage de ce banc, où wazuh-logtest restait muet).

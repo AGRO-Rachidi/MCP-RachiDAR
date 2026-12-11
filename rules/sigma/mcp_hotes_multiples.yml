@@ -7,8 +7,8 @@ description: >
     il reste une entrée d'inventaire (IDENTITES_HOTE_MULTIPLES), que cette règle
     signale à titre informatif.
 references:
-    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
-author: AGRO-Rachidi (MCP-SENTINEL)
+    - https://github.com/AGRO-Rachidi/MCP-RachiDAR/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-RachiDAR)
 date: 2026-10-28
 modified: 2026-11-10
 tags:
@@ -16,11 +16,11 @@ tags:
     - attack.initial-access
     - attack.t1189
 logsource:
-    product: mcp-sentinel
+    product: mcp-rachidar
     category: mcp-constat
 detection:
     selection:
-        source: mcp-sentinel
+        source: mcp-rachidar
         categorie: inventaire
         probleme: IDENTITES_HOTE_MULTIPLES
     condition: selection

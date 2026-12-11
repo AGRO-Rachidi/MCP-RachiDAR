@@ -5,8 +5,8 @@ description: >
     Constat : le serveur a TRAITÉ une requête dont les en-têtes Mcp-* contredisent
     le corps JSON-RPC ; un serveur conforme la refuse (400, -32020).
 references:
-    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
-author: AGRO-Rachidi (MCP-SENTINEL)
+    - https://github.com/AGRO-Rachidi/MCP-RachiDAR/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-RachiDAR)
 date: 2026-10-24
 modified: 2026-11-10
 tags:
@@ -14,11 +14,11 @@ tags:
     - attack.initial-access
     - attack.t1190
 logsource:
-    product: mcp-sentinel
+    product: mcp-rachidar
     category: mcp-constat
 detection:
     selection:
-        source: mcp-sentinel
+        source: mcp-rachidar
         categorie: constat
         probleme: DESYNC_ACCEPTEE
     condition: selection

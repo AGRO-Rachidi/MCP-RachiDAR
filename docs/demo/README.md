@@ -1,6 +1,6 @@
 # Démonstration en continu (M6.5, améliorée en M6.7)
 
-Preuve que MCP-SENTINEL fonctionne EN DIRECT (pas sur un PCAP figé) et sans
+Preuve que MCP-RachiDAR fonctionne EN DIRECT (pas sur un PCAP figé) et sans
 intervention. Reproductible : `bash scripts/demo_continue.sh [duree_secondes]`
 (défaut 1800 = 30 min). Zeek écoute l'interface du réseau mcp-sentinel-net ;
 un générateur alterne trafic normal, attaques et un serveur ÉPHÉMÈRE ; une

@@ -1,4 +1,4 @@
-# Guide utilisateur de MCP-SENTINEL
+# Guide utilisateur de MCP-RachiDAR
 
 Aucune connaissance de MCP n'est nécessaire. Comptez 15 minutes.
 
@@ -6,7 +6,7 @@ Aucune connaissance de MCP n'est nécessaire. Comptez 15 minutes.
 
 Un **serveur MCP** est une porte par laquelle une intelligence artificielle utilise vos outils et vos
 données. N'importe quel collègue peut en ouvrir une sur son poste, sans le dire, souvent sans serrure.
-MCP-SENTINEL est le gardien dans le couloir : il regarde passer le trafic et signale les portes
+MCP-RachiDAR est le gardien dans le couloir : il regarde passer le trafic et signale les portes
 ouvertes. Il n'ouvre rien, ne bloque rien, n'envoie rien.
 
 ## 2. Installer
@@ -14,9 +14,9 @@ ouvertes. Il n'ouvre rien, ne bloque rien, n'envoie rien.
 Il faut Linux, Python 3.10 ou plus récent et `git`. Ouvrez un terminal :
 
 ```bash
-git clone https://github.com/AGRO-Rachidi/MCP-Sentinel.git
-cd MCP-Sentinel
-./mcp-sentinel installer
+git clone https://github.com/AGRO-Rachidi/MCP-RachiDAR.git
+cd MCP-RachiDAR
+./mcp-rachidar installer
 ```
 
 Deux questions seulement : un nom d'utilisateur et un mot de passe (12 caractères au moins). Pendant
@@ -28,14 +28,14 @@ que vous tapez le mot de passe, rien ne s'affiche : c'est normal. Notez-le.
 ## 3. Essayer
 
 ```bash
-./mcp-sentinel demo
+./mcp-rachidar demo
 ```
 
 L'outil analyse une capture fournie, sans danger. Vous voyez des **constats** : ce qui ne va pas, ce que
 ça veut dire, quoi faire. Les voir dans une page web :
 
 ```bash
-./mcp-sentinel tableau
+./mcp-rachidar tableau
 ```
 
 Ouvrez `http://127.0.0.1:5000` sur la même machine. Onglet **Constats**, puis **Que faire ?** sous un
@@ -48,14 +48,14 @@ constat. Pour arrêter : Ctrl et C dans le terminal.
 *Vous avez un fichier de capture* (.pcap, par exemple de Wireshark) :
 
 ```bash
-./mcp-sentinel analyser mon-fichier.pcap
+./mcp-rachidar analyser mon-fichier.pcap
 ```
 
 *Vous voulez surveiller en direct.* Trouvez le nom de votre carte avec `ip -br link` (souvent `eth0`,
 `enp3s0` ou `wlan0`), puis :
 
 ```bash
-./mcp-sentinel surveiller eth0
+./mcp-rachidar surveiller eth0
 ```
 
 Votre mot de passe Linux est demandé : seule la capture en a besoin.
@@ -69,8 +69,8 @@ Votre mot de passe Linux est demandé : seule la capture en a besoin.
 Sans cela, l'outil ne peut pas distinguer un serveur autorisé d'un serveur caché.
 
 ```bash
-./mcp-sentinel politique creer       # crée policy/ma_politique.yml
-./mcp-sentinel politique verifier    # après chaque modification
+./mcp-rachidar politique creer       # crée policy/ma_politique.yml
+./mcp-rachidar politique verifier    # après chaque modification
 ```
 
 Ouvrez le fichier avec un éditeur de texte : il contient ses propres explications. Laissé vide, il fait
@@ -96,23 +96,23 @@ Les fiches détaillées : [FICHES_ANALYSTE.md](FICHES_ANALYSTE.md).
 
 ## 7. En cas de problème
 
-Toujours commencer par : `./mcp-sentinel docteur`
+Toujours commencer par : `./mcp-rachidar docteur`
 
 | Ce que vous voyez | Ce qu'il faut faire |
 |---|---|
-| « Permission denied » en lançant `./mcp-sentinel` | `chmod +x mcp-sentinel` |
+| « Permission denied » en lançant `./mcp-rachidar` | `chmod +x mcp-rachidar` |
 | « l'environnement Python n'a pas pu être créé » | `sudo apt install python3-venv` |
-| Mot de passe du tableau de bord oublié | `./mcp-sentinel compte supprimer NOM`, puis `compte ajouter NOM administrateur` |
+| Mot de passe du tableau de bord oublié | `./mcp-rachidar compte supprimer NOM`, puis `compte ajouter NOM administrateur` |
 | « Compte verrouillé » | attendez 15 minutes |
-| « Neo4j indisponible » | sans gravité ; pour l'inventaire : `./mcp-sentinel base demarrer`, puis `base remplir` |
+| « Neo4j indisponible » | sans gravité ; pour l'inventaire : `./mcp-rachidar base demarrer`, puis `base remplir` |
 | Aucun serveur vu | le trafic passe-t-il par cette machine (partie 4) ? est-il chiffré ? |
 | Trop d'alertes | déclarez vos serveurs et vos noms internes (partie 5) |
 
 ## 8. Mettre à jour, désinstaller
 
 ```bash
-./mcp-sentinel mettre-a-jour     # garde vos réglages, comptes et politique
-./mcp-sentinel desinstaller      # explique quoi supprimer ; ne supprime rien
+./mcp-rachidar mettre-a-jour     # garde vos réglages, comptes et politique
+./mcp-rachidar desinstaller      # explique quoi supprimer ; ne supprime rien
 ```
 
 Une analyse ne supprime jamais la précédente : elle la range dans `logs/archives/`.

@@ -1,6 +1,6 @@
 # Inventaire des postes par osquery (M9.3)
 
-Pack `osquery/mcp_sentinel_pack.conf`, parseur `analyzer/osquery_parser.py`,
+Pack `osquery/mcp_rachidar_pack.conf`, parseur `analyzer/osquery_parser.py`,
 graphe `analyzer/neo4j_peupler.py` (événements CONFIG_MCP_POSTE et
 SERVEUR_POSTE_OBSERVE), démonstration `scripts/demo_osquery.sh` (poste simulé
 `targets/poste-simule/`), preuves `docs/osquery_m9_3/`.
@@ -63,7 +63,7 @@ avec les tests sur données fabriquées) :
 | `agenda-mcp` | HTTP sur 127.0.0.1:8766, non exposé |
 | Leurres | aucun retenu |
 | Graphe Neo4j | 5 nœuds ConfigMCP et les serveurs reliés au poste, relus par Cypher |
-| Faux secret dans les événements MCP-SENTINEL | 0 |
+| Faux secret dans les événements MCP-RachiDAR | 0 |
 | Faux secret dans les sorties BRUTES d'osquery | 1 fichier (processus : la ligne de commande sert à l'identification) |
 
 ## Configurations DE PROJET : couverture mesurée (2026-12-03)
@@ -99,7 +99,7 @@ mesuré, il ne liste que des dossiers et n'accepte rien après lui (4 sur 10).
   En SQL, `_` est un joker : `%mcp_server%` reconnaît aussi `mcp/server`.
 - **Les journaux d'osquery lui-même** contiennent la ligne de commande COMPLÈTE
   (secrets passés en argument compris), comme ceux de tout agent de ce type :
-  l'expurgation de MCP-SENTINEL ne protège que ses propres sorties.
+  l'expurgation de MCP-RachiDAR ne protège que ses propres sorties.
 - **Seules les requêtes linux sont éprouvées** ; variantes darwin et windows
   écrites d'après la documentation, NON testées.
 - **Identité instable** : un serveur dont les ports ne sont pas vus est rangé

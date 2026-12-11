@@ -33,9 +33,9 @@ le HTML ; le PDF compte 15 pages, comme annoncé (pas d'annexe séparée, dédui
   Suricata, PCAP, SIEM, politique d'autorisation, serveurs non déclarés, révision
   2026-07-28 du protocole (leur spécification la plus récente est 2025-11-25).
 
-## Différence avec MCP-SENTINEL
+## Différence avec MCP-RachiDAR
 
-| | Zhou et al. (2605.22333) | MCP-SENTINEL |
+| | Zhou et al. (2605.22333) | MCP-RachiDAR |
 |---|---|---|
 | Question posée | l'OAuth des serveurs MCP **publics** est-il bien implémenté ? | quels serveurs MCP **existent et sont utilisés** dans MON réseau, et comment sont-ils exposés ? |
 | Terrain | Internet (serveurs publics trouvés par moteurs de recherche) | réseau interne d'une entreprise (y compris non routable) |
@@ -67,7 +67,7 @@ interne trouvera chez eux la méthode ; nous ne la reprenons pas.
 « Zhou et al. [x] measure the authentication of publicly reachable MCP servers found
 through Internet search engines, combining interception of their own client's
 traffic with active OAuth mutation tests; they explicitly exclude enterprise-internal
-networks. MCP-SENTINEL addresses the complementary setting: continuous, passive
+networks. MCP-RachiDAR addresses the complementary setting: continuous, passive
 monitoring of an organisation's own network, where servers are not indexed by
 Internet search engines and where the SOC must also discover undeclared servers and
 apply its own policy. »

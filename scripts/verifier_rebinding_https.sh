@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : M9.7, point j. Limite du rebinding DNS face à HTTPS.
+# MCP-RachiDAR : M9.7, point j. Limite du rebinding DNS face à HTTPS.
 #
 # Question : un serveur MCP servi en HTTPS, avec un certificat au nom LÉGITIME,
 # est-il à l'abri du rebinding DNS côté navigateur ?

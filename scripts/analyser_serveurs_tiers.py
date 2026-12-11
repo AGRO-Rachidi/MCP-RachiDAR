@@ -53,7 +53,7 @@ def zeek(dossier):
     r = subprocess.run(["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
                         "-v", f"{RACINE}:/data:ro", "-v", f"{out}:/out", "-w", "/out",
                         "zeek/zeek:9.0.0", "zeek", "-C", "-r", f"/data/{rel}",
-                        "/data/zeek-mcp-sentinel/scripts", "LogAscii::use_json=T"],
+                        "/data/zeek-mcp-rachidar/scripts", "LogAscii::use_json=T"],
                        capture_output=True, text=True, timeout=300)
     if r.returncode != 0:
         # Un échec de l'OUTIL n'est pas un résultat de détection : on le dit.

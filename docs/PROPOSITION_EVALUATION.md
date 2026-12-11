@@ -1,4 +1,4 @@
-# Proposition d'évaluation de MCP-SENTINEL (à discuter)
+# Proposition d'évaluation de MCP-RachiDAR (à discuter)
 
 Statut : proposition de protocole, NON implémentée. Ce document distingue
 clairement ce que le dépôt fait déjà (validation fonctionnelle sur trafic

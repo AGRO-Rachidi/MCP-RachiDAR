@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : ce que mesure vraiment la "mémoire de Zeek" (M9.0).
+# MCP-RachiDAR : ce que mesure vraiment la "mémoire de Zeek" (M9.0).
 #
 # Constat : le pic mémoire publié par scripts/mesurer_debit_reel.sh valait
 # 492 à 562 Mo en M6.1 et 108 Mo en M8.1, même script, mêmes données. Ce script
@@ -38,7 +38,7 @@ cache_mo() { fincore -b -n -o RES "$PCAP" | awk '{printf "%.0f", $1/1e6}'; }
 
 passage() {  # $1 = std|pkg -> une ligne de résultats
     local extra=""
-    [ "$1" = pkg ] && extra="/data/zeek-mcp-sentinel/scripts"
+    [ "$1" = pkg ] && extra="/data/zeek-mcp-rachidar/scripts"
     docker run --rm --user "$(id -u):$(id -g)" -v "$ROOT:/data:ro" --tmpfs /out:mode=1777 -w /out \
         --entrypoint sh "$IMG" -c "
         zeek -C -r /data/$PCAP $extra LogAscii::use_json=T >/dev/null 2>&1 &

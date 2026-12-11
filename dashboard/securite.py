@@ -1,9 +1,9 @@
 """
-MCP-SENTINEL, M10.2 : sécurité du tableau de bord.
+MCP-RachiDAR, M10.2 : sécurité du tableau de bord.
 
 Avant M10.2 (auto-pentest, score A) : aucune authentification, aucun jeton CSRF,
 aucun en-tête de sécurité, aucun contrôle du Host. Le tableau de bord, qui écoute
-sur 127.0.0.1, était lui-même exposé au rebinding DNS que MCP-SENTINEL détecte
+sur 127.0.0.1, était lui-même exposé au rebinding DNS que MCP-RachiDAR détecte
 chez les autres : une page piégée lisait les constats et arrêtait un conteneur.
 
 Contrôles appliqués à CHAQUE requête, dans cet ordre :
@@ -161,7 +161,7 @@ def installer(app, hotes_autorises, tls=False, comptes=None):
     # Clé de session : FLASK_SECRET_KEY (.env) ; à défaut, tirée au hasard au
     # démarrage (les sessions ne survivent alors pas à un redémarrage).
     app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
-    app.config.update(SESSION_COOKIE_NAME="mcp_sentinel_session", SESSION_COOKIE_HTTPONLY=True,
+    app.config.update(SESSION_COOKIE_NAME="mcp_rachidar_session", SESSION_COOKIE_HTTPONLY=True,
                       SESSION_COOKIE_SAMESITE="Strict", SESSION_COOKIE_SECURE=bool(tls),
                       PERMANENT_SESSION_LIFETIME=8 * 3600, MAX_CONTENT_LENGTH=64 * 1024)
 

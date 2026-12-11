@@ -1,6 +1,6 @@
 # Jeu de test à l'aveugle (tenu à l'écart)
 
-Ce dossier est le jeu de test de GÉNÉRALISATION de MCP-SENTINEL. Il est séparé
+Ce dossier est le jeu de test de GÉNÉRALISATION de MCP-RachiDAR. Il est séparé
 du corpus de DÉVELOPPEMENT (les captures et étiquettes qui ont servi à régler
 la détection) pour éprouver la circularité : des règles taillées pour leur
 propre trafic réussissent sur ce trafic et nulle part ailleurs.
@@ -8,7 +8,7 @@ propre trafic réussissent sur ce trafic et nulle part ailleurs.
 ## Comment il a été produit
 
 Les scénarios ont été rédigés par un agent SÉPARÉ, sans accès à
-l'implémentation de la détection (ni `analyzer/`, ni `zeek-mcp-sentinel/`, ni
+l'implémentation de la détection (ni `analyzer/`, ni `zeek-mcp-rachidar/`, ni
 `rules/`, ni `tests/`, ni `scripts/`, ni aucun fichier d'étiquettes). Son seul
 matériau : la spécification MCP officielle, `docs/SEVERITE.md`,
 `policy/mcp_autorises.yml` et la liste des cibles. La détection a été GELÉE

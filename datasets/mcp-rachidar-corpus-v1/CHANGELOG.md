@@ -3,7 +3,7 @@
 ## v1.6 (2026-11-02, mission 7-bis)
 
 - Journaux Zeek des 8 captures (`zeek/`) REGENERES avec le paquet
-  `zeek-mcp-sentinel` corrige en 7B.2 (decodage des echappements JSON, cle
+  `zeek-mcp-rachidar` corrige en 7B.2 (decodage des echappements JSON, cle
   "method" dupliquee, champ `mcp_methode_dupliquee`).
 - CORRECTION d'une incoherence anterieure, decouverte a cette occasion : les
   journaux des 4 captures principales dataient de la v1.1 (2026-10-28), alors

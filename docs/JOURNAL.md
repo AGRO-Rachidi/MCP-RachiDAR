@@ -1680,3 +1680,12 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
   changent : docs/CORRESPONDANCE_COMMITS.md.
 - Limites précisées dans l'article : aucune mesure sur une seconde machine, aucun débutant n'a
   essayé l'outil.
+
+### Changement de nom : MCP-SENTINEL devient MCP-RachiDAR (2026-12-11)
+- Décision de l'auteur. Raison : « mcp-sentinel » est déjà porté par de nombreux dépôts GitHub,
+  dont un autre outil de sécurité MCP, et se confond avec Microsoft Sentinel. Nouveau nom :
+  Rachidi + radar (un radar passif repère sans émettre). Aucune recherche de marque officielle.
+- Conservés sous l'ancien nom : ce journal, les captures et résultats bruts, les anciennes
+  étiquettes Git, et les objets Docker du laboratoire (ils figurent dans les captures).
+- Contrôles : 489 tests, corpus 48/48, journaux Zeek identiques sur 8 captures (ancien et
+  nouveau paquet). Règles Wazuh renommées, NON rejouées dans un manager Wazuh.

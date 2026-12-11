@@ -39,7 +39,7 @@ def lire(chemin):
 def charger(chemin=None):
     """Verse .env dans l'environnement. Une variable DÉJÀ définie n'est jamais remplacée
     (l'utilisateur qui écrit FLASK_PORT=8000 sur sa ligne de commande a le dernier mot)."""
-    if os.environ.get("MCP_SENTINEL_SANS_ENV"):      # tests : résultat indépendant du poste
+    if os.environ.get("MCP_RACHIDAR_SANS_ENV"):      # tests : résultat indépendant du poste
         return
     chemin = chemin or os.path.join(RACINE, ".env")
     valeurs = lire(chemin)

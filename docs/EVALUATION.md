@@ -1,4 +1,4 @@
-# Évaluation de MCP-SENTINEL
+# Évaluation de MCP-RachiDAR
 
 Ce document rassemble les évaluations de l'outil, chacune dans sa partie. Il
 est distinct de la VALIDATION FONCTIONNELLE sur le corpus de DÉVELOPPEMENT
@@ -96,11 +96,11 @@ Le risque le plus sérieux d'un détecteur de ce genre est la CIRCULARITÉ : des
 règles taillées pour le trafic qui a servi à les écrire réussissent sur ce
 trafic et nulle part ailleurs. Pour l'éprouver, les scénarios de test ont été
 rédigés À L'AVEUGLE par un agent SÉPARÉ qui n'a pas vu l'implémentation de la
-détection (ni `analyzer/`, ni `zeek-mcp-sentinel/`, ni `rules/`, ni `tests/`,
+détection (ni `analyzer/`, ni `zeek-mcp-rachidar/`, ni `rules/`, ni `tests/`,
 ni `scripts/`, ni aucun fichier d'étiquettes). Son seul matériau : la
 spécification MCP officielle, `docs/SEVERITE.md`, `policy/mcp_autorises.yml` et
 la liste des cibles. Son prompt et sa sortie brute sont conservés, sans
-retouche, dans `datasets/mcp-sentinel-corpus-v1/test-aveugle/`.
+retouche, dans `datasets/mcp-rachidar-corpus-v1/test-aveugle/`.
 
 La détection a été GELÉE avant la mesure (étiquette Git `gel-detection-m5`,
 sur le commit M5.4) : aucune règle, aucun code de détection, aucun paquet Zeek
@@ -114,7 +114,7 @@ n'a été modifié entre la lecture des scénarios et la mesure ci-dessous.
    port source TCP (`test-aveugle.labels.csv`), indépendamment des sondes.
 2. Les captures (`test-aveugle-{A,B,C,D}.pcap`) sont analysées par les DEUX
    sondes, PCAP (`mcp_fingerprint.py`) et Zeek (`zeek_parser.py` sur un
-   `http.log` produit par Zeek 9.0.0 avec le paquet `zeek-mcp-sentinel`), avec
+   `http.log` produit par Zeek 9.0.0 avec le paquet `zeek-mcp-rachidar`), avec
    la politique du labo.
 3. On compare, scénario par scénario, l'alerte ATTENDUE par l'analyste aveugle
    et les alertes OBTENUES.
@@ -299,7 +299,7 @@ S09. Le score corrigé sur le jeu aveugle est donc identique au score au gel
 Ce que la correction apporte vraiment : une COUVERTURE nouvelle, démontrée par
 test unitaire sur une requête à version en-tête/corps contradictoire, que les
 DEUX sondes lèvent maintenant en DESYNC_EN_TETE_CORPS. Côté Zeek, le paquet
-`zeek-mcp-sentinel` lit désormais la version du `_meta` du corps
+`zeek-mcp-rachidar` lit désormais la version du `_meta` du corps
 (`mcp_meta_version_body`), dans la même borne de 4 Ko que le reste (consigne du
 superviseur) ; régénéré sur les 10 captures, il donne exactement les mêmes 17
 alertes qu'avant, et PCAP et Zeek restent identiques. La parité entre sondes est
@@ -333,7 +333,7 @@ avant publication.
 
 # Partie 2 : faux positifs sur trafic tiers (M4.4)
 
-Cette partie mesure le comportement de MCP-SENTINEL sur du trafic que NOUS
+Cette partie mesure le comportement de MCP-RachiDAR sur du trafic que NOUS
 n'avons pas produit, pour estimer les faux positifs en conditions moins
 favorables.
 
@@ -541,7 +541,7 @@ donc toute alerte serait un faux positif.
 Trois logiciels OSS exécutés localement, un à la fois (contrainte mémoire),
 trafic réel rejoué par `scripts/capturer_negatif_json.sh`, puis analyse par les
 DEUX sondes avec la politique. Images figées (digests dans
-`datasets/mcp-sentinel-corpus-v1/negatifs-difficiles/README.md`).
+`datasets/mcp-rachidar-corpus-v1/negatifs-difficiles/README.md`).
 
 - `geth` (go-ethereum v1.13.15) : JSON-RPC 2.0 sur HTTP POST (`eth_*`, `net_*`,
   `web3_*`), y compris un lot (batch). C'est le négatif critique : enveloppe
@@ -653,7 +653,7 @@ Chaque client fait une session complète et légitime (`initialize`,
 Capture sur l'espace réseau de la cible, puis les deux sondes, sans et avec la
 politique. Scripts : `scripts/capturer_clients_reels.sh` (TS) et
 `scripts/capturer_clients_reels_py.sh` (Python). Captures et comptes versionnés
-dans `datasets/mcp-sentinel-corpus-v1/clients-reels/`.
+dans `datasets/mcp-rachidar-corpus-v1/clients-reels/`.
 
 Mesure faite D'ABORD avec le code gelé (tag `v0.9.1-gel-article`) : les chiffres
 ci-dessous sont le score A. Aucune correction du code de détection n'a été jugée
@@ -899,7 +899,7 @@ Trois défauts trouvés en exécutant enfin l'exemple :
    en-têtes APRÈS que le routeur les a modifiés en place ; avec
    `host_rewrite_literal`, `%REQ(:AUTHORITY)%` donne le nom interne et le Host
    usurpé disparaît. Correction : le filtre `header_mutation`, placé avant le
-   routeur, recopie le Host reçu dans `x-mcp-sentinel-host-origine` en ÉCRASANT
+   routeur, recopie le Host reçu dans `x-mcp-rachidar-host-origine` en ÉCRASANT
    toute valeur fournie par le client. Vérifié par un essai d'en-tête forgé dans
    les deux sens (Host usurpé avec en-tête « légitime », Host légitime avec
    en-tête « usurpé ») : le journal porte chaque fois le vrai Host
@@ -985,7 +985,7 @@ deux leurres.
 | après correction (B) | 5 sur 5 | 3, sans doublon | 2 sur 2 (dont 1 exposé au réseau) | 0 |
 
 Leurres : aucun retenu. Faux secret de test : 0 occurrence dans les événements
-MCP-SENTINEL, présent dans la sortie brute des processus d'osquery. Événements
+MCP-RachiDAR, présent dans la sortie brute des processus d'osquery. Événements
 versés dans Neo4j et relus. Limites : postes gérés seulement, heuristique de
 ligne de commande, linux seul éprouvé, une seule démonstration.
 
@@ -1255,7 +1255,7 @@ journal complet (évaluations publiées), la limite ne s'appliquait déjà pas.
 `analyzer/transitions_constats.py` compare les constats du passage à l'état du passage
 précédent et n'écrit, EN AJOUT SEUL, que les transitions : CREATION, HAUSSE de
 sévérité, CLOTURE (24 h sans nouvelle preuve, ou disparition). Règles du manager Wazuh
-`rules/wazuh/mcp_sentinel_rules.xml` (décodeur JSON intégré, aucun décodeur maison).
+`rules/wazuh/mcp_rachidar_rules.xml` (décodeur JSON intégré, aucun décodeur maison).
 
 Banc `scripts/valider_wazuh.sh` : événements RÉELS (démonstration corrigée de M9.7,
 trafic GÉNÉRÉ PAR NOUS, et serveur tiers s20 de M9.6), un passage après chaque
@@ -1388,7 +1388,7 @@ rebinding, la requête est de même origine et la page peut tout envoyer. Code, 
 Sigma (titres et descriptions ; requêtes Wazuh inchangées, vérifié), fiches analyste,
 document DPO ; un test interdit le retour de « suspect ».
 
-## Mission 10 : sécurité de MCP-SENTINEL lui-même, scores A et B
+## Mission 10 : sécurité de MCP-RachiDAR lui-même, scores A et B
 
 ### M10.0 Route /config de MCP Inspector
 

@@ -5,7 +5,7 @@ l'analyseur PCAP sur la MÊME capture réelle (tests/fixtures/demo-mcp.pcap).
 
 Journaux produits par Zeek 9.0.0 (scripts/generer_logs_zeek.sh) :
   - http_standard.log : Zeek sans paquet (ce qu'a un SOC par défaut) ;
-  - http.log / http.tsv.log : Zeek + zeek-mcp-sentinel, JSON et TSV.
+  - http.log / http.tsv.log : Zeek + zeek-mcp-rachidar, JSON et TSV.
 
 On vérifie :
   1. avec le paquet, chaque flux lève exactement les alertes attendues
@@ -44,7 +44,7 @@ def _comparer(chemin, tmp_path):
 
 def test_zeek_reel_avec_paquet_conforme(tmp_path):
     rapport, (lignes, conformes, _, orphelines) = _comparer(HTTP_PKG, tmp_path)
-    assert rapport["paquet_zeek_mcp_sentinel"] is True
+    assert rapport["paquet_zeek_mcp_rachidar"] is True
     assert rapport["serveurs_mcp_vus"] == 2
     assert (conformes, len(lignes)) == (16, 16)
     assert not orphelines
@@ -103,7 +103,7 @@ def test_coherence_avec_pcap_meme_capture(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# Nom d'outil lu dans le corps (option MCPSentinel::log_tool_name, M4.0)
+# Nom d'outil lu dans le corps (option MCPRachiDAR::log_tool_name, M4.0)
 # ---------------------------------------------------------------------------
 
 def _conformite(capture, log, tmp_path, politique=None):

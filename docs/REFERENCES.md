@@ -1,4 +1,4 @@
-# Références des vulnérabilités et de la spécification, MCP-SENTINEL
+# Références des vulnérabilités et de la spécification, MCP-RachiDAR
 
 Ce fichier est la source unique des vulnérabilités reproduites dans le labo et
 des exigences de la spécification MCP sur lesquelles reposent nos règles.
@@ -213,5 +213,5 @@ négocié de la 2.4.0 ; seul le SDK Python a été vu négocier réellement
 ## Rappel de périmètre
 
 Toutes ces cibles tournent exclusivement en local (127.0.0.1, réseau
-`mcp-sentinel-net`). Les sondes de détection de MCP-SENTINEL sont strictement
+`mcp-sentinel-net`). Les sondes de détection de MCP-RachiDAR sont strictement
 passives (lecture de captures ou de journaux, aucune émission de paquet).

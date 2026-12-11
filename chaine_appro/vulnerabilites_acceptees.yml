@@ -1,4 +1,4 @@
-# MCP-SENTINEL, M10.5 : registre des vulnérabilités CONNUES et ACCEPTÉES.
+# MCP-RachiDAR, M10.5 : registre des vulnérabilités CONNUES et ACCEPTÉES.
 #
 # Pourquoi un registre écrit : masquer une alerte de pip-audit en silence cacherait
 # un risque ; ici chaque acceptation dit POURQUOI (vérifié dans notre code), JUSQU'À

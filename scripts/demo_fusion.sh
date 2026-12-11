@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : démonstration M9.5, UN serveur vu par TROIS sources.
+# MCP-RachiDAR : démonstration M9.5, UN serveur vu par TROIS sources.
 #
 # Sur le poste simulé (targets/poste-simule), le serveur notes-mcp écoute sur
 # 0.0.0.0:8765. Il est observé en même temps par :
-#   - l'agent du poste (osquery, pack MCP-SENTINEL) ;
+#   - l'agent du poste (osquery, pack MCP-RachiDAR) ;
 #   - la sonde PASSIVE (Zeek + paquet), pendant qu'un client l'utilise
 #     (trafic GÉNÉRÉ PAR NOUS : tools/list sans authentification) ;
 #   - la sonde ACTIVE (politique de démonstration, plage du labo).
@@ -81,7 +81,7 @@ trap - EXIT
 echo "[4/5] Sondes passives et poste, puis FUSION"
 docker run --rm --user "$(id -u):$(id -g)" -v "$ROOT:/data:ro" -v "$M/zeek:/out" -w /out \
     zeek/zeek:9.0.0 zeek -C -r /data/mesures/m9.5/fusion/pcap/client.pcap \
-    /data/zeek-mcp-sentinel/scripts LogAscii::use_json=T >/dev/null 2>&1
+    /data/zeek-mcp-rachidar/scripts LogAscii::use_json=T >/dev/null 2>&1
 "$PY" analyzer/zeek_parser.py "$M/zeek/http.log" -p policy/mcp_autorises.yml \
     -l "$M/alertes_passives.jsonl" >/dev/null 2>&1
 "$PY" analyzer/osquery_parser.py "$M/sortie/poste-alice" -g "$M/evenements_poste.jsonl" >/dev/null

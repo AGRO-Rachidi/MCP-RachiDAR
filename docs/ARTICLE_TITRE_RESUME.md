@@ -16,7 +16,7 @@ AI agents increasingly reach internal tools and data through the Model Context
 Protocol (MCP). Security operations centres (SOCs) rarely control these agents or
 their servers, but they do see the network. Recent work detects unsanctioned
 agents on endpoints or classifies MCP traffic in commercial gateways that relay
-user traffic; open-source signatures match the session-based epoch in clear HTTP; to our knowledge, no open-source sensor recognizes both protocol epochs, including the stateless 2026-07-28 revision, and checks traffic against an organization's policy. We present MCP-SENTINEL, an
+user traffic; open-source signatures match the session-based epoch in clear HTTP; to our knowledge, no open-source sensor recognizes both protocol epochs, including the stateless 2026-07-28 revision, and checks traffic against an organization's policy. We present MCP-RachiDAR, an
 open-source passive sensor (PCAP analyser and Zeek package) with a declarative
 governance policy. Beyond discovering servers, it flags behaviours: requests
 accepted without authentication, DNS rebinding including over HTTPS via SNI,
@@ -43,7 +43,7 @@ triggerable by any host on the network) and a pinned, hash-verified supply chain
 | comportements détectés | README.md, docs/DESYNC.md, docs/EVALUATION.md (9B.1, 9B.6), docs/CONNECTIVITE_SORTANTE.md |
 | constats, Sigma et Wazuh | docs/SEVERITE.md, rules/sigma/ (14 règles), docs/EVALUATION.md (9B.3) |
 | sonde active, osquery, fusion | docs/SONDE_ACTIVE.md, docs/INVENTAIRE_POSTE.md, docs/FUSION.md, docs/COUVERTURE.md |
-| corpus, clients officiels | datasets/mcp-sentinel-corpus-v1/, docs/EVALUATION.md (M7.1) |
+| corpus, clients officiels | datasets/mcp-rachidar-corpus-v1/, docs/EVALUATION.md (M7.1) |
 | 0 faux positif : défauts révélés par CTU-Normal-32 corrigés (M5.3 chemin /mcp côté Zeek ; M9.2 règle du registre), CTU-Normal-23 à 0 du premier coup | docs/EVALUATION.md (M5.3, M6.2, décisions du point d'étape de la mission 9) |
 | surcoût du paquet Zeek non mesurable | docs/PERFORMANCES.md (M6.1, M8.1) |
 | banc d'évasion | docs/BANC_EVASION.md (M7.4) |

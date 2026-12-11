@@ -7,8 +7,8 @@ alertes emises, vrais positifs, faux positifs, faux negatifs, et ressources
 (temps, pic memoire). Outils :
   - Suricata 7.0.7 + ET Open (instantane de docs/COMPARAISON.md) ;
   - Zeek generique (sans notre paquet) + nos regles (zeek_parser) ;
-  - MCP-SENTINEL, sonde PCAP ;
-  - MCP-SENTINEL, Zeek + paquet.
+  - MCP-RachiDAR, sonde PCAP ;
+  - MCP-RachiDAR, Zeek + paquet.
 Toutes les detections AVEC la politique. Le scanner actif (snyk-agent-scan) ne
 travaille pas par flux : ses constats sont mesures a part.
 
@@ -37,7 +37,7 @@ import mcp_fingerprint as m            # noqa: E402
 import zeek_parser as z                # noqa: E402
 from politique import Politique        # noqa: E402
 
-CORPUS = os.path.join(RACINE, "datasets", "mcp-sentinel-corpus-v1")
+CORPUS = os.path.join(RACINE, "datasets", "mcp-rachidar-corpus-v1")
 SORTIE = os.path.join(RACINE, "mesures", "m7b3-outils")
 CAPTURES = ["heritee-sans-etat", "heritee-session-pinot",
             "moderne-2026-07-28", "heritee-inspector-cve-2025-49596"]
@@ -108,7 +108,7 @@ def main():
         os.makedirs(d)
         dt, mo = peak_conteneur(
             "jasonish/suricata:7.0.7",
-            f"suricata -r /data/datasets/mcp-sentinel-corpus-v1/captures/{c}.pcap "
+            f"suricata -r /data/datasets/mcp-rachidar-corpus-v1/captures/{c}.pcap "
             f"-S /data/mesures/m7.2-comparaison/all.rules -l /out "
             f"--set vars.address-groups.HOME_NET=[172.20.0.0/16] "
             f"--set vars.address-groups.EXTERNAL_NET=any >/dev/null 2>&1",
@@ -124,8 +124,8 @@ def main():
     # --- Zeek generique et Zeek + paquet (moteur), puis nos regles
     for nom, paquet, journal in (
             ("Zeek sans paquet", "", "http.log"),
-            ("MCP-SENTINEL Zeek + paquet",
-             "/data/zeek-mcp-sentinel/scripts", "http.log")):
+            ("MCP-RachiDAR Zeek + paquet",
+             "/data/zeek-mcp-rachidar/scripts", "http.log")):
         out = {"alertes": {}, "temps": 0.0, "mo": 0.0}
         for c in CAPTURES:
             d = os.path.join(tmp, nom.replace(" ", "_") + "-" + c)
@@ -133,7 +133,7 @@ def main():
             os.chmod(d, 0o777)
             dt, mo = peak_conteneur(
                 "zeek/zeek:9.0.0",
-                f"cd /out && zeek -C -r /data/datasets/mcp-sentinel-corpus-v1/"
+                f"cd /out && zeek -C -r /data/datasets/mcp-rachidar-corpus-v1/"
                 f"captures/{c}.pcap {paquet} LogAscii::use_json=T >/dev/null 2>&1",
                 [f"{RACINE}:/data:ro", f"{d}:/out"])
             al = os.path.join(d, "alertes.jsonl")
@@ -163,7 +163,7 @@ def main():
         ko = re.search(r"PIC_KO=(\d+)", r.stderr)
         out["mo"] = max(out["mo"], int(ko.group(1)) / 1e3 if ko else float("nan"))
         out["alertes"][c] = alertes_jsonl(al)
-    res["MCP-SENTINEL PCAP"] = out
+    res["MCP-RachiDAR PCAP"] = out
 
     # --- Confrontation a la verite terrain
     lignes_cible = []

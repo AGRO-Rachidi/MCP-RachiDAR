@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, 9B.1 : extrait RÉDUIT, daté et versionné de la base OSV, limité
+MCP-RachiDAR, 9B.1 : extrait RÉDUIT, daté et versionné de la base OSV, limité
 aux paquets des serveurs MCP publiés dans le registre officiel.
 
 Entrées (non versionnées) :

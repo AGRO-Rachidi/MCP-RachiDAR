@@ -1,6 +1,6 @@
 # Chaîne d'approvisionnement (M10.5)
 
-Pour l'administrateur qui installe MCP-SENTINEL et pour qui le maintient. Grille :
+Pour l'administrateur qui installe MCP-RachiDAR et pour qui le maintient. Grille :
 `scripts/audit_chaine.py` ; garde-fou : `tests/test_chaine_appro.py` ; preuves :
 `docs/chaine_m10/`.
 
@@ -24,7 +24,7 @@ Trois questions, posées à chaque poussée par la CI :
 | `requirements-recherche.txt` | NumPy et scikit-learn de l'étude M9.4 |
 | `requirements.lock` | verrou de l'outil : toutes les versions, empreintes SHA-256 |
 | `requirements-ci.lock` | verrou de la CI : outil, développement et recherche |
-| `sbom/mcp-sentinel-outil.cdx.json` | SBOM CycloneDX 1.6 de l'outil (17 composants au 2026-12-01) |
+| `sbom/mcp-rachidar-outil.cdx.json` | SBOM CycloneDX 1.6 de l'outil (17 composants au 2026-12-01) |
 | `chaine_appro/vulnerabilites_acceptees.yml` | registre des failles acceptées |
 
 ## Installer
@@ -49,7 +49,7 @@ pip install --require-hashes -r requirements-ci.lock     # ou : outil et tests
    lent. Contrôle du 2026-12-08 : sur le verrou de l'outil, les deux méthodes donnent
    des empreintes identiques pour 17 paquets sur 17.)
 3. Régénérer le SBOM :
-   `cyclonedx-py requirements requirements.lock --of JSON --output-reproducible -o sbom/mcp-sentinel-outil.cdx.json`
+   `cyclonedx-py requirements requirements.lock --of JSON --output-reproducible -o sbom/mcp-rachidar-outil.cdx.json`
 4. `pytest -q` (le test de la chaîne vérifie que SBOM et verrou concordent) et
    `pip-audit --disable-pip --require-hashes -r requirements.lock`.
 

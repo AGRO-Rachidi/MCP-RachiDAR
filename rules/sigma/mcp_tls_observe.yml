@@ -12,18 +12,18 @@ description: >
 references:
     - https://github.com/salesforce/ja3
     - https://datatracker.ietf.org/doc/html/rfc6066
-author: AGRO-Rachidi (MCP-SENTINEL)
+author: AGRO-Rachidi (MCP-RachiDAR)
 date: 2026-10-17
 tags:
     # Correspondance ATT&CK/ATLAS detaillee : voir docs/MITRE_MAPPING.md.
     - attack.reconnaissance
     - attack.t1590
 logsource:
-    product: mcp-sentinel
+    product: mcp-rachidar
     category: mcp-alert
 detection:
     selection:
-        source: mcp-sentinel
+        source: mcp-rachidar
         type: MCP_TLS_OBSERVE
     filtre_interessant:
         - mcp_probable_par_sni: true

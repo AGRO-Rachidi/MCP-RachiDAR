@@ -31,7 +31,7 @@ exposé. Reproduction :
 ```
 bash scripts/capturer_clients_reels.sh target-dnsrebind-vuln \
      sentinel-target-dnsrebind-vuln 6300 echo message \
-     datasets/mcp-sentinel-corpus-v1/clients-reels/dnsrebind-vuln.pcap
+     datasets/mcp-rachidar-corpus-v1/clients-reels/dnsrebind-vuln.pcap
 ```
 
 ## Captures

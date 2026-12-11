@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : trafic RÉEL de la révision MCP 2026-07-28 (sans état, en-têtes
+# MCP-RachiDAR : trafic RÉEL de la révision MCP 2026-07-28 (sans état, en-têtes
 # Mcp-Method / Mcp-Name / MCP-Protocol-Version), capturé dans le labo.
 #
 # Pourquoi : la sonde doit reconnaître les deux époques du protocole et la

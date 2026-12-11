@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MCP-SENTINEL : complément post-gel de S01 (M5.1).
+# MCP-RachiDAR : complément post-gel de S01 (M5.1).
 #
 # Le scénario aveugle S01 est un appel read_query non authentifié sur
 # mcp-pinot, qui PEUT relayer vers son backend déclaré (172.20.10.32:9000) :
@@ -17,7 +17,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-SORTIE="datasets/mcp-sentinel-corpus-v1/test-aveugle/test-aveugle-S01-sortant.pcap"
+SORTIE="datasets/mcp-rachidar-corpus-v1/test-aveugle/test-aveugle-S01-sortant.pcap"
 IMAGE_CLIENT="curlimages/curl:8.10.1"
 IMAGE_CAPTURE="mcp-sentinel-capture:4.99.4"
 RESEAU="mcp-sentinel-net"

@@ -6,8 +6,8 @@ description: >
     en résout le nom (DNS), ou envoie une requête à son chemin MCP (domaine mixte,
     journal de proxy). Le nom seul d'un domaine mixte ne donne qu'un inventaire.
 references:
-    - https://github.com/AGRO-Rachidi/MCP-Sentinel/blob/main/docs/SEVERITE.md
-author: AGRO-Rachidi (MCP-SENTINEL)
+    - https://github.com/AGRO-Rachidi/MCP-RachiDAR/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-RachiDAR)
 date: 2026-11-09
 modified: 2026-11-10
 tags:
@@ -15,11 +15,11 @@ tags:
     - attack.exfiltration
     - attack.t1567
 logsource:
-    product: mcp-sentinel
+    product: mcp-rachidar
     category: mcp-constat
 detection:
     selection:
-        source: mcp-sentinel
+        source: mcp-rachidar
         categorie: alerte_client
         probleme: USAGE_MCP_EXTERNE
     condition: selection

@@ -95,7 +95,7 @@ pour la sécurité (`tools/list`/`tools/call` avant une requête anodine comme
   serveur de lab n'accepte même pas un corps gzip (aucune réponse). Comme Zeek
   couvre déjà ce cas, on le laisse en limite PCAP, documentée. Travail futur :
   décompresser le corps au niveau octets.
-- **unicode-method et dup-method-key côté Zeek.** Le paquet `zeek-mcp-sentinel`
+- **unicode-method et dup-method-key côté Zeek.** Le paquet `zeek-mcp-rachidar`
   compare le nom de méthode littéralement. Décoder les échappements `\u` et
   dédoublonner les clés JSON en langage Zeek est possible mais plus lourd et
   risqué sur du code gelé ; la sonde PCAP couvre déjà ces deux cas. Travail
@@ -181,7 +181,7 @@ cohérente dont la méthode du corps était échappée.
 ### Correction du paquet Zeek (score B)
 
 Zeek étant la voie de déploiement continu, ses angles morts sont corrigés en
-priorité, dans `zeek-mcp-sentinel/scripts/main.zeek` :
+priorité, dans `zeek-mcp-rachidar/scripts/main.zeek` :
 
 1. **Décodage** des échappements JSON `\/` et `\u00XX` dans toutes les valeurs
    extraites (méthode, nom d'outil, versions).

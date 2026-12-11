@@ -1,11 +1,11 @@
 <!--
-  MCP-SENTINEL, 9B.3 : règles du MANAGER Wazuh pour les événements de constats.
+  MCP-RachiDAR, 9B.3 : règles du MANAGER Wazuh pour les événements de constats.
 
-  Source : logs/mcp-sentinel-constats-evenements.log, une ligne JSON par
+  Source : logs/mcp-rachidar-constats-evenements.log, une ligne JSON par
   TRANSITION d'un constat (CREATION, HAUSSE de sévérité, CLOTURE), écrite en
   AJOUT SEUL par analyzer/transitions_constats.py. À déclarer dans ossec.conf :
     <localfile><log_format>json</log_format>
-      <location>/chemin/logs/mcp-sentinel-constats-evenements.log</location></localfile>
+      <location>/chemin/logs/mcp-rachidar-constats-evenements.log</location></localfile>
   Décodeur : le décodeur JSON intégré de Wazuh (aucun décodeur maison).
   Validé avec wazuh-logtest, manager seul, image wazuh/wazuh-manager:4.14.0
   (scripts/valider_wazuh.sh). Identifiants dans la plage des règles locales.
@@ -13,20 +13,20 @@
   clôture 3. Une alerte CLIENT (TENTATIVE_*) désigne un poste À VÉRIFIER,
   souvent victime d'une page piégée : jamais une preuve de faute.
 -->
-<group name="mcp-sentinel,">
+<group name="mcp-rachidar,">
 
   <rule id="100700" level="0">
     <decoded_as>json</decoded_as>
-    <field name="source">^mcp-sentinel$</field>
+    <field name="source">^mcp-rachidar$</field>
     <field name="type_evenement">^constat$</field>
-    <description>MCP-SENTINEL : événement de constat</description>
+    <description>MCP-RachiDAR : événement de constat</description>
   </rule>
 
   <rule id="100701" level="12">
     <if_sid>100700</if_sid>
     <field name="transition">^CREATION$|^HAUSSE$</field>
     <field name="severite">^CRITIQUE$</field>
-    <description>MCP-SENTINEL : $(probleme) CRITIQUE ($(transition)) sur $(cible)</description>
+    <description>MCP-RachiDAR : $(probleme) CRITIQUE ($(transition)) sur $(cible)</description>
     <group>mcp_constat,</group>
   </rule>
 
@@ -34,7 +34,7 @@
     <if_sid>100700</if_sid>
     <field name="transition">^CREATION$|^HAUSSE$</field>
     <field name="severite">^HAUTE$</field>
-    <description>MCP-SENTINEL : $(probleme) HAUTE ($(transition)) sur $(cible)</description>
+    <description>MCP-RachiDAR : $(probleme) HAUTE ($(transition)) sur $(cible)</description>
     <group>mcp_constat,</group>
   </rule>
 
@@ -42,7 +42,7 @@
     <if_sid>100700</if_sid>
     <field name="transition">^CREATION$|^HAUSSE$</field>
     <field name="severite">^MOYENNE$</field>
-    <description>MCP-SENTINEL : $(probleme) MOYENNE ($(transition)) sur $(cible)</description>
+    <description>MCP-RachiDAR : $(probleme) MOYENNE ($(transition)) sur $(cible)</description>
     <group>mcp_constat,</group>
   </rule>
 
@@ -50,14 +50,14 @@
     <if_sid>100700</if_sid>
     <field name="transition">^CREATION$|^HAUSSE$</field>
     <field name="severite">^BASSE$</field>
-    <description>MCP-SENTINEL : $(probleme) BASSE ($(transition)) sur $(cible)</description>
+    <description>MCP-RachiDAR : $(probleme) BASSE ($(transition)) sur $(cible)</description>
     <group>mcp_constat,</group>
   </rule>
 
   <rule id="100705" level="3">
     <if_sid>100700</if_sid>
     <field name="transition">^CLOTURE$</field>
-    <description>MCP-SENTINEL : constat $(probleme) clos ($(motif)) sur $(cible)</description>
+    <description>MCP-RachiDAR : constat $(probleme) clos ($(motif)) sur $(cible)</description>
     <group>mcp_constat,</group>
   </rule>
 

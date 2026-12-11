@@ -4,7 +4,7 @@
 # l'intégration GitHub-Zenodo quand une version sera publiée.
 cff-version: 1.2.0
 message: "Si vous utilisez ce logiciel ou son jeu de données, merci de le citer ainsi."
-title: "MCP-SENTINEL : détection réseau passive et gouvernance des serveurs MCP vulnérables ou non déclarés"
+title: "MCP-RachiDAR : détection réseau passive et gouvernance des serveurs MCP vulnérables ou non déclarés"
 type: software
 authors:
   - family-names: "AGRO"
@@ -14,8 +14,8 @@ authors:
 version: "0.11.0-dev"
 date-released: "2026-10-27"
 license: Apache-2.0
-repository-code: "https://github.com/AGRO-Rachidi/MCP-Sentinel"
-url: "https://github.com/AGRO-Rachidi/MCP-Sentinel"
+repository-code: "https://github.com/AGRO-Rachidi/MCP-RachiDAR"
+url: "https://github.com/AGRO-Rachidi/MCP-RachiDAR"
 keywords:
   - Model Context Protocol
   - MCP

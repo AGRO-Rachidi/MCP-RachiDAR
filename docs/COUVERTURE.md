@@ -1,7 +1,7 @@
 # Tableau final de couverture (M9.5)
 
 Pour chaque situation de déploiement d'un serveur MCP : quelles sources de
-MCP-SENTINEL le voient, et ce qui reste invisible. Légende : **VU** (mesuré
+MCP-RachiDAR le voient, et ce qui reste invisible. Légende : **VU** (mesuré
 dans le laboratoire), **partiel** (une partie seulement), **invisible**,
 *raisonné* (déduit sans mesure dédiée). Chaque case renvoie à sa preuve.
 

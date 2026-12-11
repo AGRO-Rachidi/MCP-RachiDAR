@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP-SENTINEL, Analyseur d'empreinte protocolaire MCP (version officielle).
+MCP-RachiDAR, Analyseur d'empreinte protocolaire MCP (version officielle).
 
 Lit un fichier PCAP, identifie les serveurs MCP et détecte les classes de
 vulnérabilité documentées dans docs/REFERENCES.md :
@@ -18,10 +18,10 @@ tests). Seule la lecture réseau (scapy) vit ici, en import paresseux.
 
 Usage :
   python3 analyzer/mcp_fingerprint.py <fichier.pcap> \\
-      --logfile logs/mcp-sentinel.log \\
+      --logfile logs/mcp-rachidar.log \\
       --graphlog logs/mcp-graph.log
 
-Auteur : AGRO-Rachidi (MCP-SENTINEL)
+Auteur : AGRO-Rachidi (MCP-RachiDAR)
 """
 
 import hashlib
@@ -224,7 +224,7 @@ def _alerte(ts_iso, type_, cve, severite, serveur, client, methode, version,
             detail, **extra):
     """Construit une alerte au schéma commun (PCAP et Zeek)."""
     a = {
-        "timestamp": ts_iso, "source": "mcp-sentinel", "type": type_,
+        "timestamp": ts_iso, "source": "mcp-rachidar", "type": type_,
         # 9B.1 : CVE de produit = exemple de la classe, jamais posée sur l'événement.
         "cve": None, "exemple_classe_cve": cve, "severite": severite,
         "serveur_ip": serveur[0], "serveur_port": serveur[1],
@@ -251,7 +251,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
     if not os.path.exists(chemin_fichier):
         print(f"[ERREUR] Fichier introuvable : {chemin_fichier}", file=sys.stderr)
         sys.exit(1)
-    print(f"[MCP-SENTINEL] Lecture en flux : {chemin_fichier}", file=sys.stderr)
+    print(f"[MCP-RachiDAR] Lecture en flux : {chemin_fichier}", file=sys.stderr)
     statistiques = {}
     flux_tcp = {}
 
@@ -561,10 +561,10 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
               f"ignoré(s) : {statistiques['erreurs_messages']}", file=sys.stderr)
 
     if statistiques.get("sonde_active_ecartes"):
-        print(f"[MCP-SENTINEL] {statistiques['sonde_active_ecartes']} message(s) "
+        print(f"[MCP-RachiDAR] {statistiques['sonde_active_ecartes']} message(s) "
               "HTTP échangé(s) avec la sonde active écarté(s) (adresses_source)",
               file=sys.stderr)
-    print(f"[MCP-SENTINEL] {statistiques.get('paquets', 0)} paquets lus",
+    print(f"[MCP-RachiDAR] {statistiques.get('paquets', 0)} paquets lus",
           file=sys.stderr)
 
     # ---- Politique déclarative (gouvernance) ----
@@ -697,7 +697,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
 
 def main():
     parser = argparse.ArgumentParser(
-        description="MCP-SENTINEL : analyseur d'empreinte protocolaire MCP "
+        description="MCP-RachiDAR : analyseur d'empreinte protocolaire MCP "
                     "(sécurité + graphe agents/outils)")
     parser.add_argument("pcap", help="Chemin vers le fichier PCAP à analyser")
     parser.add_argument("--output", "-o", default=None,
@@ -721,17 +721,17 @@ def main():
     if args.output:
         with open(args.output, "w", encoding="utf-8") as f:
             f.write(sortie)
-        print(f"[MCP-SENTINEL] Rapport JSON écrit dans : {args.output}",
+        print(f"[MCP-RachiDAR] Rapport JSON écrit dans : {args.output}",
               file=sys.stderr)
     else:
         print(sortie)
 
     if args.logfile:
         nb = rapport["resume"]["alertes_totales"]
-        print(f"[MCP-SENTINEL] {nb} alerte(s) de sécurité écrite(s) dans : "
+        print(f"[MCP-RachiDAR] {nb} alerte(s) de sécurité écrite(s) dans : "
               f"{args.logfile}", file=sys.stderr)
     if args.graphlog:
-        print(f"[MCP-SENTINEL] Événements de graphe écrits dans : "
+        print(f"[MCP-RachiDAR] Événements de graphe écrits dans : "
               f"{args.graphlog}", file=sys.stderr)
 
 

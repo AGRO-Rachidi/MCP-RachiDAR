@@ -11,7 +11,7 @@ import pytest
 
 import mcp_common as mc
 import osquery_parser as oq
-import sentinel_live as sl
+import rachidar_live as sl
 import sonde_active as sa
 
 
