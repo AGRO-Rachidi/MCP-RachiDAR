@@ -19,9 +19,9 @@ async function envoyer(url,corps){
 let filtreActif="",pendingAction=null,networkVis=null;
 let alertesOk=false,grapheOk=false,soarOk=false,aproposOk=false;
 document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
-  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(x=>{x.classList.remove("active");x.setAttribute("aria-selected","false");});
   document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
-  t.classList.add("active");
+  t.classList.add("active");t.setAttribute("aria-selected","true");
   const s=t.dataset.s;
   document.getElementById("section-"+s).classList.add("active");
   if(s==="alertes"&&!alertesOk)chargerAlertes();
@@ -32,9 +32,9 @@ document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
 async function chargerStats(){
   try{
     const d=await(await fetch("/api/stats")).json();
-    document.getElementById("s-critique").textContent=d.alertes_critiques??"&#8212;";
-    document.getElementById("s-haute").textContent=d.alertes_hautes??"&#8212;";
-    document.getElementById("s-serveurs").textContent=d.serveurs??"&#8212;";
+    document.getElementById("s-critique").textContent=d.alertes_critiques??"\u2014";
+    document.getElementById("s-haute").textContent=d.alertes_hautes??"\u2014";
+    document.getElementById("s-serveurs").textContent=d.serveurs??"\u2014";
     const el=document.getElementById("neo4j-badge");
     el.textContent=d.neo4j_ok?"Neo4j \u2713":"Neo4j \u2717";
     el.className="neo4j-badge "+(d.neo4j_ok?"neo4j-ok":"neo4j-err");
@@ -61,14 +61,19 @@ async function chargerInventaire(){
     tb.innerHTML=d.serveurs.map(s=>{
       const authB=s.authentifie?'<span class="badge b-vert">&#10003; Oui</span>':'<span class="badge b-rouge">&#10007; Non</span>';
       const invB=s.inventorie?'<span class="badge b-vert">&#10003; Oui</span>':'<span class="badge b-orange">Shadow</span>';
-      const cveBadges=(s.cves||[]).map(c=>'<a href="https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(c)+'" target="_blank" rel="noopener" style="text-decoration:none"><span class="badge b-rouge">'+esc(c.replace("CVE-",""))+'</span></a>').join(" ")||"&#8212;";
-      const outils=(s.outils||[]).map(o=>'<span class="badge b-violet">'+esc(o)+'</span>').join(" ")||"&#8212;";
-      const agents=(s.agents||[]).map(esc).join(", ")||"&#8212;";
+      const cveBadges=(s.cves||[]).map(c=>'<a href="https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(c)+'" target="_blank" rel="noopener" style="text-decoration:none"><span class="badge b-rouge">'+esc(c.replace("CVE-",""))+'</span></a>').join(" ")||"\u2014";
+      const outils=(s.outils||[]).map(o=>'<span class="badge b-violet">'+esc(o)+'</span>').join(" ")||"\u2014";
+      const agents=(s.agents||[]).map(esc).join(", ")||"\u2014";
       const decB=s.declare===false?'<span class="badge b-rouge">Non</span>':(s.declare===true?'<span class="badge b-vert">Oui</span>':"&#8212;");
       const c=sc[s.statut]||"var(--text-dim)";
       return'<tr><td><span class="server-id">'+esc(s.ip)+':'+esc(s.port)+'</span></td><td style="font-family:monospace;font-size:.8rem">'+esc(s.host_ip)+'</td><td>'+authB+'</td><td>'+invB+'</td><td>'+decB+'</td><td>'+cveBadges+'</td><td style="font-size:.78rem;color:var(--text-dim)">'+agents+'</td><td>'+outils+'</td><td style="font-size:.75rem">'+dateCourte(s.premiere_obs)+'</td><td style="font-size:.75rem">'+dateCourte(s.derniere_obs)+'</td><td>'+dureeLisible(s.duree_vie_s)+'</td><td><span class="badge b-grey">'+esc(s.nb_obs)+'</span></td><td><span class="badge b-grey">'+esc(s.nb_alertes)+'</span></td><td><span class="dot-status" style="background:'+c+'"></span>'+esc(s.statut)+'</td></tr>';
     }).join("");
   }catch(e){tb.innerHTML='<tr><td colspan="14" class="empty">Erreur : '+esc(e.message)+'</td></tr>';}
+}
+// « Que faire ? » : texte FIXE du dépôt (analyzer/que_faire.py), échappé quand même.
+function blocAide(a){
+  if(!a)return"";
+  return'<details class="aide"><summary>Que faire ?</summary><p>'+esc(a.sens)+'</p><ol>'+a.etapes.map(e=>"<li>"+esc(e)+"</li>").join("")+'</ol><p><strong>Attention :</strong> '+esc(a.attention)+'</p></details>';
 }
 async function chargerAlertes(filtre){
   if(filtre!==undefined)filtreActif=filtre;
@@ -80,10 +85,10 @@ async function chargerAlertes(filtre){
     // ALERTES CLIENT ; les événements bruts restent sur /api/alertes.
     const url=filtreActif?"/api/constats?severite="+filtreActif:"/api/constats";
     const d=await(await fetch(url)).json();
-    if(!d.constats.length){c.innerHTML='<div class="empty">Aucun constat ('+esc(d.evenements_bruts)+' \u00e9v\u00e9nements bruts, consultables sur /api/alertes).</div>';return;}
+    if(!d.constats.length){c.innerHTML='<div class="empty">'+(d.evenements_bruts?"Aucun constat pour ce filtre.":"Aucune analyse pour l'instant, ou rien trouv\u00e9. Pour analyser une capture : <code>./mcp-sentinel analyser capture.pcap</code>")+'</div>';return;}
     const col={CRITIQUE:"var(--critique)",HAUTE:"var(--haute)",MOYENNE:"var(--moyenne)",BASSE:"var(--text-dim)"};
     c.innerHTML=d.constats.map(k=>{
-      const ts=esc(String(k.derniere||"").slice(11,19));
+      const ts=dateCourte(k.derniere);
       const sev=esc(k.severite||"\u2014");
       const cl=col[sev]||"var(--text-dim)";
       // 9B.1 : une CVE n'est attribuée que si le produit et sa version sont
@@ -91,7 +96,7 @@ async function chargerAlertes(filtre){
       const cveLink=k.cve?String(k.cve).split(", ").map(c=>'<a href="https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(c)+'" target="_blank" rel="noopener" style="color:'+cl+';font-family:monospace;font-size:.78rem">'+esc(c)+' &#8599;</a>').join("<br>"):(k.exemple_de_la_classe?'<span style="font-size:.72rem;color:var(--text-dim)">exemple de la classe : '+esc(k.exemple_de_la_classe)+'</span>':"&#8212;");
       const nature=k.categorie==="alerte_client"?'<span class="badge b-orange">poste client</span>':'<span class="badge b-rouge">serveur</span>';
       const outils=(k.outils_appeles.length?" &middot; appel\u00e9s : "+esc(k.outils_appeles.join(", ")):"")+(k.outils_listes.length?" &middot; list\u00e9s : "+esc(String(k.outils_listes.length)):"");
-      return'<div class="alerte-row"><div class="ts">'+ts+'</div><div>'+nature+' <strong style="color:var(--text)">'+esc(k.libelle)+'</strong><span style="font-size:.76rem;color:var(--text-dim);margin-left:7px">'+esc(k.cible)+' &middot; '+esc(String(k.nb_evenements))+' \u00e9v\u00e9nement(s) &middot; appelants : '+esc(k.appelants.join(", ")||"\u2014")+outils+'</span><br><span style="font-size:.76rem;color:var(--text-dim)">'+esc(k.justification.join(" ; "))+'</span></div><div>'+cveLink+'</div><div><span class="badge" style="color:'+cl+';border:1px solid '+cl+';background:rgba(0,0,0,.2)">'+sev+'</span></div></div>';
+      return'<div class="alerte-row"><div class="ts">'+ts+'</div><div>'+nature+' <strong style="color:var(--text)">'+esc(k.libelle)+'</strong><span style="font-size:.76rem;color:var(--text-dim);margin-left:7px">'+esc(k.cible)+' &middot; '+esc(String(k.nb_evenements))+' \u00e9v\u00e9nement(s) &middot; appelants : '+esc(k.appelants.join(", ")||"\u2014")+outils+'</span><br><span style="font-size:.76rem;color:var(--text-dim)">'+esc(k.justification.join(" ; "))+'</span>'+blocAide(k.aide)+'</div><div>'+cveLink+'</div><div><span class="badge" style="color:'+cl+';border:1px solid '+cl+';background:rgba(0,0,0,.2)">'+sev+'</span></div></div>';
     }).join("");
   }catch(e){c.innerHTML='<div class="empty">Erreur : '+esc(e.message)+'</div>';}
 }
@@ -155,11 +160,11 @@ async function chargerAPropos(){
   aproposOk=true;
   try{
     const v=await(await fetch("/api/version")).json();
-    document.getElementById("about-desc").textContent=v.description||"&#8212;";
-    document.getElementById("about-auteur").textContent=v.auteur||"&#8212;";
-    document.getElementById("about-institution").textContent=v.institution||"&#8212;";
-    document.getElementById("about-version").textContent=v.version||"&#8212;";
-    document.getElementById("about-date").textContent=v.date_build||"&#8212;";
+    document.getElementById("about-desc").textContent=v.description||"\u2014";
+    document.getElementById("about-auteur").textContent=v.auteur||"\u2014";
+    document.getElementById("about-institution").textContent=v.institution||"\u2014";
+    document.getElementById("about-version").textContent=v.version||"\u2014";
+    document.getElementById("about-date").textContent=v.date_build||"\u2014";
     const dep=document.getElementById("about-depot");dep.href=v.depot||"#";dep.textContent="\u2192 "+(v.depot||"D\u00e9p\u00f4t GitHub");
   }catch(e){}
   const cvess=["CVE-2025-49596","CVE-2025-66414","CVE-2026-49257"];
@@ -179,12 +184,12 @@ async function chargerHealth(){
   g.innerHTML='<div class="health-item"><span class="spinner"></span> V\u00e9rification\u2026</div>';
   try{
     const d=await(await fetch("/api/health")).json();
-    const items=[{label:"Neo4j",ok:d.neo4j,desc:"Base de donn\u00e9es graphe"},{label:"Logs alertes",ok:d.log_alertes,desc:"Fichier mcp-sentinel.log"},{label:"Docker",ok:d.docker,desc:"API de rem\u00e9diation SOAR"}];
+    const items=[{label:"Neo4j",ok:d.neo4j,desc:"Base de l'inventaire et du graphe (facultative)"},{label:"Logs alertes",ok:d.log_alertes,desc:"Fichier mcp-sentinel.log"},{label:"Docker",ok:d.docker,desc:"Action \u00ab isoler \u00bb seulement (facultative)"}];
     g.innerHTML=items.map(i=>'<div class="health-item '+(i.ok?"health-ok":"health-err")+'"><span style="font-size:1.1rem">'+(i.ok?"\u2705":"\u274c")+'</span><div><div style="font-weight:600;font-size:.82rem">'+i.label+'</div><div style="font-size:.74rem;color:var(--text-dim)">'+i.desc+'</div></div></div>').join("");
   }catch(e){g.innerHTML='<div class="health-item health-err">&#10060; Impossible de v&#233;rifier</div>';}
 }
 chargerStats();chargerVersion();chargerInventaire();
-setInterval(()=>{chargerStats();const a=document.querySelector(".tab.active")?.dataset.s;if(a==="inventaire")chargerInventaire();if(a==="alertes")chargerAlertes();if(a==="soar")chargerSOAR();},60000);
+setInterval(()=>{chargerStats();const a=document.querySelector(".tab.active")?.dataset.s;if(a==="inventaire")chargerInventaire();if(a==="alertes"&&!document.querySelector("details.aide[open]"))chargerAlertes();if(a==="soar")chargerSOAR();},60000);
 // Écouteur UNIQUE des actions (remplace les gestionnaires en ligne).
 document.addEventListener("click",e=>{
   const el=e.target.closest("[data-action]");if(!el||el.disabled)return;

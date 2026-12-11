@@ -61,6 +61,7 @@ serveurs:
   - nom: maintenance-gmao
     noms_dns:
       - mcp-gmao.aciesval.invalid
+    ip: 10.20.5.10                 # nécessaire pour que sorties_autorisees ait un effet
     port: 443
     responsable: equipe-ot@aciesval.invalid
     outils_autorises:
@@ -72,6 +73,7 @@ serveurs:
   - nom: entrepot-donnees
     noms_dns:
       - mcp-data.aciesval.invalid
+    ip: 10.20.6.20
     port: 8080
     responsable: equipe-donnees@aciesval.invalid
     outils_autorises:

@@ -50,3 +50,7 @@ run/
 
 # M10.5 : environnement virtuel Python (README, « Reproduire en 6 commandes »)
 .venv/
+
+# Politique de l'utilisateur (./mcp-sentinel politique creer) et résultats rangés
+policy/ma_politique.yml
+logs/archives/

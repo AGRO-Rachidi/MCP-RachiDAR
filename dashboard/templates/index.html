@@ -22,7 +22,11 @@
     .neo4j-badge{font-size:.76rem;padding:3px 10px;border-radius:12px;border:1px solid}
     .neo4j-ok{color:var(--moyenne);border-color:var(--moyenne)}.neo4j-err{color:var(--critique);border-color:var(--critique)}
     nav{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;display:flex;gap:2px;overflow-x:auto}
-    .tab{padding:11px 18px;cursor:pointer;font-size:.86rem;color:var(--text-dim);border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;user-select:none}
+    .tab{background:none;border:0;font-family:inherit;padding:11px 18px;cursor:pointer;font-size:.86rem;color:var(--text-dim);border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;user-select:none}
+    :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    details.aide{margin-top:6px;font-size:.82rem;line-height:1.55}
+    details.aide summary{cursor:pointer;color:var(--accent);width:max-content}
+    details.aide p{margin:6px 0;color:var(--text)}details.aide ol{padding-left:20px}
     .tab:hover{color:var(--text)}.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
     main{padding:22px;max-width:1400px;margin:0 auto}
     .section{display:none}.section.active{display:block}
@@ -48,8 +52,8 @@
     .filtre-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
     .filtre-btn{padding:4px 14px;border-radius:20px;border:1px solid var(--border);background:var(--bg3);color:var(--text-dim);cursor:pointer;font-size:.8rem;transition:all .15s}
     .filtre-btn.active,.filtre-btn:hover{border-color:var(--accent);color:var(--accent)}
-    .alerte-header{display:grid;grid-template-columns:85px 1fr 165px 95px;gap:10px;padding:7px 13px;border-bottom:1px solid var(--border);font-size:.76rem;color:var(--text-dim);font-weight:600;text-transform:uppercase}
-    .alerte-row{display:grid;grid-template-columns:85px 1fr 165px 95px;gap:10px;padding:9px 13px;border-bottom:1px solid var(--border);align-items:center;font-size:.83rem}
+    .alerte-header{display:grid;grid-template-columns:130px 1fr 165px 95px;gap:10px;padding:7px 13px;border-bottom:1px solid var(--border);font-size:.76rem;color:var(--text-dim);font-weight:600;text-transform:uppercase}
+    .alerte-row{display:grid;grid-template-columns:130px 1fr 165px 95px;gap:10px;padding:9px 13px;border-bottom:1px solid var(--border);align-items:center;font-size:.83rem}
     .alerte-row:hover{background:rgba(88,166,255,.04)}
     .ts{color:var(--text-dim);font-size:.75rem;font-family:monospace}
     #graphe-container{background:var(--bg2);border:1px solid var(--border);border-radius:8px;height:500px}
@@ -116,12 +120,12 @@
     </form>
   </div>
 </header>
-<nav>
-  <div class="tab active" data-s="inventaire">&#128203; Inventaire</div>
-  <div class="tab" data-s="alertes">&#128276; Constats</div>
-  <div class="tab" data-s="graphe">&#128376; Graphe</div>
-  <div class="tab" data-s="soar">&#9889; Actions SOAR</div>
-  <div class="tab" data-s="apropos">&#8505;&#65039; &#192; propos</div>
+<nav role="tablist" aria-label="Sections">
+  <button type="button" role="tab" class="tab active" aria-selected="true" aria-controls="section-inventaire" data-s="inventaire">&#128203; Inventaire</button>
+  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-alertes" data-s="alertes">&#128276; Constats</button>
+  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-graphe" data-s="graphe">&#128376; Graphe</button>
+  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-soar" data-s="soar">&#9889; Actions SOAR</button>
+  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-apropos" data-s="apropos">&#8505;&#65039; &#192; propos</button>
 </nav>
 <main>
   <div class="section active" id="section-inventaire">
@@ -133,7 +137,7 @@
   </div>
   <div class="section" id="section-alertes">
     <div class="refresh-bar">
-      <h2>Alertes de s&#233;curit&#233;</h2>
+      <h2>Constats</h2>
       <button class="refresh-btn" data-action="chargerAlertes">&#8635; Actualiser</button>
       <a class="export-btn" href="/api/export/alertes.csv" download>&#8595; Exporter CSV</a>
     </div>
@@ -142,11 +146,11 @@
       <button class="filtre-btn" data-action="filtrer" data-arg="CRITIQUE">&#128308; Critique</button>
       <button class="filtre-btn" data-action="filtrer" data-arg="HAUTE">&#128992; Haute</button>
       <button class="filtre-btn" data-action="filtrer" data-arg="MOYENNE">&#128993; Moyenne</button>
-      <button class="filtre-btn" data-action="filtrer" data-arg="BASSE">&#9898; Basse (rejetées)</button>
+      <button class="filtre-btn" data-action="filtrer" data-arg="BASSE">&#9898; Basse</button>
     </div>
     <div class="card" style="padding:0;overflow:hidden">
-      <div class="alerte-header"><div>Heure</div><div>D&#233;tail</div><div>CVE (lien NVD)</div><div>S&#233;v&#233;rit&#233;</div></div>
-      <div id="alertes-body"><div class="empty"><span class="spinner"></span> Chargement&#8230;</div></div>
+      <div class="alerte-header"><div>Derni&#232;re vue (UTC)</div><div>D&#233;tail</div><div>CVE (lien NVD)</div><div>S&#233;v&#233;rit&#233;</div></div>
+      <div id="alertes-body" aria-live="polite"><div class="empty"><span class="spinner"></span> Chargement&#8230;</div></div>
     </div>
   </div>
   <div class="section" id="section-graphe">
@@ -161,7 +165,7 @@
     </div>
   </div>
   <div class="section" id="section-soar">
-    <div class="refresh-bar"><h2>Playbook de rem&#233;diation &#8212; Actions SOAR</h2><button class="refresh-btn" data-action="chargerSOAR">&#8635; Actualiser</button></div>
+    <div class="refresh-bar"><h2>Playbook de rem&#233;diation : actions SOAR</h2><button class="refresh-btn" data-action="chargerSOAR">&#8635; Actualiser</button></div>
     <div class="card" style="background:rgba(227,179,65,.06);border-color:rgba(227,179,65,.3);margin-bottom:18px">
       <p style="font-size:.83rem;line-height:1.7"><strong style="color:var(--haute)">Guide des actions :</strong><br>
       <span style="color:var(--text-dim)">
@@ -208,11 +212,11 @@
       <div class="about-card">
         <h3>Utilisation rapide</h3>
         <ol style="line-height:2.1">
-          <li>Lancer une cible : <code>docker compose up -d target-dnsrebind-vuln</code></li>
-          <li>Capturer : <code>sudo tcpdump -i lo -w cap.pcap tcp port 6300</code></li>
-          <li>Analyser : <code>python3 analyzer/mcp_fingerprint_v3.py cap.pcap -l logs/mcp-sentinel.log -g logs/mcp-graph.log</code></li>
-          <li>Peupler Neo4j : <code>python3 analyzer/neo4j_peupler_v2.py</code></li>
-          <li>Actualiser : cliquer &#8635; dans chaque onglet</li>
+          <li>Voir une d&#233;monstration : <code>./mcp-sentinel demo</code></li>
+          <li>Analyser une capture : <code>./mcp-sentinel analyser capture.pcap</code></li>
+          <li>Surveiller en direct : <code>./mcp-sentinel surveiller eth0</code></li>
+          <li>Dire ce qui est autoris&#233; : <code>./mcp-sentinel politique creer</code></li>
+          <li>Un probl&#232;me ? <code>./mcp-sentinel docteur</code></li>
         </ol>
       </div>
     </div>

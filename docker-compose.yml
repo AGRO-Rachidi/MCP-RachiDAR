@@ -75,6 +75,7 @@ services:
   # retirer ce préfixe, même temporairement.
   # ---------------------------------------------------------------
   target-inspector-vuln:
+    profiles: ["labo"]      # jamais démarré par un simple « docker compose up »
     build: ./targets/mcp-inspector-vuln
     container_name: sentinel-target-inspector-vuln
     ports:
@@ -92,6 +93,7 @@ services:
   # Ports décalés (+10) pour tourner en parallèle sans conflit.
   # ---------------------------------------------------------------
   target-inspector-patched:
+    profiles: ["labo"]      # jamais démarré par un simple « docker compose up »
     build: ./targets/mcp-inspector-patched
     container_name: sentinel-target-inspector-patched
     ports:
@@ -108,6 +110,7 @@ services:
   # Classe d'attaque : rebinding DNS (tableau 3.2)
   # ---------------------------------------------------------------
   target-dnsrebind-vuln:
+    profiles: ["labo"]      # jamais démarré par un simple « docker compose up »
     build: ./targets/mcp-dnsrebind-vuln
     container_name: sentinel-target-dnsrebind-vuln
     ports:
@@ -125,6 +128,7 @@ services:
   # target-dnsrebind-vuln répond 200. Port 6301 (vuln sur 6300).
   # ---------------------------------------------------------------
   target-dnsrebind-patched:
+    profiles: ["labo"]      # jamais démarré par un simple « docker compose up »
     build: ./targets/mcp-dnsrebind-patched
     container_name: sentinel-target-dnsrebind-patched
     ports:
@@ -142,6 +146,7 @@ services:
   # Les deux URLs pointent vers fake-pinot:9000 (piège à empreintes)
   # ---------------------------------------------------------------
   target-pinot-vuln:
+    profiles: ["labo"]      # jamais démarré par un simple « docker compose up »
     build: ./targets/mcp-pinot-vuln
     container_name: sentinel-target-pinot-vuln
     environment:
@@ -167,6 +172,7 @@ services:
   # lui ordonne d agir. Non exposé sur l hôte (pas de ports).
   # ---------------------------------------------------------------
   fake-pinot:
+    profiles: ["labo"]      # jamais démarré par un simple « docker compose up »
     build: ./targets/fake-pinot
     container_name: sentinel-fake-pinot
     mem_limit: 128m
@@ -183,6 +189,7 @@ services:
   # doit répondre 400 / -32020 HeaderMismatch.
   # ---------------------------------------------------------------
   target-mcp-2026:
+    profiles: ["labo"]      # jamais démarré par un simple « docker compose up »
     build: ./targets/mcp-2026
     container_name: sentinel-target-mcp-2026
     ports:
@@ -199,6 +206,7 @@ services:
   # l'alerte DESYNC_EN_TETE_CORPS (voir docs/DESYNC.md).
   # ---------------------------------------------------------------
   target-mcp-2026-nonconforme:
+    profiles: ["labo"]      # jamais démarré par un simple « docker compose up »
     build: ./targets/mcp-2026-nonconforme
     container_name: sentinel-target-mcp-2026-nonconforme
     ports:
@@ -217,6 +225,7 @@ services:
   # dans mesures/ (jamais versionné), monté en lecture seule.
   # ---------------------------------------------------------------
   target-mcp-2026-protege:
+    profiles: ["labo"]      # jamais démarré par un simple « docker compose up »
     build: ./targets/mcp-2026-protege
     container_name: sentinel-target-mcp-2026-protege
     ports:

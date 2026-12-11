@@ -7,7 +7,7 @@
 # de démonstration).
 #
 # Usage :
-#   bash scripts/run_pipeline.sh [chemin.pcap]
+#   bash scripts/run_pipeline.sh [chemin.pcap] [--politique fichier.yml]
 #
 # Prérequis selon les étapes :
 #   - Étapes 1 et 2 (analyse + validation) : Python + scapy, aucune autre dép.
@@ -21,10 +21,16 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."   # racine du dépôt
 
-PCAP="${1:-tests/fixtures/demo-mcp.pcap}"
+POLITIQUE="policy/mcp_autorises.yml"
+PCAP="tests/fixtures/demo-mcp.pcap"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -p|--politique) POLITIQUE="${2:?--politique attend un fichier}"; shift 2 ;;
+        *) PCAP="$1"; shift ;;
+    esac
+done
 LOG_ALERTES="logs/mcp-sentinel.log"
 LOG_GRAPHE="logs/mcp-graph.log"
-POLITIQUE="policy/mcp_autorises.yml"
 # Interpréteur Python : surchargeable (PYTHON=~/anaconda3/bin/python ...) quand
 # scapy n'est installé que dans un environnement particulier.
 PY="${PYTHON:-python3}"
@@ -38,8 +44,12 @@ fi
 
 echo "[1/4] Analyse du PCAP : $PCAP"
 mkdir -p logs
-# Les journaux précédents sont remplacés, pour que le graphe reflète cette
-# analyse (le peuplement Neo4j reste idempotent s'il est rejoué).
+# Les journaux repartent de zéro, pour que le graphe reflète cette analyse ; les
+# précédents sont RANGÉS, plus écrasés (audit du 2026-12-10).
+ARCHIVE="logs/archives/$(date +%Y-%m-%d_%Hh%Mm%Ss)"
+for f in "$LOG_ALERTES" "$LOG_GRAPHE"; do
+    if [ -s "$f" ]; then mkdir -p "$ARCHIVE" && cp "$f" "$ARCHIVE/"; fi
+done
 : > "$LOG_ALERTES"; : > "$LOG_GRAPHE"
 "$PY" analyzer/mcp_fingerprint.py "$PCAP" \
     --logfile "$LOG_ALERTES" \

@@ -1,0 +1,32 @@
+# =============================================================================
+# MCP-SENTINEL : MA POLITIQUE
+#
+# Ce fichier dit à l'outil ce qui est NORMAL chez vous. Tout ce qui s'en écarte
+# est signalé. Vous pouvez le laisser tel quel pour commencer : l'outil
+# dressera alors la liste de tous les serveurs MCP qu'il voit.
+#
+# Après chaque modification :  ./mcp-sentinel politique verifier
+# Exemple complet :            policy/exemple_entreprise.yml
+# Guide :                      docs/ECRIRE_SA_POLITIQUE.md
+# =============================================================================
+
+# Versions du protocole MCP acceptées (retirez les anciennes quand vous pourrez).
+versions_protocole_autorisees:
+  - "2026-07-28"
+  - "2025-11-25"
+
+# Vos noms de domaine internes. Enlevez le « # » et mettez les vôtres.
+domaines_internes:
+#  - ".mon-entreprise.local"
+
+# Les serveurs MCP qui ont le DROIT d'exister. Copiez ce bloc pour chacun,
+# enlevez les « # », et remplacez les valeurs.
+serveurs:
+#  - nom: capteurs
+#    ip: 10.0.0.15                  # son adresse, si elle est fixe (recommandé)
+#    port: 8443
+#    noms_dns:
+#      - capteurs.mon-entreprise.local
+#    responsable: equipe@mon-entreprise.local
+#    outils_autorises:              # tout autre outil appelé sera signalé
+#      - lire_capteur

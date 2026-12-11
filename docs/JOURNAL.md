@@ -1632,3 +1632,16 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
 - Fuzzing : deux cibles ajoutées (HTTP assemblé, constats sur journaux altérés). La seconde
   a trouvé aussitôt un défaut : UNE ligne de journal altérée rendait le tableau de bord muet.
   Corrigé (normalisation à l'entrée des constats).
+
+### Audit B, expérience utilisateur (2026-12-11)
+- Commande unique `./mcp-sentinel`. Essai sur une copie neuve : installation en 21 s
+  (Python 3.14.4, paquets déjà en cache pip : une première installation sera plus longue),
+  54 Mo, démonstration correcte. Résolution du verrou vérifiée pour Python 3.10, 3.11 et
+  3.13 (sans exécution). `surveiller` non essayé (sudo).
+- Le vérificateur de politique a trouvé aussitôt deux erreurs dans NOTRE exemple
+  (policy/exemple_entreprise.yml) : `sorties_autorisees` sans `ip`, donc sans effet. Corrigé.
+- Les cibles vulnérables ne démarrent plus avec un simple « docker compose up ».
+- Aucun débutant réel n'a encore essayé l'outil : la facilité d'usage n'est PAS mesurée.
+- Fuzzing, en rejouant la suite : deux défauts de plus (F13 sévérité nulle, F14 code HTTP
+  infini « 1e999 ») : une ligne de journal altérée rendait le tableau de bord muet.
+  Corrigés ; les deux régressions échouent sur l'ancien code ; 3 000 cas repassés.

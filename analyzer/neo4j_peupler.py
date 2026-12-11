@@ -36,6 +36,9 @@ from agregation import _epoch, _RANG  # agrégation des alertes (M6.7.2)
 import constats as cst                  # M9.7 : PRINCIPE et constats (source unique)
 
 
+import env_local  # noqa: E402
+
+env_local.charger()      # .env : avant, il fallait l'exporter soi-même (audit du 2026-12-10)
 # Connexion Neo4j lue depuis l'environnement (mêmes variables que .env).
 # Pourquoi : aucun mot de passe en dur dans un fichier versionné.
 URI      = os.getenv("NEO4J_URI",      "bolt://localhost:7687")

@@ -1,0 +1,436 @@
+#!/usr/bin/env python3
+"""
+MCP-SENTINEL : détecter les serveurs MCP de votre réseau.
+
+Premiers pas :
+  ./mcp-sentinel installer                 prépare tout (une seule fois)
+  ./mcp-sentinel demo                      montre l'outil sur une capture d'exemple
+  ./mcp-sentinel tableau                   ouvre le tableau de bord
+
+Tous les jours :
+  ./mcp-sentinel analyser capture.pcap     analyse une capture réseau
+  ./mcp-sentinel surveiller eth0           surveille une carte réseau en direct
+  ./mcp-sentinel politique creer           crée votre politique (ce qui est autorisé)
+  ./mcp-sentinel politique verifier        cherche les erreurs dans votre politique
+
+En cas de problème :
+  ./mcp-sentinel docteur                   vérifie tout et dit comment réparer
+  ./mcp-sentinel compte ajouter NOM ROLE   crée un compte (lecteur, analyste, administrateur)
+  ./mcp-sentinel siem                      prépare les constats pour un SIEM (docs/WAZUH.md)
+  ./mcp-sentinel base demarrer|remplir|arreter   base Neo4j (facultative : inventaire et graphe)
+  ./mcp-sentinel mettre-a-jour             installe la dernière version
+  ./mcp-sentinel desinstaller              explique comment tout retirer
+
+Ajoutez « --aide » après une commande pour en savoir plus. Rien ne sort de votre machine.
+"""
+
+import os
+import sys
+
+RACINE = os.path.dirname(os.path.realpath(__file__))
+VENV = os.path.join(RACINE, ".venv")
+PY_VENV = os.path.join(VENV, "bin", "python")
+
+# Une fois l'outil installé, on tourne toujours avec SON Python (.venv), sans que
+# l'utilisateur ait à savoir ce qu'est un environnement virtuel.
+if (os.path.exists(PY_VENV) and os.path.realpath(sys.prefix) != os.path.realpath(VENV)
+        and sys.argv[1:2] != ["installer"] and not os.environ.get("MCP_SENTINEL_SANS_ENV")):
+    os.execv(PY_VENV, [PY_VENV, os.path.realpath(__file__), *sys.argv[1:]])
+
+import argparse            # noqa: E402
+import contextlib          # noqa: E402
+import importlib.util      # noqa: E402
+import io                  # noqa: E402
+import secrets             # noqa: E402
+import shutil              # noqa: E402
+import socket              # noqa: E402
+import subprocess          # noqa: E402
+from datetime import datetime  # noqa: E402
+
+sys.path.insert(0, os.path.join(RACINE, "analyzer"))
+LOGS = os.path.join(RACINE, "logs")
+ALERTES = os.path.join(LOGS, "mcp-sentinel.log")
+GRAPHE = os.path.join(LOGS, "mcp-graph.log")
+MA_POLITIQUE = os.path.join(RACINE, "policy", "ma_politique.yml")
+ENV = os.path.join(RACINE, ".env")
+EXEMPLE = os.path.join(RACINE, "tests", "fixtures", "demo-mcp.pcap")
+
+
+def dire(texte=""):
+    print(texte, flush=True)
+
+
+def echec(texte):
+    dire(f"\n[ERREUR] {texte}")
+    return 1
+
+
+# --- Installation -----------------------------------------------------------------
+
+def preparer_env(chemin=ENV, modele=None):
+    """Crée .env à partir du modèle, secrets tirés au hasard. Ne touche JAMAIS à un .env
+    existant (il contient peut-être le mot de passe d'une base déjà initialisée)."""
+    if os.path.exists(chemin):
+        return False
+    with open(modele or os.path.join(RACINE, ".env.example"), encoding="utf-8") as f:
+        lignes = f.read().splitlines()
+    for i, ligne in enumerate(lignes):
+        if ligne in ("NEO4J_PASSWORD=", "FLASK_SECRET_KEY="):
+            lignes[i] = ligne + secrets.token_urlsafe(32)
+    fd = os.open(chemin, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write("\n".join(lignes) + "\n")
+    return True
+
+
+def cmd_installer(_a):
+    if sys.version_info < (3, 10):
+        return echec(f"Python 3.10 ou plus récent est nécessaire (ici : {sys.version.split()[0]}).")
+    dire("[1/4] Python et ses bibliothèques (environ 60 Mo, quelques minutes)")
+    if not os.path.exists(PY_VENV):
+        r = subprocess.call([sys.executable, "-m", "venv", VENV])
+        if r != 0:
+            return echec("l'environnement Python n'a pas pu être créé. Sous Ubuntu ou Debian : "
+                         "sudo apt install python3-venv, puis relancez.")
+    # Versions ET empreintes vérifiées : un paquet modifié fait échouer l'installation.
+    r = subprocess.call([PY_VENV, "-m", "pip", "install", "-q", "--disable-pip-version-check",
+                         "--require-hashes", "-r", os.path.join(RACINE, "requirements.lock")])
+    if r != 0:
+        return echec("les bibliothèques n'ont pas pu être installées. Vérifiez la connexion à "
+                     "Internet, puis relancez la même commande : elle reprend où elle en était.")
+    dire("[2/4] Réglages et mots de passe internes (.env)")
+    dire("      créés, tirés au hasard" if preparer_env() else "      déjà présents, laissés tels quels")
+    dire("[3/4] Compte pour le tableau de bord")
+    if comptes():
+        dire("      déjà présent : " + ", ".join(comptes()))
+    elif sys.stdin.isatty():
+        nom = input("      Choisissez un nom d'utilisateur : ").strip() or "admin"
+        dire("      Choisissez un mot de passe (12 caractères au moins ; rien ne s'affiche, c'est normal).")
+        if subprocess.call([PY_VENV, os.path.join(RACINE, "scripts", "gerer_utilisateurs.py"),
+                            "ajouter", nom, "administrateur"]) != 0:
+            dire("      Pas de compte créé. À refaire : ./mcp-sentinel compte ajouter NOM administrateur")
+    else:
+        dire("      à créer : ./mcp-sentinel compte ajouter NOM administrateur")
+    dire("[4/4] Vérification")
+    subprocess.call([PY_VENV, os.path.realpath(__file__), "docteur"])
+    dire("\nC'est prêt. Essayez maintenant :  ./mcp-sentinel demo")
+    return 0
+
+
+def comptes():
+    import json
+    f = os.environ.get("MCP_SENTINEL_COMPTES", os.path.join(RACINE, "secrets", "comptes.json"))
+    try:
+        with open(f, encoding="utf-8") as h:
+            return sorted(json.load(h))
+    except (OSError, ValueError, TypeError):
+        return []
+
+
+# --- Diagnostic --------------------------------------------------------------------
+
+def _repond(hote, port):
+    try:
+        with socket.create_connection((hote, port), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
+def diagnostics():
+    """Liste de (état, constat, remède). État : OK, CONSEIL (facultatif), ERREUR."""
+    d = []
+
+    def noter(ok, constat, remede="", facultatif=False):
+        d.append(("OK" if ok else "CONSEIL" if facultatif else "ERREUR", constat, "" if ok else remede))
+
+    noter(sys.version_info >= (3, 10), f"Python {sys.version.split()[0]}", "installez Python 3.10 ou plus récent")
+    manquants = [m for m in ("scapy", "flask", "neo4j", "yaml") if importlib.util.find_spec(m) is None]
+    noter(not manquants, "bibliothèques Python" + (f" (manquent : {', '.join(manquants)})" if manquants else ""),
+          "./mcp-sentinel installer")
+    noter(os.path.exists(ENV), "fichier de réglages .env", "./mcp-sentinel installer")
+    if os.path.exists(ENV):
+        noter(not os.stat(ENV).st_mode & 0o077, ".env lisible par vous seul", "chmod 600 .env")
+        import env_local
+        v = env_local.lire(ENV)
+        vides = [k for k in ("NEO4J_PASSWORD", "FLASK_SECRET_KEY") if not v.get(k)]
+        noter(not vides, "mots de passe internes" + (f" (vides : {', '.join(vides)})" if vides else ""),
+              "remplissez-les dans .env (une longue suite de lettres au hasard)")
+    noter(bool(comptes()), "compte pour le tableau de bord", "./mcp-sentinel compte ajouter NOM administrateur")
+    libre = shutil.disk_usage(RACINE).free // 10**9
+    noter(libre >= 2, f"place sur le disque ({libre} Go libres)", "libérez au moins 2 Go")
+    os.makedirs(LOGS, exist_ok=True)
+    noter(os.access(LOGS, os.W_OK), "dossier logs/ accessible en écriture", f"rendez-vous propriétaire de {LOGS}")
+    if os.path.exists(MA_POLITIQUE) and not manquants:
+        import verifier_politique as vp
+        nb = sum(1 for n, _ in vp.verifier_fichier(MA_POLITIQUE) if n == "ERREUR")
+        noter(nb == 0, "votre politique" + (f" ({nb} erreur(s))" if nb else ""), "./mcp-sentinel politique verifier")
+    else:
+        noter(os.path.exists(MA_POLITIQUE), "votre politique (ce qui est autorisé chez vous)",
+              "./mcp-sentinel politique creer", True)
+    noter(bool(shutil.which("tcpdump")), "tcpdump (pour « surveiller »)", "sudo apt install tcpdump", True)
+    noter(bool(shutil.which("docker")), "Docker (pour la base Neo4j)", "https://docs.docker.com/engine/install/", True)
+    noter(_repond("127.0.0.1", 7687), "base Neo4j démarrée (onglets Inventaire et Graphe)",
+          "./mcp-sentinel base demarrer", True)
+    return d
+
+
+def cmd_docteur(_a):
+    res = diagnostics()
+    for etat, constat, remede in res:
+        dire(f"  [{etat:7}] {constat}" + (f"\n            -> {remede}" if remede else ""))
+    nb = sum(1 for e, _c, _r in res if e == "ERREUR")
+    dire("\nTout ce qui est indispensable fonctionne." if nb == 0 else
+         f"\n{nb} point(s) à corriger : suivez les flèches ci-dessus, puis relancez ./mcp-sentinel docteur")
+    return 1 if nb else 0
+
+
+# --- Analyse --------------------------------------------------------------------------
+
+def archiver():
+    """Range les résultats précédents au lieu de les effacer."""
+    anciens = [f for f in (ALERTES, GRAPHE) if os.path.exists(f) and os.path.getsize(f)]
+    if not anciens:
+        return None
+    dossier = os.path.join(LOGS, "archives", datetime.now().strftime("%Y-%m-%d_%Hh%Mm%Ss"))
+    os.makedirs(dossier, mode=0o700, exist_ok=True)
+    for f in anciens:
+        shutil.move(f, dossier)
+    return dossier
+
+
+def choisir_politique(demandee):
+    """(politique, texte affiché) ; arrêt si elle contient une erreur."""
+    import verifier_politique as vp
+    from politique import Politique
+    chemin = demandee or (MA_POLITIQUE if os.path.exists(MA_POLITIQUE) else None)
+    if not chemin:
+        return None, ("aucune (les serveurs non déclarés ne seront pas signalés ; "
+                      "pour en créer une : ./mcp-sentinel politique creer)")
+    erreurs = [t for n, t in vp.verifier_fichier(chemin) if n == "ERREUR"]
+    if erreurs:
+        raise SystemExit(f"[ERREUR] La politique {chemin} est à corriger :\n  - " + "\n  - ".join(erreurs))
+    return Politique.charger(chemin), chemin
+
+
+def afficher_constats(constats):
+    import que_faire
+    vus = [c for c in constats if c["categorie"] != "inventaire"]
+    if not vus:
+        dire("\nAucun problème trouvé.")
+    for i, c in enumerate(vus, 1):
+        dire(f"\n{i}. [{c['severite']}] {c['libelle']}")
+        qui = "Serveur" if c["rattachement"] == "serveur" else "Poste"
+        dire(f"   {qui} : {c['cible']}   ({c['nb_evenements']} observation(s))")
+        a = que_faire.aide(c["probleme"])
+        if a:
+            dire(f"   Ce que ça veut dire : {a['sens']}")
+            dire("   Que faire :")
+            for n, e in enumerate(a["etapes"], 1):
+                dire(f"     {n}) {e}")
+            dire(f"   Attention : {a['attention']}")
+    return vus
+
+
+def analyser(pcap, politique, garder=False):
+    import constats as cst
+    import mcp_fingerprint as mf
+    from mcp_common import charger_json
+    if not garder:
+        d = archiver()
+        if d:
+            dire(f"Résultats précédents rangés dans {os.path.relpath(d, RACINE)}")
+    os.makedirs(LOGS, exist_ok=True)
+    # Les journaux existent même sans alerte : « rien trouvé » n'est pas « jamais lancé ».
+    for f in (ALERTES, GRAPHE):
+        os.close(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600))
+    with contextlib.redirect_stdout(io.StringIO()):
+        rapport = mf.analyser_pcap(pcap, chemin_log=ALERTES, chemin_graphlog=GRAPHE, politique=politique)
+    with open(GRAPHE, encoding="utf-8") as f:
+        graphe = [g for g in map(charger_json, f) if isinstance(g, dict)]
+    with open(ALERTES, encoding="utf-8") as f:
+        evenements = [e for e in map(charger_json, f) if isinstance(e, dict)]
+    dire(f"\n{rapport['resume']['serveurs_mcp_detectes']} serveur(s) MCP vu(s).")
+    vus = afficher_constats(cst.construire(evenements, graphe))
+    dire(f"\n{len(vus)} point(s) à regarder. Les voir dans le tableau de bord :  ./mcp-sentinel tableau")
+
+
+def cmd_analyser(a):
+    if not os.path.isfile(a.fichier):
+        return echec(f"fichier introuvable : {a.fichier}")
+    politique, texte = choisir_politique(a.politique)
+    dire(f"Politique : {texte}")
+    analyser(a.fichier, politique, a.ajouter)
+    return 0
+
+
+def cmd_demo(_a):
+    dire("Démonstration sur une capture d'exemple fournie avec l'outil (trafic de laboratoire).")
+    politique, _t = choisir_politique(os.path.join(RACINE, "policy", "mcp_autorises.yml"))
+    analyser(EXEMPLE, politique)
+    return 0
+
+
+def cmd_surveiller(a):
+    cmd = [sys.executable, os.path.join(RACINE, "analyzer", "sentinel_live.py"), "--iface", a.interface,
+           "--rotate", str(a.toutes_les), "--purge"]
+    choisir_politique(a.politique)               # une politique fausse se voit MAINTENANT
+    chemin = a.politique or (MA_POLITIQUE if os.path.exists(MA_POLITIQUE) else None)
+    if chemin:
+        cmd += ["--politique", chemin]
+    dire(f"Surveillance de {a.interface}. Votre mot de passe peut être demandé : il sert à tcpdump seulement.")
+    dire("Dans un autre terminal :  ./mcp-sentinel tableau      Pour arrêter : Ctrl-C")
+    return subprocess.call(cmd)
+
+
+def cmd_siem(_a):
+    """Constats -> événements pour un SIEM : seulement ce qui a changé (docs/WAZUH.md)."""
+    if not os.path.exists(ALERTES):
+        return echec("aucune analyse pour l'instant :  ./mcp-sentinel analyser capture.pcap")
+    sortie = os.path.join(LOGS, "mcp-sentinel-constats.jsonl")
+    g = ["-g", GRAPHE] if os.path.exists(GRAPHE) else []
+    py = os.path.join(RACINE, "analyzer")
+    r = subprocess.call([sys.executable, os.path.join(py, "constats.py"), ALERTES, *g, "-o", sortie],
+                        stdout=subprocess.DEVNULL)
+    return r or subprocess.call([
+        sys.executable, os.path.join(py, "transitions_constats.py"), sortie,
+        "--etat", os.path.join(LOGS, "mcp-sentinel-constats-etat.json"),
+        "--sortie", os.path.join(LOGS, "mcp-sentinel-constats-evenements.log")])
+
+
+def cmd_tableau(_a):
+    if not comptes():
+        return echec("aucun compte pour s'y connecter. Créez-en un :  ./mcp-sentinel compte ajouter NOM administrateur")
+    import env_local
+    env_local.charger()
+    port = os.environ.get("FLASK_PORT", "5000")
+    if port.isdigit() and _repond("127.0.0.1", int(port)):
+        return echec(f"le port {port} est déjà pris : le tableau de bord tourne peut-être déjà "
+                     f"(http://127.0.0.1:{port}). Sinon :  FLASK_PORT=5001 ./mcp-sentinel tableau")
+    dire(f"Tableau de bord :  http://127.0.0.1:{port}      Pour arrêter : Ctrl-C")
+    try:
+        return subprocess.call([sys.executable, os.path.join(RACINE, "dashboard", "app.py")])
+    except KeyboardInterrupt:
+        return 0
+
+
+def cmd_politique(a):
+    chemin = a.fichier or MA_POLITIQUE
+    if a.action == "creer":
+        if os.path.exists(chemin):
+            return echec(f"{chemin} existe déjà : rien n'a été modifié.")
+        shutil.copyfile(os.path.join(RACINE, "policy", "modele_vide.yml"), chemin)
+        dire(f"Politique créée : {chemin}\nOuvrez-la avec un éditeur de texte, puis :  ./mcp-sentinel politique verifier")
+        return 0
+    import verifier_politique as vp
+    messages = vp.verifier_fichier(chemin)
+    for niveau, texte in messages:
+        dire(f"  [{niveau}] {texte}")
+    erreurs = [t for n, t in messages if n == "ERREUR"]
+    dire(f"\n{len(erreurs)} erreur(s) à corriger." if erreurs else "\nVotre politique est correcte.")
+    return 1 if erreurs else 0
+
+
+def cmd_compte(a):
+    if a.action == "lister":
+        dire("\n".join(comptes()) or "aucun compte")
+        return 0
+    if not a.nom or (a.action == "ajouter" and not a.role):
+        return echec("exemples :  ./mcp-sentinel compte ajouter alice analyste    "
+                     "./mcp-sentinel compte supprimer alice")
+    suite = [a.nom, a.role] if a.action == "ajouter" else [a.nom]
+    return subprocess.call([sys.executable, os.path.join(RACINE, "scripts", "gerer_utilisateurs.py"),
+                            a.action, *suite])
+
+
+def cmd_base(a):
+    if not shutil.which("docker"):
+        return echec("Docker n'est pas installé. La base est FACULTATIVE : l'onglet Constats marche sans elle.")
+    # Seulement Neo4j : jamais les cibles vulnérables du laboratoire.
+    cmd = ["docker", "compose", "up", "-d", "neo4j"] if a.action == "demarrer" else [
+        "docker", "compose", "stop", "neo4j"]
+    r = subprocess.call(cmd, cwd=RACINE)
+    if r != 0:
+        return echec("Docker a refusé. Démarré ? Votre compte est-il dans le groupe « docker » ?")
+    if a.action == "demarrer":
+        dire("La base met environ 30 secondes à démarrer. Pour la remplir après une analyse :  "
+             "./mcp-sentinel base remplir")
+    return 0
+
+
+def cmd_base_remplir():
+    import env_local
+    env_local.charger()
+    if not _repond("127.0.0.1", 7687):
+        return echec("la base ne répond pas. Démarrez-la :  ./mcp-sentinel base demarrer")
+    return subprocess.call([sys.executable, os.path.join(RACINE, "analyzer", "neo4j_peupler.py"), ALERTES, GRAPHE])
+
+
+def cmd_mettre_a_jour(_a):
+    dire("Vos réglages (.env), comptes et politique ne sont pas touchés.")
+    if subprocess.call(["git", "pull", "--ff-only"], cwd=RACINE) != 0:
+        return echec("la mise à jour n'a pas pu être téléchargée. Des fichiers de l'outil ont-ils été "
+                     "modifiés ? Voir :  git status")
+    return subprocess.call([sys.executable, os.path.realpath(__file__), "installer"])
+
+
+def cmd_desinstaller(_a):
+    dire("Rien n'est supprimé automatiquement, pour ne pas perdre vos résultats. Dans l'ordre :\n"
+         f"  1. arrêter la base :                 cd {RACINE} && docker compose down\n"
+         "     (ajoutez « -v » pour EFFACER aussi son contenu, sans retour possible)\n"
+         "  2. garder vos résultats, si utile :  copiez logs/ et policy/ma_politique.yml ailleurs\n"
+         f"  3. supprimer le dossier :            {RACINE}\n"
+         "L'outil n'installe rien ailleurs : ni service, ni fichier système.")
+    return 0
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ("aide", "-h", "--help", "--aide"):
+        dire(__doc__.strip())
+        return 0
+    sys.argv = ["-h" if x == "--aide" else x for x in sys.argv]
+    ap = argparse.ArgumentParser(prog="./mcp-sentinel", add_help=False)
+    s = ap.add_subparsers(dest="commande")
+    for nom, f in (("installer", cmd_installer), ("docteur", cmd_docteur), ("demo", cmd_demo),
+                   ("tableau", cmd_tableau), ("siem", cmd_siem), ("mettre-a-jour", cmd_mettre_a_jour),
+                   ("desinstaller", cmd_desinstaller)):
+        s.add_parser(nom).set_defaults(f=f)
+    p = s.add_parser("analyser")
+    p.add_argument("fichier", help="capture réseau (.pcap ou .pcapng)")
+    p.add_argument("-p", "--politique", help="politique à appliquer (défaut : policy/ma_politique.yml)")
+    p.add_argument("--ajouter", action="store_true", help="ajouter aux résultats précédents au lieu de les ranger")
+    p.set_defaults(f=cmd_analyser)
+    p = s.add_parser("surveiller")
+    p.add_argument("interface", help="carte réseau (liste : ip -br link)")
+    p.add_argument("--toutes-les", type=int, default=30, metavar="SECONDES", help="délai entre deux analyses (défaut 30)")
+    p.add_argument("-p", "--politique")
+    p.set_defaults(f=cmd_surveiller)
+    p = s.add_parser("politique")
+    p.add_argument("action", choices=["creer", "verifier"])
+    p.add_argument("fichier", nargs="?")
+    p.set_defaults(f=cmd_politique)
+    p = s.add_parser("compte")
+    p.add_argument("action", choices=["ajouter", "supprimer", "lister"])
+    p.add_argument("nom", nargs="?")
+    p.add_argument("role", nargs="?", choices=["lecteur", "analyste", "administrateur"])
+    p.set_defaults(f=cmd_compte)
+    p = s.add_parser("base")
+    p.add_argument("action", choices=["demarrer", "arreter", "remplir"])
+    p.set_defaults(f=lambda a: cmd_base_remplir() if a.action == "remplir" else cmd_base(a))
+    import difflib
+    if sys.argv[1] not in s.choices:
+        proche = difflib.get_close_matches(sys.argv[1], s.choices, n=1)
+        return echec(f"commande inconnue : {sys.argv[1]}."
+                     + (f" Vouliez-vous dire « {proche[0]} » ?" if proche else "")
+                     + "\nToutes les commandes :  ./mcp-sentinel")
+    a = ap.parse_args()
+    try:
+        return a.f(a)
+    except ModuleNotFoundError as e:
+        return echec(f"l'outil n'est pas encore installé (il manque {e.name}). Lancez :  ./mcp-sentinel installer")
+    except KeyboardInterrupt:
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main())

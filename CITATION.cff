@@ -11,7 +11,7 @@ authors:
     given-names: "Rachidi Tchêgoun"
 # Numéro provisoire choisi pendant la mission 4 : à fixer par AGRO à la
 # première version publiée.
-version: "0.4.0-dev"
+version: "0.11.0-dev"
 date-released: "2026-10-27"
 license: Apache-2.0
 repository-code: "https://github.com/AGRO-Rachidi/MCP-Sentinel"

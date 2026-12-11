@@ -228,3 +228,20 @@ def test_audit2_pas_de_cout_quadratique():
                         + [(9999, 1e6 + i, b"x") for i in range(10000)])
     mc.alertes_frequence({("c", "s", 1): [i * 0.001 for i in range(8000)]})
     assert time.perf_counter() - debut < 2.0
+
+
+def test_f13_severite_nulle_du_journal():
+    """« "severite": null » rendait le tableau de bord muet (KeyError)."""
+    import constats
+    (c,) = constats.construire([{"type": "MCP_EXTERNE_UTILISE", "severite": None,
+                                 "client_ip": "10.0.0.2", "nom": "mcp.exemple.invalid"}], [])
+    assert c["severite"] == "MOYENNE"
+
+
+def test_f14_code_http_infini():
+    """« "code_http": 1e999 » est lu comme un infini : OverflowError."""
+    import constats
+    for type_ in ("AUTH_ABSENTE", "REBINDING_DNS", "DESYNC_EN_TETE_CORPS"):
+        assert constats.construire([{"type": type_, "code_http": float("inf"), "resultat": "ERREUR",
+                                     "serveur_ip": "10.0.0.1", "serveur_port": 80,
+                                     "client_ip": "10.0.0.2"}], [])

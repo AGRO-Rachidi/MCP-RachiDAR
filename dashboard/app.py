@@ -45,6 +45,7 @@ import agregation as ag
 # événements bruts restent consultables (/api/alertes) pour l'enquête.
 import constats as cst
 from mcp_common import charger_json
+import que_faire
 
 import securite as sec                  # M10.2 : authentification, CSRF, Host, en-têtes
 import intermediaire_docker as inter    # M10.2 : seul accès (limité) à Docker
@@ -183,9 +184,9 @@ def api_health():
         d.close()
     # Docker vu À TRAVERS l'intermédiaire limité (le tableau de bord n'y accède plus).
     sante["docker"] = bool(inter.demander({"action": "ping"}, delai=2).get("succes"))
-    sante["tout_ok"] = all([
-        sante["neo4j"], sante["log_alertes"], sante["docker"]
-    ])
+    # Docker ne sert qu'à l'action « isoler » : son absence n'est pas une panne. Et sans
+    # journal, l'outil n'est pas en panne non plus : aucune analyse n'a encore eu lieu.
+    sante["tout_ok"] = sante["neo4j"]
     code = 200 if sante["tout_ok"] else 503
     return jsonify(sante), code
 
@@ -269,7 +270,9 @@ def duree_secondes(debut, fin):
 def api_inventaire():
     d = neo4j_driver()
     if not d:
-        return jsonify({"erreur": "Neo4j indisponible", "serveurs": []})
+        return jsonify({"erreur": ("La base Neo4j n'est pas démarrée. L'onglet Constats fonctionne "
+                                   "sans elle. Pour l'inventaire : ./mcp-sentinel base demarrer"),
+                        "serveurs": []})
     try:
         with d.session() as s:
             result = s.run("""
@@ -358,6 +361,7 @@ def api_constats():
         res = [c for c in res if c["severite"] == filtre]
     for c in res:
         c.pop("preuves", None)   # échantillon brut : sur /api/alertes
+        c["aide"] = que_faire.aide(c["probleme"])
     return jsonify({"constats": res[:200], "evenements_bruts": len(lire_alertes())})
 
 

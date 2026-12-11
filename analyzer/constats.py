@@ -30,6 +30,7 @@ Trois sorties : « constat » (serveur), « alerte_client », « inventaire » (
 import argparse
 import hashlib
 import json
+import math
 import os
 import sys
 from collections import Counter
@@ -250,6 +251,9 @@ def _propres(evenements):
                        if e.get(k) is not None and not isinstance(e[k], str)}
         corrections.update({k: str(e[k])[:20] for k in _CHAMPS_PORT
                             if not isinstance(e.get(k), (str, int, float, type(None)))})
+        # « 1e999 » est lu comme un infini par json : int() échouerait plus loin.
+        corrections.update({k: None for k in _CHAMPS_PORT if isinstance(e.get(k), float)
+                            and not math.isfinite(e[k])})
         if e.get("severite") is not None and str(e["severite"]) not in RANG:
             corrections["severite"] = "MOYENNE"
         sortie.append({**e, **corrections} if corrections else e)
@@ -375,6 +379,10 @@ def construire(evenements, graphe=(), base_vuln="defaut"):
             sev = next((s for meth, s in GRAVITE_ACCES if m == meth), "MOYENNE")
             if e.get("type") == "INVENTAIRE_OUTILS_EXPOSE":
                 sev = max(sev, "HAUTE", key=RANG.get)
+        if sev not in RANG:
+            # Sévérité absente d'un journal altéré (fuzzing du 2026-12-11) : le constat reste
+            # visible, sans être gonflé.
+            sev = "MOYENNE"
         if e.get("connexion_confirmee") is False and RANG[sev] > RANG["MOYENNE"]:
             # Audit, constat 13 : trafic vu d'un seul côté, qui peut être forgé.
             sev = "MOYENNE"

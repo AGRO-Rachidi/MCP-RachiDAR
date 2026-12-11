@@ -93,8 +93,16 @@ class Politique:
 
     @classmethod
     def charger(cls, chemin):
+        # Une faute de frappe (« serveur: ») désactivait une règle EN SILENCE : chaque
+        # chargement le dit désormais (analyzer/verifier_politique.py).
+        import sys
+        from verifier_politique import verifier
         with open(chemin, encoding="utf-8") as f:
-            return cls(yaml.safe_load(f))
+            donnees = yaml.safe_load(f)
+        for niveau, texte in verifier(donnees):
+            if niveau == "ERREUR":
+                print(f"[ATTENTION] politique {chemin} : {texte}", file=sys.stderr)
+        return cls(donnees if isinstance(donnees, dict) else {})
 
     # -- identification ------------------------------------------------------
 

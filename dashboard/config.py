@@ -15,13 +15,19 @@ Usage depuis app.py :
 """
 
 import os
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "analyzer"))
+import env_local                           # noqa: E402
+
+env_local.charger()      # .env : avant, il fallait l'exporter soi-même (audit du 2026-12-10)
 
 # ---- Racine du projet (un niveau au-dessus de dashboard/) ----
 RACINE_PROJET = Path(__file__).parent.parent
 
 # ---- Métadonnées de l'outil ----
-VERSION     = "1.0.0-alpha"
+VERSION     = "0.11.0-dev"
 NOM         = "MCP-SENTINEL"
 DESCRIPTION = (
     "Système de détection et gouvernance réseau des serveurs MCP "
@@ -30,7 +36,7 @@ DESCRIPTION = (
 AUTEUR      = "Rachidi Tchêgoun AGRO"
 INSTITUTION = "Recherche indépendante (Bénin)"
 DEPOT_GITHUB = "https://github.com/AGRO-Rachidi/MCP-Sentinel"
-DATE_BUILD  = "Octobre 2026"
+DATE_BUILD  = "Décembre 2026"
 
 # ---- Neo4j ----
 NEO4J_URI      = os.getenv("NEO4J_URI",      "bolt://localhost:7687")
