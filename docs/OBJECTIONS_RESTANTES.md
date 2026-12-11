@@ -87,7 +87,7 @@ validée contre un vrai client, faute de vrai client existant. À refaire quand 
 SDK conforme sortira.
 
 Mise à jour 7-bis, statut : TRAITÉE EN PARTIE. **La prémisse M7.7 était
-fausse** : le constat M5.5 ne valait que pour le SDK TypeScript 2.4.0. Le SDK
+fausse** : le constat M5.5 ne valait que pour le SDK TypeScript 2.4.0. [RECTIFIÉ le 2026-12-11 : faux aussi pour TypeScript, voir docs/CONFORMITE.md.] Le SDK
 Python `mcp` 2.3.0 négocie 2026-07-28 par son API haut niveau `mcp.Client`
 (mode auto, sonde `server/discover`). Du vrai trafic 2026-07-28 a été capturé et
 correctement détecté par les deux sondes (corpus v1.5, EVALUATION partie 4).

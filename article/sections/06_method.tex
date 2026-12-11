@@ -1,0 +1,54 @@
+% Section 6. Sources : DATASHEET.md, docs/EVALUATION.md (M5.1, M5.2, M6.3, M7.1, M9.6).
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Laboratory and Labeled Corpus}
+\label{sec:corpus}
+All experiments run on an isolated container network on one machine. Targets come in
+pairs where possible: a vulnerable release and its fixed release, such as the TypeScript
+SDK 1.23.0 and 1.24.0 for CVE-2025-66414. Image and package versions are pinned. Each
+request is labeled when it is sent, using its TCP source port, so the ground truth does
+not depend on our sensors. The corpus contains 48 labeled flows in four captures that
+cover both protocol epochs. It is a \emph{development} set: the rules were built with it,
+and the results on it show functional correctness, not generalization. It is released
+under CC~BY~4.0.
+
+\subsection{Scores Before and After Correction}
+\label{sec:ab}
+Testing exposes defects, and a result measured after the fix hides them. For each
+experiment we first measure a frozen version of the code (score~A), publish the result,
+then fix and measure again (score~B). We report both whenever they differ.
+
+\subsection{Blind Test}
+\label{sec:blind}
+Rules evaluated on the traffic used to write them prove little. We asked a separate AI
+agent to write ten test scenarios without access to the code, the rules, the tests or
+the labels. It saw the MCP specification, our severity guide, the laboratory policy and
+the list of targets. We froze the detection code, replayed its scenarios as real
+traffic, and compared its expectations with the alerts. This separation is procedural.
+An AI agent of the same kind wrote the code, so both may share blind spots.
+
+\subsection{Confusable Protocols}
+\label{sec:negatives}
+We recorded traffic from software that is not MCP but resembles it: the JSON-RPC
+interface of an Ethereum node (geth), two databases with JSON interfaces (rqlite and
+CouchDB), the Agent2Agent protocol through its official SDK, and the Language Server
+Protocol carried over HTTP. The last is artificial, since LSP normally runs over stdio,
+but it shares the method name \texttt{initialize} with MCP.
+
+\subsection{Third-Party Traffic}
+\label{sec:thirdparty}
+Two captures of normal user activity recorded in 2017 by the Stratosphere
+project~\cite{stratosphere} predate MCP, so any MCP alert on them is a false positive.
+CTU-Normal-32 (862~MB, 1.6~million packets) carries 41.1\% of its bytes in clear HTTP.
+CTU-Normal-23 (295~MB, 440{,}240 packets) is mostly TLS, with 6.3\% in clear. It was kept
+aside until the rules were settled.
+
+\subsection{Third-Party Servers}
+\label{sec:servers}
+To test implementations we did not write, we drew servers from a snapshot of the
+official registry taken on 9~November 2026. Candidates declared a local HTTP transport,
+required no configuration, and had an open-source license. We tried them in order of
+downloads, one per author, using only the launch instructions in the registry, until ten
+answered MCP requests. This took 39 attempts. Servers ran without Internet access, and
+the official Python client listed their tools but called none.

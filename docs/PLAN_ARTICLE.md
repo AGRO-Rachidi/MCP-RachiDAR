@@ -99,7 +99,8 @@ Brouillon : docs/ARTICLE_TITRE_RESUME.md (à réaligner sur les nuances).
    (nginx, Envoy ; scores A et B).
 2. Exposition à l'empoisonnement du registre (risque raisonné, pas observé).
 3. Versions annoncées inexactes : 2 serveurs tiers sur 8 (« inaccurate », pas « lying »).
-4. Écart de documentation du SDK TypeScript (signalement NON publié : le dire).
+4. [RETIRÉ le 2026-12-11 : constat FAUX, docs/CONFORMITE.md.] Les deux SDK officiels refusent
+   la désynchronisation.
 5. Évasion par imbrication profonde : SDK TypeScript 1.23.0 exécute ; SDK Python 2.3.0
    refuse (versions citées).
 - Sources : docs/DEPLOIEMENT_PROXY.md, docs/REGISTRE_MCP.md, docs/EVALUATION.md (9B.1),

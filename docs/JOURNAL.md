@@ -1645,3 +1645,15 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
 - Fuzzing, en rejouant la suite : deux défauts de plus (F13 sévérité nulle, F14 code HTTP
   infini « 1e999 ») : une ligne de journal altérée rendait le tableau de bord muet.
   Corrigés ; les deux régressions échouent sur l'ancien code ; 3 000 cas repassés.
+
+### RÈGLE 8 : constat publié FAUX sur le SDK TypeScript (2026-12-11)
+- Publié depuis M5.5 : « le SDK TypeScript 2.4.0 ne négocie pas 2026-07-28 ». FAUX. Notre
+  cible employait le transport de l'ancienne époque ; le point d'entrée de 2026-07-28 est
+  `createMcpHandler`. Cause : deux vérifications (M5.5, M6.4) ont relu les mêmes constantes
+  sans chercher un second point d'entrée, alors que le README du paquet affirmait le contraire.
+- Refait (2.4.0 et 2.5.0, dans un conteneur jetable) : discover 200 ; désynchronisation de
+  méthode, de nom et de version refusées (400, -32020), outil non exécuté.
+- Le signalement préparé pour les mainteneurs n'avait pas été publié ; RETIRÉ. Constat annexe 4
+  retiré de l'article, section 2 corrigée.
+- Au passage : les deux versions EXÉCUTENT un tools/call imbriqué 20 000 fois. L'évasion par
+  imbrication n'est donc pas propre à l'ancienne version 1.23.0.

@@ -1,0 +1,28 @@
+% Section 9. Sources : docs/AUDIT_2026-12-10.md, docs/FUZZING.md, docs/autopentest_m10,
+% docs/DURCISSEMENT_DEPLOIEMENT.md, docs/CHAINE_APPROVISIONNEMENT.md.
+\section{Security of the Tool Itself}
+\label{sec:toolsec}
+
+A sensor parses hostile input all day, and a crash blinds the SOC. We attacked our own tool
+in four ways, and every grid below was written by us.
+
+\paragraph{Fuzzing}
+Property-based fuzzing with Hypothesis~\cite{hypothesis} covers the parsers of packets, HTTP,
+JSON-RPC, TLS handshakes, and Zeek, proxy and osquery logs. % FUZZ: chiffres à jour
+The first campaign ran 180{,}000 cases over 18 targets and exposed 12 defects. Three of them let
+anyone on the network stop the analysis of an entire capture.
+
+\paragraph{Adversarial code audit}
+After that campaign had finished without failures, an AI agent instructed to act as an attacker
+read the code and reported 16 problems, which we verified and then fixed or documented as limits. Two were within
+reach of any client on the network: a message with a mistyped field that stopped the packet
+sensor, and the policy bypass of Section~\ref{sec:policy}. While fixing them we found an infinite
+loop on a negative chunk size, which neither fuzzing nor the audit had reported. A clean
+fuzzing campaign was not evidence of absence.
+
+\paragraph{Dashboard and deployment}
+Of 12 attacks on the dashboard, 9 succeeded at first and none after hardening. On a grid of 25
+deployment criteria, the score rose from 4 to 24. The remaining one is that the live
+Zeek container captures packets as root. On a grid of 10 supply-chain criteria, it rose from 0
+to 10: dependencies, container images and continuous-integration actions are pinned by
+cryptographic hash.

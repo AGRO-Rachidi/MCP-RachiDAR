@@ -1,4 +1,12 @@
-# Signalement préparé (NON PUBLIÉ) : SDK TypeScript MCP et la révision 2026-07-28
+# RETIRÉ, NE PAS PUBLIER (constat FAUX) : SDK TypeScript MCP et la révision 2026-07-28
+
+> **RECTIFICATIF (2026-12-11) : le constat « le SDK TypeScript 2.4.0 ne négocie pas 2026-07-28 »
+> est FAUX.** Notre cible utilisait le transport de l'ancienne époque ; le SDK sert 2026-07-28 par
+> `createMcpHandler`, déjà présent en 2.4.0. Refait avec ce point d'entrée (2.4.0 et 2.5.0) :
+> `server/discover` répond, et les trois désynchronisations (méthode, nom, version) sont refusées
+> par 400 et -32020 sans exécution. Les deux SDK officiels sont donc CONFORMES sur ce point.
+> Preuves : docs/conformite_ts_m10/. Ce qui suit est conservé pour mémoire.
+
 
 Ce fichier contient le texte d'une issue GitHub, prêt à être publié PAR AGRO
 Rachidi depuis son propre compte, sur le dépôt

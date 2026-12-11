@@ -26,9 +26,9 @@ HTTP server may then bind later requests to that session with an
 protocol version, client identity and capabilities in a \texttt{\_meta} object, and
 servers must implement a \texttt{server/discover} method~\cite{mcp-spec-2026}. A server
 may support both epochs and choose its behavior from the first request it receives.
-In practice both epochs coexist: in our tests (October 2026), the official Python SDK
-negotiated 2026-07-28, whereas the stable official TypeScript SDK (2.4.0) negotiated at
-most 2025-11-25.
+In practice both epochs coexist: in our tests, the official Python SDK (2.3.0) and the
+official TypeScript SDK (2.4.0 and 2.5.0) served both, and the two earlier TypeScript
+servers in our laboratory spoke only the session-based one.
 
 \paragraph{Metadata in HTTP headers}
 Revision 2026-07-28 copies parts of the JSON-RPC body into HTTP headers so that
@@ -65,7 +65,7 @@ inventory can find it.
 \caption{Signals available to a passive observer, by protocol epoch.}
 \label{tab:visibility}
 \centering
-\small
+\footnotesize\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lccc@{}}
 \toprule
 Signal & $\le$2025-11-25 & 2026-07-28 & under TLS \\

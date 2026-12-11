@@ -23,9 +23,9 @@ il n'y a plus de poignée de main `initialize` ni de session au niveau du protoc
 Chaque requête porte sa version du protocole, l'identité du client et ses capacités dans
 un objet `_meta`, et les serveurs doivent implémenter une méthode `server/discover`. Un
 serveur peut prendre en charge les deux époques et choisir son comportement d'après la
-première requête qu'il reçoit. En pratique, les deux époques coexistent : dans nos tests
-(octobre 2026), le SDK officiel Python négociait 2026-07-28, alors que le SDK officiel
-TypeScript stable (2.4.0) négociait au plus 2025-11-25.
+première requête qu'il reçoit. En pratique, les deux époques coexistent : dans nos tests,
+le SDK officiel Python (2.3.0) et le SDK officiel TypeScript (2.4.0 et 2.5.0) servaient les deux,
+et les deux serveurs TypeScript plus anciens du laboratoire ne parlaient que l'époque à session.
 
 **Des métadonnées dans les en-têtes HTTP.** La révision 2026-07-28 recopie des parties du
 corps JSON-RPC dans des en-têtes HTTP, pour que les intermédiaires puissent router et

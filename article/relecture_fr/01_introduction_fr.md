@@ -79,10 +79,10 @@ tierces, ils ne lèvent aucun faux positif. La première capture a révélé des
 nous avons corrigés, et la seconde, tenue à l'écart jusque-là, n'a demandé aucune autre
 modification. Avec notre paquet, Zeek a traité une capture rejouée à environ 210 à
 220 Mb/s sur une seule machine ordinaire, et le paquet n'a ajouté aucun surcoût
-mesurable. Le modèle par constats ne perd aucun des 33 problèmes signalés par les
+mesurable. Le modèle par constats signale encore 33 des 36 vrais problèmes relevés par les
 détections brutes sur nos jeux de données. Le parcours OAuth officiel ne produit aucun
 constat d'authentification, et aucun constat du tout une fois le serveur déclaré dans
-la politique. Le SDK officiel Python rejette les requêtes dont les en-têtes et le corps
+la politique. Les SDK officiels Python et TypeScript rejettent les requêtes dont les en-têtes et le corps
 ne concordent pas, comme l'exige la spécification, alors qu'un serveur non conforme que
 nous avons écrit pour l'expérience les exécute. Les deux capteurs signalent la tentative
 et son acceptation. La surveillance passive perd bel et bien face aux serveurs inactifs.
@@ -99,7 +99,7 @@ En résumé, nos contributions sont les suivantes :
   implémentations la traitent (sections 5 et 7).
 - Nous concevons un modèle par constats qui sépare les faiblesses du serveur, les
   tentatives des clients et le comportement normal du protocole, et nous montrons qu'il
-  ne perd aucun des 33 problèmes de nos jeux de données (sections 5 et 7).
+  cache 3 vrais problèmes sur 36 dans nos jeux de données, tous dans un même produit (sections 5 et 7).
 - Nous mesurons la couverture des découvertes passive, active et sur poste, et
   quantifions par une analyse de sensibilité quand la surveillance passive perd
   (section 7).

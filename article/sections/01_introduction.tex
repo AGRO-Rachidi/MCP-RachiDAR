@@ -76,10 +76,11 @@ captures they raise no false positive. The first capture revealed defects that w
 fixed, and the second, held out until then, required no further change. With our
 package, Zeek processed a replayed capture at about 210 to 220~Mb/s on a single
 commodity machine, and the package added no measurable overhead. The finding model
-loses none of the 33 problems flagged by raw detections on our datasets. The official
+still reports 33 of the 36 real problems flagged by raw detections on our datasets, and we
+explain the three it loses. The official
 OAuth flow produces no authentication finding, and no finding at all once the server is
-declared in the policy. The official Python SDK rejects requests whose headers and body
-disagree, as the specification requires, while a non-conformant server that we wrote
+declared in the policy. The official Python and TypeScript SDKs reject requests whose headers and
+body disagree, as the specification requires, while a non-conformant server that we wrote
 for the experiment executes them. Both sensors report the attempt and its acceptance.
 Passive monitoring does lose on idle servers. It never finds a server that receives no
 request, whereas a periodic scan finds such a server in 61.3\% of our simulation runs,
@@ -90,17 +91,17 @@ In summary, we make the following contributions:
 \item We build, to our knowledge, the first open-source passive sensor that recognizes
 both MCP protocol epochs, including the stateless 2026-07-28 revision, and checks the
 observed traffic against a declarative policy. Its Zeek package adds no measurable
-overhead (Section~5).
+overhead (Section~\ref{sec:design}).
 \item We detect header/body desynchronization in MCP and measure how implementations
-handle it (Sections~5 and~7).
+handle it (Sections~\ref{sec:design} and~\ref{sec:eval}).
 \item We design a finding model that separates server weaknesses, client attempts and
-normal protocol behavior, and we show that it loses none of the 33 problems in our
-datasets (Sections~5 and~7).
+normal protocol behavior, and we measure what it hides: 3 of 36 real problems in our
+datasets, all in one product (Sections~\ref{sec:design} and~\ref{sec:eval}).
 \item We measure the coverage of passive, active and endpoint discovery, and quantify
-with a sensitivity analysis when passive monitoring loses (Section~7).
+with a sensitivity analysis when passive monitoring loses (Section~\ref{sec:eval}).
 \end{itemize}
-We also report side findings on the MCP ecosystem (Section~8) and the hardening of the
-tool itself (Section~9).
+We also report side findings on the MCP ecosystem (Section~\ref{sec:side}) and the hardening of the
+tool itself (Section~\ref{sec:toolsec}).
 
 \paragraph{Availability}
 The code, the labeled corpus and the evaluation scripts are publicly available.

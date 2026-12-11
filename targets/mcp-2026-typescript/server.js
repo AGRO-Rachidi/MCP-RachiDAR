@@ -22,10 +22,8 @@ app.post("/mcp", async (req, res) => {
     { description: "Renvoie le message recu.", inputSchema: z.object({ message: z.string() }) },
     async ({ message }) => ({ content: [{ type: "text", text: message }] })
   );
-  // CONSTAT M5.5 : le SDK TS officiel stable 2.4.0 a LATEST_PROTOCOL_VERSION =
-  // 2025-11-25 ; sa liste SUPPORTED ne contient PAS 2026-07-28, et la garde
-  // "version future inconnue" refuse de l'activer meme via supportedProtocolVersions.
-  // Ce serveur negocie donc 2025-11-25 (epoque a session), pas 2026-07-28.
+  // RECTIFIÉ le 2026-12-11 : ce transport est celui de l'ANCIENNE époque (2025-11-25). Le SDK sert
+  // 2026-07-28 par createMcpHandler (docs/CONFORMITE.md). Cible gardée pour l'époque à session.
   const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   await server.connect(transport);
   await transport.handleRequest(req, res, req.body);

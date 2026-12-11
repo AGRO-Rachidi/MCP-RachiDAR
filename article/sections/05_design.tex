@@ -1,0 +1,120 @@
+% Section 5. Sources : docs/ARCHITECTURE.md, docs/ZEEK.md, docs/SEVERITE.md,
+% docs/SONDE_ACTIVE.md, docs/INVENTAIRE_POSTE.md, docs/FUSION.md, docs/DESYNC.md.
+\section{Design of MCP-SENTINEL}
+\label{sec:design}
+
+\subsection{Two Passive Sensors, One Set of Rules}
+\label{sec:sensors}
+The first sensor analyzes packet captures. It reassembles TCP streams, parses HTTP, and
+extracts JSON-RPC messages, including batches. It is written in Python, and it is
+the reference implementation and the tool for offline investigation. The second is a
+Zeek~\cite{zeek} package for continuous monitoring. It adds MCP fields to Zeek's HTTP
+log, and reads a bounded prefix of each request body so that a large body cannot
+exhaust memory. A third reader takes the logs of nginx or Envoy when TLS terminates
+there. All three feed the same rule module, which keeps their verdicts comparable.
+
+A message is recognized as MCP by its JSON-RPC method or by the headers that the
+protocol defines, not by the port, the path alone, or the JSON-RPC envelope. One method
+name is ambiguous: \texttt{initialize} also belongs to the Language Server Protocol.
+We therefore require the \texttt{protocolVersion} parameter, which MCP mandates and LSP
+lacks.
+
+\subsection{Policy}
+\label{sec:policy}
+A YAML file lists the servers the organization allows, with their address, port, names,
+tools and outbound destinations, and the protocol versions it accepts. Traffic outside
+the policy becomes a finding. A server entry that has an IP address is matched by that
+address only. Our first version also accepted a matching \texttt{Host} header, and an
+internal audit showed that an unknown server could then pass for a declared one simply
+because its client sent a declared name. The \texttt{Host} value is chosen by the client
+and cannot identify a server.
+
+\subsection{Header/Body Desynchronization}
+\label{sec:desync}
+For revision 2026-07-28, the sensor compares the method, the target and the protocol
+version announced in the headers with those in the body. Any contradiction is reported,
+together with the server's answer. A rejected request indicates a faulty or hostile
+client. An accepted one indicates a server that violates the specification, and that
+would let an attacker pass an innocuous header by a filtering gateway while the server
+executes something else.
+
+\subsection{From Events to Findings}
+\label{sec:findings}
+A detector that raises one alert per suspicious request is unusable for MCP, because
+the protocol itself produces suspicious requests. An OAuth client first sends a request
+without a token, by design. We keep raw events as evidence and present the analyst with
+\emph{findings}, derived from one principle with three cases:
+\begin{enumerate}
+\item A \emph{confirmed weakness of a server} is a finding attached to the server.
+\item A \emph{hostile attempt}, even refused, is an alert attached to the client.
+The server is recorded as healthy.
+\item \emph{Normal protocol behavior} is at most an inventory entry.
+\end{enumerate}
+
+The server's answer selects the case (Table~\ref{tab:cases}). Reading the answer
+requires care. A \texttt{401} proves that authentication is enforced. A \texttt{403}
+proves it only if the request carried a legitimate \texttt{Host}, because the official
+TypeScript SDK refuses an unknown host with \texttt{403} before it looks at the token,
+even on an open server. We found this by testing, after an earlier version of our rules
+had taken such a \texttt{403} as evidence of protection. A \texttt{404} proves nothing.
+One finding is kept per server and problem, with the callers, the tools listed or
+called (names only), and a sample of the evidence. Severity rises with the strongest
+evidence: a tool call outranks a tool listing. When only one direction of a connection
+was observed, severity is capped at medium, since such traffic could be forged.
+
+\begin{table}[t]
+\caption{How the server's answer turns a raw event into a finding (S), a client alert
+(C) or an inventory entry (I).}
+\label{tab:cases}
+\centering
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Raw event & 2xx & 401/403 & 400 & 404/5xx \\
+\midrule
+Request without credentials & S & I & S (low) & I \\
+Forged \texttt{Host} & S & C & S & C \\
+Headers contradict body & S & C & C & C \\
+Tool outside policy & S & C & C & C \\
+Server outside policy & S & S & S & S \\
+Outdated protocol version & S & I & I & I \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Findings describe states, whereas a SIEM consumes events. A separate step writes one
+line only when a finding appears, worsens or closes. We provide Sigma rules and Wazuh
+rules for these lines.
+
+\subsection{Hybrid Discovery}
+\label{sec:hybrid}
+Three optional sources cover what passive observation misses.
+
+\paragraph{Active probe}
+The probe asks a candidate one read-only question, \texttt{server/discover} or, for
+older servers, \texttt{initialize}. It never calls a tool, sends a credential or follows
+a redirect. It is off by default, refuses addresses outside declared ranges, and limits
+its rate. Its own requests would trigger the passive sensors, so they are excluded, but
+only when a request matches an entry of the probe's log by address, source port and
+time. Excluding by address alone would let an attacker hide by spoofing the probe.
+
+\paragraph{Endpoint inventory}
+On managed machines, an osquery~\cite{osquery} pack lists MCP client configurations, MCP
+processes and their listening ports. It finds stdio servers, which no network sensor
+can see.
+
+\paragraph{Public servers by name}
+Server names in TLS handshakes and DNS queries are compared with the official MCP
+registry. Anyone can publish to the registry, so we treat it as untrusted input: a
+generic domain name alone never raises an alert.
+
+The sources are merged into one inventory, keyed by address and port. A server is marked
+as corroborated only when independent sources agree. The two network sensors read the
+same wire and count as one.
+
+\subsection{Data Minimization}
+\label{sec:privacy}
+Network monitoring observes people. The sensors never store tool arguments, responses or
+credential values, only tool names and the presence of a credential. Client alerts are
+worded as ``machine to check, often the victim of a malicious page'', because a
+rebinding attempt originates from the victim's browser.

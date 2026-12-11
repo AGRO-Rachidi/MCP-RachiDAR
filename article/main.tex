@@ -18,12 +18,28 @@ Vulnerable MCP Servers}
 \maketitle
 
 \begin{abstract}
-% À écrire en dernier (brouillon : docs/ARTICLE_TITRE_RESUME.md).
+\input{sections/00_abstract}
 \end{abstract}
 
 \input{sections/01_introduction}
 \input{sections/02_background}
 \input{sections/03_related}
+\input{sections/04_threat_model}
+\input{sections/05_design}
+\input{sections/06_method}
+\input{sections/07_evaluation}
+\input{sections/08_findings}
+\input{sections/09_tool_security}
+\input{sections/10_limits}
+\input{sections/11_ethics}
+\input{sections/12_conclusion}
+
+\section*{Availability}
+Code, corpus and evaluation scripts: \url{https://github.com/AGRO-Rachidi/MCP-Sentinel}.
+
+\section*{AI Assistance Disclosure}
+This work made substantial use of generative AI tools. The software, tests, evaluation scripts and most of the documentation were implemented by Claude Code (Anthropic) under the author's direction. Project planning, methodological reviews and the critique of intermediate results were carried out with Claude (Anthropic) acting as a reviewing assistant. The scenarios of the blind test (Section~\ref{sec:blind}) were written by a separate AI agent, which we report as a threat to validity. The author defined the research problem, made all design and scope decisions, validated every reported result, and takes full responsibility for the content of this paper. All code, data and evaluation scripts are publicly available for independent verification.
+
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

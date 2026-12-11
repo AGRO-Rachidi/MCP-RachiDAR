@@ -77,7 +77,7 @@ Comptes d'alertes dans `resultats.csv`. Lecture d'ensemble :
   vulnérables qu'un vrai client produit réellement.
 - **Révision 2026-07-28 : correction d'une erreur de la mission 7.** La version
   M7.1 de ce document affirmait qu'aucun SDK publié ne négociait 2026-07-28.
-  C'était faux : ce constat (M5.5) ne vaut que pour le SDK TypeScript 2.4.0. Le
+  C'était faux : ce constat (M5.5) ne vaut que pour le SDK TypeScript 2.4.0. [RECTIFIÉ le 2026-12-11 : faux aussi pour TypeScript, voir docs/CONFORMITE.md.] Le
   SDK Python 2.3.0 la négocie, mais seulement par l'API haut niveau
   `mcp.Client` (mode `auto`), pas par `ClientSession.initialize()`. La capture
   `mcp-2026-07-28-python.pcap` est du vrai trafic 2026-07-28. Les scénarios 2026

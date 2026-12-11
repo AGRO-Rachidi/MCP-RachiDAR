@@ -12,7 +12,7 @@ names shadow MCP servers as a risk and recommends passive sensors that recognize
 traffic, alongside active scans~\cite{owasp-mcp-top10}. The NSA guidance on MCP asks for
 audit logs that include HTTP headers, and points to active scanners for local
 networks~\cite{nsa-csi-mcp}. These documents state what to look for. Our work provides a
-sensor that looks for it, and we map our detections to both lists in Section~4.
+sensor that looks for it, and we map our detections to both lists in Section~\ref{sec:threat}.
 
 \paragraph{Internet measurements}
 Padilla discovered MCP servers from eleven public data sources and audited them with
@@ -81,7 +81,7 @@ disagree, and whether the server accepted them.
 platforms and datasets differ. ``Reads MCP'' means that the approach parses MCP messages.}
 \label{tab:related}
 \centering
-\small
+\footnotesize\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}llccccc@{}}
 \toprule
 Work & Vantage point & Reads MCP & 2026-07-28 epoch & Org.\ policy & Continuous, internal & Open source \\

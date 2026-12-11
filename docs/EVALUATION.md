@@ -734,7 +734,7 @@ lui, propose d'emblée `2025-06-18` (4 alertes). La règle se comporte comme pr�
   vulnérables qu'un vrai client produit réellement.
 - **Révision 2026-07-28 : erreur corrigée en mission 7-bis.** La version M7.1 de
   cette partie affirmait qu'aucun SDK publié ne négociait 2026-07-28. C'était
-  FAUX : le constat M5.5 ne vaut que pour le SDK TypeScript 2.4.0. Le SDK Python
+  FAUX : le constat M5.5 ne vaut que pour le SDK TypeScript 2.4.0. [RECTIFIÉ le 2026-12-11 : faux aussi pour TypeScript, voir docs/CONFORMITE.md.] Le SDK Python
   2.3.0 déclare 2026-07-28 comme `LATEST_PROTOCOL_VERSION`, mais son
   `ClientSession.initialize()` est plafonné à `LATEST_HANDSHAKE_VERSION`
   (2025-11-25) ; seule l'API haut niveau `mcp.Client(url, mode="auto")` sonde

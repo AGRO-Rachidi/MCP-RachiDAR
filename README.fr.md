@@ -295,9 +295,8 @@ mission 5 éprouve la GÉNÉRALISATION, pour écarter le risque de circularité.
   trafic. Le passif voit plus de serveurs au-delà d'environ 1 à 2 requêtes par vie
   moyenne (en simulation, sous conditions). Recommandation : déploiement hybride.
 - **Conformité des SDK** (`docs/CONFORMITE.md`) : le SDK officiel Python négocie
-  et rejette la désynchronisation (CONFORME 2026-07-28) ; le SDK officiel
-  TypeScript stable (2.4.0), lui, ne négocie pas encore 2026-07-28 (il reste en
-  2025-11-25), constat vérifié et documenté.
+  et rejette la désynchronisation (CONFORME 2026-07-28) , comme le SDK officiel
+  TypeScript 2.4.0 et 2.5.0 (un constat contraire, publié ici auparavant, était FAUX).
 - **Débit et architecture** (`docs/PERFORMANCES.md`, `docs/ARCHITECTURE.md`) :
   débit des deux sondes en paquets/s et Mb/s ; Python pour la recherche
   hors-ligne, Zeek pour le déploiement continu, même source de règles.

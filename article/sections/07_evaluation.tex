@@ -1,0 +1,202 @@
+% Section 7. Sources : docs/EVALUATION.md, docs/PERFORMANCES.md, docs/EXP_EPHEMERITE.md,
+% docs/COUVERTURE.md, docs/SERVEURS_TIERS.md, docs/BANC_EVASION.md, docs/COMPARAISON.md.
+\section{Evaluation}
+\label{sec:eval}
+
+\subsection{Does It Detect What It Should?}
+\label{sec:eval-func}
+Both sensors produce the expected alerts on all 48 development flows, with and without a
+policy. Sessions driven by the official TypeScript (1.23.0) and Python (2.3.0) clients
+raise the expected families of alerts in all four scenarios. Without a policy, they also
+raise 14 false rebinding alerts, because the clients reach the servers by internal DNS
+names that the sensor has no reason to trust. Declaring these names removes all 14.
+
+In the blind test, the sensors agreed with the scenario writer on 8 scenarios out of 10,
+and the two sensors agreed with each other on all 10. In the two disagreements, the
+writer expected silence and we raised an alert. The first was an unauthenticated tool
+call that the writer considered legitimate business use, and the second was an
+undeclared proxy that the writer considered out of scope. Both alerts follow rules
+written before the test, but we made that judgment ourselves. The test also exposed a
+defect. Our first encoding of one scenario mistakenly contradicted its own protocol
+version, and the sensors missed the contradiction. We corrected the encoding before
+scoring and later extended the rule to versions.
+
+\subsection{False Positives}
+\label{sec:eval-fp}
+Table~\ref{tab:fp} gives the results. On CTU-Normal-32, the first version of the Zeek rules
+took a retail website for an MCP server because it served files under a path that
+contained \texttt{/mcp}. We now compare the exact path. CTU-Normal-23, unseen until then,
+gave zero at the first attempt. We measured both captures again on the final code, after
+the changes of Section~\ref{sec:toolsec}, and found zero alerts with both sensors.
+
+The LSP traffic was the most confusing: both sensors took its \texttt{initialize} for MCP
+before the correction of Section~\ref{sec:sensors}. These captures bound the false positives
+on ordinary traffic of 2017, not on a modern enterprise network.
+
+\begin{table}[t]
+\caption{False alerts on traffic that contains no MCP, before (A) and after (B)
+correction.}
+\label{tab:fp}
+\centering
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{PCAP} & \multicolumn{2}{c}{Zeek} \\
+Traffic & A & B & A & B \\
+\midrule
+CTU-Normal-32 (third party) & 0 & 0 & 3 & 0 \\
+CTU-Normal-23 (third party) & 0 & 0 & 0 & 0 \\
+geth, rqlite, CouchDB & 0 & 0 & 0 & 0 \\
+Agent2Agent & 0 & 0 & 0 & 0 \\
+LSP over HTTP & 3 & 0 & 3 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{What Does It Cost?}
+\label{sec:eval-perf}
+We replayed CTU-Normal-32 through Zeek on a 2014 laptop (Intel i5-4210M, 7.2~GB of
+memory). In two campaigns of three runs, Zeek alone reached medians of 219.6 and
+209.9~Mb/s, and Zeek with our package 215.5 and 219.7~Mb/s. The difference changes sign
+between campaigns, so the overhead is below what our setup can measure. The Zeek process
+used 155 to 161~MB of memory with or without the package. The Python sensor is an order of
+magnitude slower, at about 11~Mb/s on the same capture, and is meant for offline use.
+These figures come from replaying a file on one machine, not from a live link. They
+predate the last change to the package, which decodes escaped JSON keys.
+
+\subsection{Does the Finding Model Lose Anything?}
+\label{sec:eval-findings}
+Table~\ref{tab:volume} compares what the analyst would see. The important question is
+whether the reduction hides real problems. On the development, official-client and blind
+sets, the raw detections flag 39 flows. The model still reports 33 of them, and
+reclassifies 6 as inventory. Three of the six are correct refusals by a fixed server, which
+leaves 36 real problems. The other three are a real loss: the vulnerable MCP Inspector 0.13.0 answers \texttt{404} to
+an unauthenticated request, which is indistinguishable from an unknown path without a rule
+specific to that product. We chose not to write one.
+
+The complete OAuth flow of the official client raises no authentication finding. When the
+server is declared in the policy, it raises no finding at all. When it is not, two
+kinds remain: the undeclared server itself, which is intended, and false rebinding
+findings caused by its short internal name.
+
+\begin{table}[t]
+\caption{Raw events (A) and items presented to the analyst (B), on our own traffic unless
+stated.}
+\label{tab:volume}
+\centering
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Data set & A & B \\
+\midrule
+Development corpus & 74 & 19 \\
+Official clients & 30 & 5 \\
+Blind test & 19 & 10 \\
+30-minute live demonstration & 179 & 6 \\
+Ten third-party servers & 38 & 9 \\
+OAuth flow, server declared & 1 & 0 \\
+OAuth flow, no policy & 5 & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{How Do Implementations Handle Desynchronization?}
+\label{sec:eval-desync}
+We sent requests whose headers and body disagree on the method and on the tool name. The
+official Python SDK (2.3.0) and the official TypeScript SDK (2.4.0 and 2.5.0) reject them
+with \texttt{400} and error \texttt{-32020}, as the specification requires, and the tool
+does not run. A minimal server that we wrote without header validation executes the body.
+Our sensors report both outcomes and tell them apart. We have not observed a
+third-party server that accepts such requests.
+
+A reverse proxy that logs headers is deceived by the same trick. With
+\texttt{Mcp-Method: tools/list} and a body that calls a tool, the nginx log shows a
+harmless listing. Detecting it requires a sensor that reads bodies.
+
+\subsection{When Does Passive Discovery Lose?}
+\label{sec:eval-coverage}
+We simulated short-lived servers with exponential lifetimes of mean $T$, Poisson requests
+of rate $r$, and an active scanner that knows every address in advance and scans every
+$T$ or $2T$. Table~\ref{tab:eph} shows the share of servers found, over 1{,}000
+simulated servers for each row. With no traffic, passive observation finds nothing and the scanner
+finds 61.3\%. The passive sensor overtakes the faster scanner between one and two requests
+per mean lifetime. Scanning at half the rate halves the scanner's coverage.
+
+\begin{table}[t]
+\caption{Share of simulated short-lived servers found, by mean number of requests
+received in a mean lifetime ($rT$).}
+\label{tab:eph}
+\centering
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+$rT$ & Passive & Active, every $T$ & Active, every $2T$ \\
+\midrule
+0 & 0.0\% & 61.3\% & 30.0\% \\
+0.5 & 25.9\% & 60.5\% & 29.2\% \\
+1 & 43.4\% & 60.2\% & 29.3\% \\
+2 & 65.3\% & 62.5\% & 30.5\% \\
+8 & 87.6\% & 60.2\% & 30.4\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We checked the model once against eight real containers over ten minutes. The scanner's
+results matched the plan for all eight. The passive results matched for seven; the last
+server received its only request before it was ready, and replaying the model with the real
+start times gives eight of eight. The run verifies the mechanism, not a detection
+rate, and its random seed was chosen so that it contains each case and fits in memory.
+
+Table~\ref{tab:coverage} summarizes which source sees which deployment. No source covers
+them all, which is why we recommend the hybrid. Two situations stay invisible to every
+source: the content of encrypted traffic without a controlled termination point, and an
+unmanaged device that talks to a public server absent from the registry.
+
+\begin{table*}[t]
+\caption{Coverage by source, measured in the laboratory except where marked $\dagger$
+(reasoned). P: passive sensors, X: proxy log, A: active probe, E: endpoint inventory,
+N: registry names.}
+\label{tab:coverage}
+\centering
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Deployment & P & X & A & E & N \\
+\midrule
+HTTP on a monitored segment & full & n/a & existence & if managed & n/a \\
+HTTPS behind a controlled proxy & TLS only & most of 2026-07-28 & existence$^\dagger$ & if managed & partial \\
+HTTPS without proxy & TLS only & n/a & existence & if managed & if in registry \\
+stdio server & none & none & none & if managed & none \\
+Idle server & none & none & if alive at scan & if managed & none \\
+Unmanaged device, public server & TLS only & n/a & never probed & none & if in registry \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Does It Generalize to Other Servers?}
+\label{sec:eval-servers}
+Both passive sensors recognized all ten third-party servers, and the tool inventory was
+complete for the eight that listed tools. Nine servers had no authentication and one
+required a token. Four of the ten listened on all network interfaces, and three of those
+served any machine on the network without authentication. The experiment also found two
+defects in our own tools. The active probe gave up after the first path it tried and missed
+two servers, and the packet sensor attributed an error response to the wrong request on a
+reused connection. Both are fixed. Of the 36 candidates whose license we could verify,
+26 did not start from their registry entry alone, so the sample favors simple servers.
+
+\subsection{Can It Be Evaded?}
+\label{sec:eval-evasion}
+We sent ten encodings designed to hide a request, in three families (listing tools,
+calling a forbidden tool, desynchronization). Before correction, Zeek detected 5, 5 and 7 of
+the 10. Decoding JSON escapes and resolving duplicate keys raised it to 8 in each family. The
+two that remain push the method past the body prefix that Zeek reads. The packet sensor
+missed only the compressed body, which it now decodes. HTTP/2, WebSocket and
+Brotli-compressed bodies remain outside what we parse.
+
+\subsection{How Do Other Tools Compare?}
+\label{sec:eval-tools}
+We ran Suricata~7.0.7 with the ET~Open rules on the same captures. It raised no alert. Its
+MCP rules target the exploitation of specific products. Zeek without our package records the
+HTTP requests but loses the MCP semantics. The corpus was built around our own classes of
+risk, so this comparison shows that no evaluated tool covers these classes, not that one tool
+is better than another.
