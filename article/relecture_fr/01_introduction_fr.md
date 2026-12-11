@@ -77,8 +77,8 @@ sur dix serveurs tiers du registre officiel de MCP. Les deux capteurs produisent
 détections attendues sur les 48 flux du corpus, avec et sans politique. Sur les captures
 tierces, ils ne lèvent aucun faux positif. La première capture a révélé des défauts que
 nous avons corrigés, et la seconde, tenue à l'écart jusque-là, n'a demandé aucune autre
-modification. Avec notre paquet, Zeek a traité une capture rejouée à environ 210 à
-220 Mb/s sur une seule machine ordinaire, et le paquet n'a ajouté aucun surcoût
+modification. Avec notre paquet, Zeek a traité une capture rejouée à environ
+175 Mb/s sur une seule machine ordinaire, et le paquet n'a ajouté aucun surcoût
 mesurable. Le modèle par constats signale encore 33 des 36 vrais problèmes relevés par les
 détections brutes sur nos jeux de données. Le parcours OAuth officiel ne produit aucun
 constat d'authentification, et aucun constat du tout une fois le serveur déclaré dans

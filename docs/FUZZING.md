@@ -12,7 +12,8 @@ l'analyse de tout le reste, y compris de l'attaque qui le suit.
 ## Méthode
 
 - Outil : Hypothesis 6.170.14 (tests par propriétés), intégré à pytest.
-- 18 cibles (tests/test_fuzz_parseurs.py) : couche commune (JSON-RPC, HTTP,
+- 21 cibles (18 en M10.4, puis 3 : PCAP de bout en bout, HTTP assemblé, constats sur
+  journaux altérés) (tests/test_fuzz_parseurs.py) : couche commune (JSON-RPC, HTTP,
   réassemblage TCP, découpage HTTP, SNI, en-têtes encodés) ; lecteur PCAP maison et
   ClientHello (tls_metadata) ; Zeek (JSON, TSV, règles) ; proxy ; osquery (journal,
   événements, lignes de commande) ; sonde active (réponse JSON ou SSE, preuves de
@@ -23,10 +24,10 @@ l'analyse de tout le reste, y compris de l'attaque qui le suit.
 - Deux profils : `ci` (150 cas par cible, à chaque poussée) et `campagne` (mesure
   publiée ci-dessous, `scripts/campagne_fuzz.sh`).
 - Chaque défaut est corrigé ET figé par un test déterministe
-  (tests/test_fuzz_regressions.py, 16 tests) qui ÉCHOUE sur le code d'avant (15 sur
-  16 ; le seizième vérifie au contraire qu'un comportement n'a pas changé).
+  (tests/test_fuzz_regressions.py) qui ÉCHOUE sur le code d'avant. En M10.4 : 15 sur
+  16, le seizième vérifiant au contraire qu'un comportement n'a pas changé.
 
-## Défauts trouvés (F1 à F9 : profil ci ; F10 à F12 : campagnes à 10 000 cas)
+## Défauts trouvés (F1 à F9 : profil ci ; F10 à F12 : campagnes de M10.4 ; F13 à F15 : 2026-12-11)
 
 Classés par QUI peut les déclencher, ce qui fixe leur gravité.
 
@@ -44,6 +45,9 @@ Classés par QUI peut les déclencher, ce qui fixe leur gravité.
 | F10 | sonde PCAP (règle de désynchronisation) | `"method": {}` (méthode qui n'est pas un texte) | `TypeError` : arrêt de l'analyse de la capture | n'importe qui sur le réseau |
 | F11 | règles Zeek (rebinding) | champ `host` ou adresse reçus comme booléens | `AttributeError` | journal altéré (Zeek ne le produit pas : schéma typé) |
 | F12 | lecteur Zeek TSV | ligne `#separator` sans valeur | `IndexError` : journal entier rejeté | journal tronqué ou altéré |
+| F13 | constats | `"severite": null` dans un journal d'événements | `KeyError` : tableau de bord muet | journal altéré |
+| F14 | constats | `"code_http": 1e999`, lu comme un infini | `OverflowError` : tableau de bord muet | journal altéré |
+| F15 | fonction commune `identifiant_agent` | `"clientInfo": true` | `AttributeError` | personne sur le code livré : la sonde normalise le message avant l'appel (vérifié de bout en bout, 0 message perdu) |
 
 Corrections : un lecteur JSON qui ne lève jamais (`mcp_common.charger_json`) ;
 entiers géants gardés en texte (le message reste lisible) ; lignes illisibles
@@ -103,8 +107,8 @@ Journaux bruts : `mesures/m10/fuzz/` (non versionnés).
 3. **Seconde passe, 2026-12-09, sur ces 2 cibles après correction** : 10 000 cas
    chacune, **0 défaut**, 139 s.
 
-**Total : 180 000 cas sans défaut sur le code final, 18 cibles sur 18 ; 12 défauts
-trouvés et corrigés au fil de M10.4 (F1 à F12).**
+**Total de M10.4 : 180 000 cas sans défaut sur le code de v0.10-article, 18 cibles sur
+18 ; 12 défauts trouvés et corrigés (F1 à F12).**
 
 | Cible | Cas (campagne complète) | Durée de génération (s) |
 |---|---|---|
@@ -130,6 +134,24 @@ trouvés et corrigés au fil de M10.4 (F1 à F12).**
 Leçon de méthode : la base locale d'Hypothesis rejoue d'abord les échecs connus. Une
 campagne publiée doit le dire, et le nombre de cas réellement essayés doit être lu
 dans les statistiques, pas supposé.
+
+### Campagne du 2026-12-11, après l'audit (21 cibles)
+
+Code 23a946f, même machine, même profil, d'un seul tenant : 1 h 35 à 4 h 03 UTC,
+**8 894 s** (2 h 28 min). Machine partagée avec la rédaction de l'article, sans autre mesure en parallèle.
+
+- 20 cibles : **10 000 cas chacune sans défaut** (200 000 cas).
+- 1 cible (HTTP puis règles) : défaut F15 après 1 954 cas, corrigé.
+- Seconde passe sur cette cible après correction : 10 000 cas, **0 défaut**, 64 s.
+
+**Total : 210 000 cas sans défaut, 21 cibles sur 21.** Les 20 autres cibles n'ont pas
+été rejouées après la correction de F15, qui n'ajoute qu'un contrôle de type. Cibles
+les plus longues : PCAP de bout en bout (2 289 s), journal osquery (1 823 s), proxy
+(1 465 s). F13 et F14 ont été trouvés avant cette campagne, par la nouvelle cible
+« constats sur journaux altérés ».
+
+F15 aurait échappé à M10.4, où la même cible avait passé 10 000 cas : un tirage au
+hasard ne prouve pas l'absence de défaut.
 
 ## Limites
 

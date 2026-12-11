@@ -8,12 +8,15 @@ in four ways, and every grid below was written by us.
 
 \paragraph{Fuzzing}
 Property-based fuzzing with Hypothesis~\cite{hypothesis} covers the parsers of packets, HTTP,
-JSON-RPC, TLS handshakes, and Zeek, proxy and osquery logs. % FUZZ: chiffres à jour
-The first campaign ran 180{,}000 cases over 18 targets and exposed 12 defects. Three of them let
-anyone on the network stop the analysis of an entire capture.
+JSON-RPC, TLS handshakes, and Zeek, proxy and osquery logs.
+It first exposed 12 defects. Three of them let anyone on the network stop the analysis of an
+entire capture. A campaign of 180{,}000 cases over 18 targets then finished without failures. After
+the audit below, three new targets and a second campaign of 210{,}000 cases over 21 targets exposed
+three more defects. An attacker needs to alter the sensor's own log files to reach two of
+them, and the third is unreachable in the shipped code. All are fixed.
 
 \paragraph{Adversarial code audit}
-After that campaign had finished without failures, an AI agent instructed to act as an attacker
+After the first campaign had finished without failures, an AI agent instructed to act as an attacker
 read the code and reported 16 problems, which we verified and then fixed or documented as limits. Two were within
 reach of any client on the network: a message with a mistyped field that stopped the packet
 sensor, and the policy bypass of Section~\ref{sec:policy}. While fixing them we found an infinite

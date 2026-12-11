@@ -43,14 +43,17 @@ zeek_passe() {
     # qui inclut le cache de la capture lue et dépend donc de l'état du cache
     # (114 à 986 Mo mesurés pour un même Zeek à environ 160 Mo, voir
     # scripts/mesurer_memoire_zeek.sh). memory.peak reste affiché, à titre indicatif.
-    local script="d=\$(date +%s.%N); zeek -C -r /data/$rel $extra LogAscii::use_json=T >/dev/null 2>&1 & pid=\$!; hwm=0; while kill -0 \$pid 2>/dev/null; do v=\$(awk '/VmHWM/{print \$2}' /proc/\$pid/status 2>/dev/null); [ -n \"\$v\" ] && [ \"\$v\" -gt \"\$hwm\" ] && hwm=\$v; sleep 0.2; done; f=\$(date +%s.%N); echo TEMPS \$d \$f; echo RSS \$hwm; echo PIC \$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)"
-    docker run --rm --user "$(id -u):$(id -g)" -v "$RACINE:/data:ro" --tmpfs /out -w /out \
+    local script="d=\$(date +%s.%N); zeek -C -r /data/$rel $extra LogAscii::use_json=T >/dev/null 2>&1 & pid=\$!; hwm=0; while kill -0 \$pid 2>/dev/null; do v=\$(awk '/VmHWM/{print \$2}' /proc/\$pid/status 2>/dev/null); [ -n \"\$v\" ] && [ \"\$v\" -gt \"\$hwm\" ] && hwm=\$v; sleep 0.2; done; f=\$(date +%s.%N); echo TEMPS \$d \$f; echo RSS \$hwm; echo PIC \$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0); [ -s /out/conn.log ] || echo JOURNAUX_ABSENTS"
+    docker run --rm --user "$(id -u):$(id -g)" -v "$RACINE:/data:ro" --tmpfs /out:mode=1777 -w /out \
         --entrypoint sh "$IMG_ZEEK" -c "$script"
 }
 
 temps_zeek() {  # $1 rel, $2 mode -> "temps pic_conteneur rss_zeek"
     local out t pic rss
     out=$(zeek_passe "$1" "$2")
+    # 2026-12-11 : jusque-là /out appartenait à root et Zeek n'écrivait AUCUN journal,
+    # sans que rien ne le dise. Un passage sans journaux ne rend plus de chiffre.
+    case "$out" in *JOURNAUX_ABSENTS*) echo "ERREUR : Zeek n'a écrit aucun journal" >&2; echo "0 0 0"; return 1;; esac
     t=$(echo "$out" | awk '/TEMPS/{printf "%.3f", $3-$2}')
     pic=$(echo "$out" | awk '/PIC/{printf "%.0f", $2/1024/1024}')
     rss=$(echo "$out" | awk '/RSS/{printf "%.0f", $2/1024}')

@@ -237,7 +237,7 @@ journaux régénérés par le paquet corrigé (corpus v1.6).
   comble lors d'une enquête sur capture, pas en temps réel. L'article le dira
   dans ce sens.
 - **Débit** : remesuré en M8.1 sur le jeu CTU complet, même protocole que M6.1.
-  Le surcoût du paquet corrigé n'est pas mesurable (environ 210 à 220 Mb/s avec
+  Le surcoût du paquet corrigé n'est pas mesurable (environ 210 à 220 Mb/s, corrigé à 175 le 2026-12-11, avec
   et sans paquet, étendues qui se chevauchent ; docs/PERFORMANCES.md). Limite
   levée.
 - **Un seul serveur** (echo, SDK TypeScript 1.23.0) : les codes de réponse

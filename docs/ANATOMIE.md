@@ -201,8 +201,8 @@ Depuis la première version de ce document :
   valeur. Limites mesurées : il est trompé par la désynchronisation (il croit
   l'étiquette) et ne voit pas l'époque héritée, dont la méthode n'est que dans
   la lettre (docs/DEPLOIEMENT_PROXY.md, docs/EVALUATION.md partie 6).
-- **Débit après correctif** : le paquet Zeek corrigé en 7-bis tient environ 210 à
-  220 Mb/s sur le jeu CTU complet, sans surcoût mesurable (docs/PERFORMANCES.md).
+- **Débit après correctif** : le paquet Zeek corrigé en 7-bis tient environ
+  175 Mb/s sur le jeu CTU complet, sans surcoût mesurable (docs/PERFORMANCES.md).
 - **Kit pour un test humain** : docs/KIT_TEST_HUMAIN.md, à confier à un volontaire.
 - **Gel de la version proxy** (tag `v0.9.4-gel-proxy`, renommé par AGRO depuis
   `v1.0-article`) : point de référence pour les scores A de la mission 9. La

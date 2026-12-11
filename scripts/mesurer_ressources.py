@@ -110,7 +110,7 @@ def mesurer_zeek(chemin):
               " /data/zeek-mcp-sentinel/scripts LogAscii::use_json=T >/dev/null 2>&1; "
               "f=$(date +%s.%N); echo TEMPS $d $f; echo PIC $(cat /sys/fs/cgroup/memory.peak)")
     r = subprocess.run(["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
-                        "-v", f"{RACINE}:/data:ro", "--tmpfs", "/out", "-w", "/out",
+                        "-v", f"{RACINE}:/data:ro", "--tmpfs", "/out:mode=1777", "-w", "/out",
                         "--entrypoint", "sh", "zeek/zeek:9.0.0", "-c", script],
                        capture_output=True, text=True)
     t = re.search(r"TEMPS ([\d.]+) ([\d.]+)", r.stdout)

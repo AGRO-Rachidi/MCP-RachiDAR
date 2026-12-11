@@ -82,7 +82,7 @@ Brouillon : docs/ARTICLE_TITRE_RESUME.md (à réaligner sur les nuances).
    à l'aveugle.
 2. Faux positifs sur trafic tiers antérieur à MCP : défauts révélés par CTU-Normal-32
    corrigés ; CTU-Normal-23 à 0 du premier coup.
-3. Débit : Zeek avec notre paquet, environ 210 à 220 Mb/s EN REJOUANT une capture sur UNE
+3. Débit : Zeek avec notre paquet, environ 175 Mb/s EN REJOUANT une capture sur UNE
    machine ; surcoût du paquet non mesurable (NUANCE obligatoire).
 4. Contribution 3 : volumes avant et après ; non-régression 33 signalés, 0 perdu ; parcours
    OAuth : zéro constat d'authentification, et zéro constat au total SEULEMENT si le
@@ -90,7 +90,7 @@ Brouillon : docs/ARTICLE_TITRE_RESUME.md (à réaligner sur les nuances).
 5. Contribution 4 : couverture par situation, analyse de sensibilité (le passif perd sur un
    serveur sans trafic : 0 % contre 61,3 % pour l'actif au pas T), hypothèses énoncées.
 6. Conformité des implémentations tierces (dix serveurs du registre).
-7. Robustesse : banc d'évasion ; fuzzing (180 000 cas, 12 défauts corrigés).
+7. Robustesse : banc d'évasion ; fuzzing (180 000 puis 210 000 cas, 15 défauts corrigés).
 - Sources : docs/EVALUATION.md, docs/PERFORMANCES.md, docs/EXP_EPHEMERITE.md,
   docs/COUVERTURE.md, docs/SERVEURS_TIERS.md, docs/BANC_EVASION.md, docs/FUZZING.md.
 

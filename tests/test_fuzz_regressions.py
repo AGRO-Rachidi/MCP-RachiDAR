@@ -245,3 +245,9 @@ def test_f14_code_http_infini():
         assert constats.construire([{"type": type_, "code_http": float("inf"), "resultat": "ERREUR",
                                      "serveur_ip": "10.0.0.1", "serveur_port": 80,
                                      "client_ip": "10.0.0.2"}], [])
+
+
+def test_f15_client_info_qui_n_est_pas_un_objet():
+    """« "clientInfo": true » : AttributeError si l'appelant n'a pas normalisé le message."""
+    for valeur in (True, 1, "x", ["name"]):
+        assert mc.identifiant_agent(valeur, "10.0.0.2") == "agent-non-identifie@10.0.0.2"

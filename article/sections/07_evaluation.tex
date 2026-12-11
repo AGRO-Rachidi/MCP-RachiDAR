@@ -56,13 +56,13 @@ LSP over HTTP & 3 & 0 & 3 & 0 \\
 \subsection{What Does It Cost?}
 \label{sec:eval-perf}
 We replayed CTU-Normal-32 through Zeek on a 2014 laptop (Intel i5-4210M, 7.2~GB of
-memory). In two campaigns of three runs, Zeek alone reached medians of 219.6 and
-209.9~Mb/s, and Zeek with our package 215.5 and 219.7~Mb/s. The difference changes sign
-between campaigns, so the overhead is below what our setup can measure. The Zeek process
-used 155 to 161~MB of memory with or without the package. The Python sensor is an order of
-magnitude slower, at about 11~Mb/s on the same capture, and is meant for offline use.
-These figures come from replaying a file on one machine, not from a live link. They
-predate the last change to the package, which decodes escaped JSON keys.
+memory), six times with our package and six times without, in alternating order and with
+start-up included. With the package, the median throughput was 175~Mb/s, and runs ranged from
+169 to 183~Mb/s. The paired difference in elapsed time had a median of 0.2\% and ranged from
+$-2.4$ to $+6.5$\%, so we cannot distinguish the overhead from noise. The Zeek process used
+161~MB of memory with or without the package. The Python sensor is an order of magnitude slower, at
+about 12~Mb/s on the same capture, and is meant for offline use. These figures come from
+replaying a file on one machine, not from a live link.
 
 \subsection{Does the Finding Model Lose Anything?}
 \label{sec:eval-findings}

@@ -85,7 +85,10 @@ démarrage Docker exclu et init Zeek soustrait, trois répétitions médiane :
 - **Après le correctif Zeek de la mission 7-bis (M8.1)** : remesuré avec le
   même protocole, environ 210 à 220 Mb/s avec et sans paquet ; le surcoût du
   paquet corrigé reste non mesurable (docs/PERFORMANCES.md).
-- **Sonde PCAP (Python), environ 11 Mb/s** : conçue pour l'enquête hors-ligne et
+- **Correction du 2026-12-11** : pendant ces mesures, Zeek n'arrivait pas à écrire ses
+  journaux (docs/PERFORMANCES.md). Chiffre à retenir : **environ 175 Mb/s** avec le paquet,
+  démarrage compris ; surcoût indiscernable du bruit.
+- **Sonde PCAP (Python), environ 12 Mb/s** : conçue pour l'enquête hors-ligne et
   comme implémentation de référence, pas pour la dorsale d'un grand réseau. Sa
   mémoire (environ 120 Mo ici) croît avec le nombre de flux distincts, pas avec
   le volume brut.

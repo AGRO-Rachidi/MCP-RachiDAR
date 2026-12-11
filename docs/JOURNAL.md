@@ -1657,3 +1657,19 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
   retiré de l'article, section 2 corrigée.
 - Au passage : les deux versions EXÉCUTENT un tools/call imbriqué 20 000 fois. L'évasion par
   imbrication n'est donc pas propre à l'ancienne version 1.23.0.
+
+### Remesures (2026-12-11)
+- CTU-23 et CTU-32 remesurées en entier : 0 alerte, PCAP et Zeek.
+- La sonde PCAP a ralenti de 4 à 11 % après l'audit (docs/EVALUATION.md). Accepté : elle
+  sert à l'enquête hors ligne.
+- Campagne de fuzzing (2 h 28) : 20 cibles sur 21 sans défaut, un plantage (F15, inatteignable
+  sur le code livré). La même cible avait passé 10 000 cas en M10.4 : le hasard ne prouve rien.
+
+### RÈGLE 8 : débit de Zeek publié trop haut (2026-12-11)
+- Publié depuis M8.1 : 210 à 220 Mb/s. Le banc empêchait Zeek d'écrire ses journaux et cachait
+  l'erreur. Remesuré avec journaux et en ordre tournant : environ 175 Mb/s. Le surcoût du paquet
+  reste indiscernable du bruit. Corrigé dans l'article et la documentation.
+- Trouvé par hasard, en vérifiant un soupçon de surcoût. Leçon : un banc doit vérifier que le
+  programme mesuré a bien fait son travail, et ne jamais cacher ses erreurs.
+- Le commit 99367c9 avait un test rouge (empreinte d'un fichier du corpus non refaite) : je
+  n'avais relancé qu'une partie des tests avant ce commit. Corrigé.

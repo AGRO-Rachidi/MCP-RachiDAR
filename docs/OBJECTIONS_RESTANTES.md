@@ -237,8 +237,8 @@ n'a PAS été remesuré. Le parcours coûteux n'est déclenché qu'en présence 
 clés `method` (aucune des 67 requêtes du corpus), mais ce n'est pas une mesure.
 
 Mise à jour mission 8 (M8.1) : le débit du paquet corrigé est remesuré sur le
-jeu CTU complet, même protocole que M6.1 : environ 210 à 220 Mb/s avec et sans
-paquet, surcoût non mesurable (docs/PERFORMANCES.md). L'aggravation de 7-bis est
+jeu CTU complet, même protocole que M6.1 : environ 210 à 220 Mb/s (corrigé à 175
+le 2026-12-11) avec et sans paquet, surcoût non mesurable (docs/PERFORMANCES.md). L'aggravation de 7-bis est
 levée ; l'objection d'origine (un seul matériel, ancien, partagé) demeure.
 
 ## 14. La sonde active élargit la surface d'attaque et peut masquer un attaquant

@@ -39,7 +39,7 @@ cache_mo() { fincore -b -n -o RES "$PCAP" | awk '{printf "%.0f", $1/1e6}'; }
 passage() {  # $1 = std|pkg -> une ligne de résultats
     local extra=""
     [ "$1" = pkg ] && extra="/data/zeek-mcp-sentinel/scripts"
-    docker run --rm --user "$(id -u):$(id -g)" -v "$ROOT:/data:ro" --tmpfs /out -w /out \
+    docker run --rm --user "$(id -u):$(id -g)" -v "$ROOT:/data:ro" --tmpfs /out:mode=1777 -w /out \
         --entrypoint sh "$IMG" -c "
         zeek -C -r /data/$PCAP $extra LogAscii::use_json=T >/dev/null 2>&1 &
         pid=\$!; hwm=0

@@ -5,6 +5,11 @@ chiffrer ce que l'outil consomme, de façon reproductible, sur un matériel
 décrit. Ce document donne la méthode, le matériel, les résultats et leurs
 limites. Rejouer : `PYTHON=~/anaconda3/bin/python python3 scripts/mesurer_ressources.py`.
 
+> **RECTIFICATIF (2026-12-11).** Les débits de Zeek publiés plus bas (M5.6, M6.1, M8.1) ne
+> comptent PAS l'écriture des journaux : le banc ne laissait pas Zeek les écrire. Chiffre à
+> retenir : **environ 175 Mb/s** avec le paquet, surcoût indiscernable du bruit. Détail en fin
+> de document.
+
 ## Ce qui a changé (lecture en flux)
 
 Avant M4.3, la sonde PCAP chargeait tout le fichier en mémoire (`rdpcap`),
@@ -236,3 +241,40 @@ chiffres de débit NON publiables) : `mémoire_zeek` = 160 Mo (seul) et 161 Mo
   du conteneur.
 - Une seule capture (CTU-Normal-32), une seule machine. La mémoire de Zeek
   dépend du nombre de connexions suivies en même temps, donc du trafic.
+
+## Rectificatif : débit de Zeek avec ses journaux (2026-12-11)
+
+### Le défaut (règle 8)
+
+Les trois bancs lançaient Zeek sous un compte ordinaire dans un dossier `/out` créé par Docker
+en `root` et non inscriptible. Zeek analysait tout le trafic mais n'écrivait AUCUN journal, et
+le script envoyait ses erreurs vers `/dev/null`. Constaté le 2026-12-11 ; les options étant les
+mêmes depuis M5.6, les mesures antérieures sont tenues pour fausses de la même façon. Les
+analyses du corpus ne sont pas touchées : elles écrivent dans un dossier monté.
+Corrigé (`mode=1777`) ; `mesurer_debit_reel.sh` refuse désormais de donner un chiffre sans journal.
+
+### Second défaut de méthode
+
+« Zeek seul » passait toujours en premier : un effet d'ordre pouvait imiter un surcoût.
+`scripts/mesurer_surcout_zeek.sh` alterne l'ordre à chaque tour.
+
+### Résultats (CTU-Normal-32, 862 Mo, 6 tours, capture en cache, démarrage de Zeek compris)
+
+| Configuration | Durée médiane (s) | Étendue (s) | Débit médian (Mb/s) | Processeur médian (s) |
+|---|---|---|---|---|
+| Zeek seul | 39,1 | 37,1 à 40,8 | 176,5 | 40,7 |
+| Zeek + paquet de v0.10-article | 40,2 | 37,6 à 40,9 | 171,6 | 41,9 |
+| Zeek + paquet actuel | 39,4 | 37,7 à 40,8 | 175,1 | 41,2 |
+
+17 259 lignes dans `http.log` à chaque passage. Écart du paquet actuel avec Zeek seul, par tour :
+0,0 ; +6,5 ; +2,5 ; +0,3 ; -2,4 ; -0,7 % en durée (médiane +0,2 %) ; médiane +1,0 % en temps
+processeur. Le surcoût reste **indiscernable du bruit**.
+
+| Mesure | A (publié) | B |
+|---|---|---|
+| Débit de Zeek avec le paquet | 210 à 220 Mb/s | 175 Mb/s |
+| Mémoire du processus Zeek | 155 à 161 Mo | 161 Mo (journaux écrits) |
+
+L'ancien banc, réparé mais en ordre fixe, donne 207 puis 193 Mb/s (7 % d'écart), démarrage
+soustrait : c'est pourquoi l'ordre tournant est retenu.
+Sorties brutes : `mesures/m10/remesure/` (non versionné).

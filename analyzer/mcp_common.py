@@ -438,8 +438,12 @@ def evaluer_requete(en_tetes, methode, ip_destination, hotes_declares=None,
 
 
 def identifiant_agent(client_info, ip_source):
-    """Identifiant lisible d'un agent depuis clientInfo, sinon repli sur l'IP."""
-    if client_info and client_info.get("name"):
+    """Identifiant lisible d'un agent depuis clientInfo, sinon repli sur l'IP.
+
+    Le type est vérifié ICI aussi (F15) : les sondes passent par normaliser_rpc, mais
+    cette fonction ne doit pas dépendre de la prudence de celui qui l'appelle.
+    """
+    if isinstance(client_info, dict) and client_info.get("name"):
         nom = client_info["name"]
         version = client_info.get("version", "inconnue")
         return f"{nom}@{version}"

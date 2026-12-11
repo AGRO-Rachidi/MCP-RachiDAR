@@ -1431,8 +1431,8 @@ TypeScript 1.23.0 du labo), une requête MCP légitime. Score A : commit 04193a7
 | PCAP | plantage (RecursionError) ; 0 requête MCP sur 4 détectée | 4 sur 4 |
 | Zeek 9.0.0 + paquet | 4 sur 4 | 4 sur 4 |
 
-Fuzzing : douze défauts F1 à F12 corrigés, 16 tests de régression (15 échouent sur A) ;
-campagne publiée (2026-12-09) : 180 000 cas sans défaut sur le code final, 18 cibles sur
+Fuzzing (M10.4 ; campagne suivante plus bas) : douze défauts F1 à F12 corrigés, 16 tests de régression (15 échouent sur A) ;
+campagne publiée (2026-12-09) : 180 000 cas sans défaut sur le code de v0.10-article, 18 cibles sur
 18, 4 215 s pour la campagne complète puis 139 s de seconde passe.
 Détail, méthode, statistiques par cible et limites : docs/FUZZING.md.
 
@@ -1474,3 +1474,21 @@ Limites : un seul navigateur simulé (aucun réel) ; SameSite non testable sans
 navigateur (T12 suppose le cookie envoyé, cas le plus défavorable) ; serveur de
 développement de Flask ; verrouillage en mémoire.
 
+
+## Remesures après l'audit (2026-12-11)
+
+Score A : v0.10-article ; score B : code 23a946f. Trafic TIERS antérieur à MCP, avec la
+politique du projet. Toute alerte y serait fausse.
+
+| Capture | Paquets | PCAP : alertes A | PCAP : alertes B | Zeek : alertes B | Durée PCAP A (s) | Durée PCAP B (s) | Mémoire PCAP B (Mo) |
+|---|---|---|---|---|---|---|---|
+| CTU-Normal-23 | 440 240 | 0 | 0 | 0 | 130,7 | 145,3 | 173 |
+| CTU-Normal-32 | 1 601 294 | non relancé | 0 | 0 | non relancé | 566,8 | 137 |
+
+Aucun message ignoré par le filet de sécurité de la sonde. La sonde PCAP est devenue plus
+lente : 11 % sur CTU-23 (une exécution), 4 % sur la capture amplifiée x100 (médiane de
+trois). Prix de l'IPv6, des fragments et du typage des messages. Fuzzing : 210 000 cas
+sans défaut sur 21 cibles, un défaut de plus (F15) corrigé (docs/FUZZING.md).
+
+Débit de Zeek : score A (publié) 210 à 220 Mb/s, score B environ 175 Mb/s (docs/PERFORMANCES.md,
+rectificatif : journaux non écrits pendant les mesures A).

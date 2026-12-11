@@ -8,23 +8,23 @@ indiquée), **À RETIRER**.
 
 ## Contributions
 
-### 1. Premier capteur passif open source qui reconnaît MCP sur le fil, deux époques, paquet Zeek au-delà de 200 Mb/s
+### 1. Premier capteur passif open source qui reconnaît MCP sur le fil, deux époques, paquet Zeek vers 175 Mb/s
 
-- Preuves : README, docs/ZEEK.md, docs/PERFORMANCES.md (M8.1 : environ 210 à 220 Mb/s ;
-  surcoût du paquet non mesurable) ; docs/VEILLE_2026-12.md, docs/COMPLEMENTARITE.md.
+- Preuves : README, docs/ZEEK.md, docs/PERFORMANCES.md (remesuré le 2026-12-11 :
+  environ 175 Mb/s, et non 210 à 220 ; surcoût du paquet non mesurable) ; docs/VEILLE_2026-12.md, docs/COMPLEMENTARITE.md.
 - Attaques :
   1. « Premier » : notre veille passe par des moteurs de recherche, elle n'est pas
      exhaustive ; Cloudflare reconnaît aussi MCP sur le trafic qu'il relaie (service
      commercial, non ouvert).
   2. Débit : mesuré en REJOUANT une capture tierce (CTU-Normal-32, en majorité HTTPS)
      sur UNE machine partagée, pas sur une interface en direct ; la sonde PCAP en
-     Python est bien plus lente (environ 5 Mb/s, M5.6).
-  3. Le chiffre de 200 Mb/s est celui de Zeek AVEC notre paquet ; le paquet n'en est
+     Python est bien plus lente (environ 12 Mb/s).
+  3. Le chiffre de 175 Mb/s est celui de Zeek AVEC notre paquet ; le paquet n'en est
      pas la cause : il « ne coûte rien de mesurable », c'est tout ce qui est démontré.
 - Verdict : **À NUANCER**.
 - Formulation : « to our knowledge, the first open-source passive sensor that
   recognises MCP on the wire [...]; with our package, Zeek processed a replayed
-  third-party capture at about 210 to 220 Mb/s on a single commodity machine, with no
+  third-party capture at about 175 Mb/s on a single commodity machine, with no
   measurable overhead from the package. » Citer Cloudflare comme reconnaissance
   commerciale sur passerelle.
 
