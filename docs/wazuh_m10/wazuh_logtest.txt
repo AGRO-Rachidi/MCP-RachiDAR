@@ -1,0 +1,604 @@
+
+Starting wazuh-logtest v4.14.0
+Type one log per line
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-10T20:51:05.353069+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "CREATION", "id": "6305754fd4a894e1", "categorie": "constat", "probleme": "ACCES_SANS_AUTH", "libelle": "Serveur MCP accessible sans authentification", "severite": "BASSE", "rattachement": "serveur", "cible": "127.0.0.1:8502", "serveurs": ["127.0.0.1:8502"], "appelants": ["127.0.0.1"], "outils_appeles": [], "outils_listes": [], "nb_evenements": 1, "premiere": "2026-11-10T20:51:05.353069+00:00", "derniere": "2026-11-10T20:51:05.353069+00:00", "justification": ["400 sans jeton : refus du CONTENU, après l'étape d'authentification (vérifié : SDK Python et TypeScript, 9B.4)"], "identite": null, "cve": null}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '['127.0.0.1']'
+	categorie: 'constat'
+	cible: '127.0.0.1:8502'
+	cve: 'null'
+	derniere: '2026-11-10T20:51:05.353069+00:00'
+	id: '6305754fd4a894e1'
+	identite: 'null'
+	justification: '["400 sans jeton : refus du CONTENU, après l'étape d'authentification (vérifié : SDK Python et TypeScript, 9B.4)"]'
+	libelle: 'Serveur MCP accessible sans authentification'
+	nb_evenements: '1'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-10T20:51:05.353069+00:00'
+	probleme: 'ACCES_SANS_AUTH'
+	rattachement: 'serveur'
+	serveurs: '['127.0.0.1:8502']'
+	severite: 'BASSE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-10T20:51:05.353069+00:00'
+	transition: 'CREATION'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100704'
+	level: '4'
+	description: 'MCP-RachiDAR : ACCES_SANS_AUTH BASSE (CREATION) sur 127.0.0.1:8502'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-10T20:51:05.455386+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "HAUSSE", "id": "6305754fd4a894e1", "categorie": "constat", "probleme": "ACCES_SANS_AUTH", "libelle": "Serveur MCP accessible sans authentification", "severite": "MOYENNE", "rattachement": "serveur", "cible": "127.0.0.1:8502", "serveurs": ["127.0.0.1:8502"], "appelants": ["127.0.0.1"], "outils_appeles": [], "outils_listes": [], "nb_evenements": 2, "premiere": "2026-11-10T20:51:05.353069+00:00", "derniere": "2026-11-10T20:51:05.455386+00:00", "justification": ["400 sans jeton : refus du CONTENU, après l'étape d'authentification (vérifié : SDK Python et TypeScript, 9B.4)", "succès d'une requête sans jeton"], "identite": null, "cve": null, "severite_precedente": "BASSE"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '['127.0.0.1']'
+	categorie: 'constat'
+	cible: '127.0.0.1:8502'
+	cve: 'null'
+	derniere: '2026-11-10T20:51:05.455386+00:00'
+	id: '6305754fd4a894e1'
+	identite: 'null'
+	justification: '["400 sans jeton : refus du CONTENU, après l'étape d'authentification (vérifié : SDK Python et TypeScript, 9B.4)", "succès d'une requête sans jeton"]'
+	libelle: 'Serveur MCP accessible sans authentification'
+	nb_evenements: '2'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-10T20:51:05.353069+00:00'
+	probleme: 'ACCES_SANS_AUTH'
+	rattachement: 'serveur'
+	serveurs: '['127.0.0.1:8502']'
+	severite: 'MOYENNE'
+	severite_precedente: 'BASSE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-10T20:51:05.455386+00:00'
+	transition: 'HAUSSE'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100703'
+	level: '7'
+	description: 'MCP-RachiDAR : ACCES_SANS_AUTH MOYENNE (HAUSSE) sur 127.0.0.1:8502'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-10T20:51:05.556787+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "HAUSSE", "id": "6305754fd4a894e1", "categorie": "constat", "probleme": "ACCES_SANS_AUTH", "libelle": "Serveur MCP accessible sans authentification", "severite": "HAUTE", "rattachement": "serveur", "cible": "127.0.0.1:8502", "serveurs": ["127.0.0.1:8502"], "appelants": ["127.0.0.1"], "outils_appeles": [], "outils_listes": [], "nb_evenements": 4, "premiere": "2026-11-10T20:51:05.353069+00:00", "derniere": "2026-11-10T20:51:05.556787+00:00", "justification": ["400 sans jeton : refus du CONTENU, après l'étape d'authentification (vérifié : SDK Python et TypeScript, 9B.4)", "succès d'une requête sans jeton"], "identite": null, "cve": null, "severite_precedente": "MOYENNE"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '['127.0.0.1']'
+	categorie: 'constat'
+	cible: '127.0.0.1:8502'
+	cve: 'null'
+	derniere: '2026-11-10T20:51:05.556787+00:00'
+	id: '6305754fd4a894e1'
+	identite: 'null'
+	justification: '["400 sans jeton : refus du CONTENU, après l'étape d'authentification (vérifié : SDK Python et TypeScript, 9B.4)", "succès d'une requête sans jeton"]'
+	libelle: 'Serveur MCP accessible sans authentification'
+	nb_evenements: '4'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-10T20:51:05.353069+00:00'
+	probleme: 'ACCES_SANS_AUTH'
+	rattachement: 'serveur'
+	serveurs: '['127.0.0.1:8502']'
+	severite: 'HAUTE'
+	severite_precedente: 'MOYENNE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-10T20:51:05.556787+00:00'
+	transition: 'HAUSSE'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100702'
+	level: '10'
+	description: 'MCP-RachiDAR : ACCES_SANS_AUTH HAUTE (HAUSSE) sur 127.0.0.1:8502'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-12T20:30:14.021697+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "CLOTURE", "id": "6305754fd4a894e1", "categorie": "constat", "probleme": "ACCES_SANS_AUTH", "libelle": "Serveur MCP accessible sans authentification", "severite": "HAUTE", "rattachement": "serveur", "cible": "127.0.0.1:8502", "serveurs": ["127.0.0.1:8502"], "appelants": ["127.0.0.1"], "outils_appeles": [], "outils_listes": [], "nb_evenements": 5, "premiere": "2026-11-10T20:51:05.353069+00:00", "derniere": "2026-11-10T20:51:05.556787+00:00", "justification": ["400 sans jeton : refus du CONTENU, après l'étape d'authentification (vérifié : SDK Python et TypeScript, 9B.4)", "succès d'une requête sans jeton"], "identite": null, "cve": null, "motif": "inactif"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '['127.0.0.1']'
+	categorie: 'constat'
+	cible: '127.0.0.1:8502'
+	cve: 'null'
+	derniere: '2026-11-10T20:51:05.556787+00:00'
+	id: '6305754fd4a894e1'
+	identite: 'null'
+	justification: '["400 sans jeton : refus du CONTENU, après l'étape d'authentification (vérifié : SDK Python et TypeScript, 9B.4)", "succès d'une requête sans jeton"]'
+	libelle: 'Serveur MCP accessible sans authentification'
+	motif: 'inactif'
+	nb_evenements: '5'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-10T20:51:05.353069+00:00'
+	probleme: 'ACCES_SANS_AUTH'
+	rattachement: 'serveur'
+	serveurs: '['127.0.0.1:8502']'
+	severite: 'HAUTE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-12T20:30:14.021697+00:00'
+	transition: 'CLOTURE'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100705'
+	level: '3'
+	description: 'MCP-RachiDAR : constat ACCES_SANS_AUTH clos (inactif) sur 127.0.0.1:8502'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-12T20:30:14.021697+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "CREATION", "id": "ac28db47f36cdaf0", "categorie": "constat", "probleme": "VERSION_OBSOLETE_ACCEPTEE", "libelle": "Version de protocole hors politique acceptée", "severite": "MOYENNE", "rattachement": "serveur", "cible": "172.20.10.21:6300", "serveurs": ["172.20.10.21:6300"], "appelants": ["172.20.128.0"], "outils_appeles": [], "outils_listes": [], "nb_evenements": 1, "premiere": "2026-11-12T20:30:14.021697+00:00", "derniere": "2026-11-12T20:30:14.021697+00:00", "justification": ["version hors politique servie"], "identite": null, "cve": null}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '['172.20.128.0']'
+	categorie: 'constat'
+	cible: '172.20.10.21:6300'
+	cve: 'null'
+	derniere: '2026-11-12T20:30:14.021697+00:00'
+	id: 'ac28db47f36cdaf0'
+	identite: 'null'
+	justification: '['version hors politique servie']'
+	libelle: 'Version de protocole hors politique acceptée'
+	nb_evenements: '1'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-12T20:30:14.021697+00:00'
+	probleme: 'VERSION_OBSOLETE_ACCEPTEE'
+	rattachement: 'serveur'
+	serveurs: '['172.20.10.21:6300']'
+	severite: 'MOYENNE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-12T20:30:14.021697+00:00'
+	transition: 'CREATION'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100703'
+	level: '7'
+	description: 'MCP-RachiDAR : VERSION_OBSOLETE_ACCEPTEE MOYENNE (CREATION) sur 172.20.10.21:6300'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '2'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-12T20:30:59.397665+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "CREATION", "id": "415c740a88ef7a00", "categorie": "constat", "probleme": "ACCES_SANS_AUTH", "libelle": "Serveur MCP accessible sans authentification", "severite": "CRITIQUE", "rattachement": "serveur", "cible": "172.20.10.42:6401", "serveurs": ["172.20.10.42:6401"], "appelants": ["172.20.128.0"], "outils_appeles": [], "outils_listes": [], "nb_evenements": 1, "premiere": "2026-11-12T20:30:59.397665+00:00", "derniere": "2026-11-12T20:30:59.397665+00:00", "justification": ["succès d'une requête sans jeton"], "identite": null, "cve": null}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '['172.20.128.0']'
+	categorie: 'constat'
+	cible: '172.20.10.42:6401'
+	cve: 'null'
+	derniere: '2026-11-12T20:30:59.397665+00:00'
+	id: '415c740a88ef7a00'
+	identite: 'null'
+	justification: '["succès d'une requête sans jeton"]'
+	libelle: 'Serveur MCP accessible sans authentification'
+	nb_evenements: '1'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-12T20:30:59.397665+00:00'
+	probleme: 'ACCES_SANS_AUTH'
+	rattachement: 'serveur'
+	serveurs: '['172.20.10.42:6401']'
+	severite: 'CRITIQUE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-12T20:30:59.397665+00:00'
+	transition: 'CREATION'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100701'
+	level: '12'
+	description: 'MCP-RachiDAR : ACCES_SANS_AUTH CRITIQUE (CREATION) sur 172.20.10.42:6401'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '1'
+	mail: 'True'
+
+**Alert to be generated.
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-12T20:30:59.397665+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "CREATION", "id": "74e3155ce5432b5e", "categorie": "constat", "probleme": "DESYNC_ACCEPTEE", "libelle": "Requête aux en-têtes contradictoires avec le corps acceptée", "severite": "HAUTE", "rattachement": "serveur", "cible": "172.20.10.42:6401", "serveurs": ["172.20.10.42:6401"], "appelants": ["172.20.128.0"], "outils_appeles": [], "outils_listes": [], "nb_evenements": 1, "premiere": "2026-11-12T20:30:59.397665+00:00", "derniere": "2026-11-12T20:30:59.397665+00:00", "justification": ["le serveur a traité une requête contradictoire"], "identite": null, "cve": null}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '['172.20.128.0']'
+	categorie: 'constat'
+	cible: '172.20.10.42:6401'
+	cve: 'null'
+	derniere: '2026-11-12T20:30:59.397665+00:00'
+	id: '74e3155ce5432b5e'
+	identite: 'null'
+	justification: '['le serveur a traité une requête contradictoire']'
+	libelle: 'Requête aux en-têtes contradictoires avec le corps acceptée'
+	nb_evenements: '1'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-12T20:30:59.397665+00:00'
+	probleme: 'DESYNC_ACCEPTEE'
+	rattachement: 'serveur'
+	serveurs: '['172.20.10.42:6401']'
+	severite: 'HAUTE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-12T20:30:59.397665+00:00'
+	transition: 'CREATION'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100702'
+	level: '10'
+	description: 'MCP-RachiDAR : DESYNC_ACCEPTEE HAUTE (CREATION) sur 172.20.10.42:6401'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '2'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-12T20:31:00.792250+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "CREATION", "id": "72414b256a09c98e", "categorie": "constat", "probleme": "SERVEUR_NON_DECLARE", "libelle": "Serveur MCP absent de la politique (serveur fantôme)", "severite": "HAUTE", "rattachement": "serveur", "cible": "172.20.10.42:6401", "serveurs": ["172.20.10.42:6401"], "appelants": [], "outils_appeles": [], "outils_listes": [], "nb_evenements": 1, "premiere": "2026-11-12T20:31:00.792250+00:00", "derniere": "2026-11-12T20:31:00.792250+00:00", "justification": ["serveur absent de la politique"], "identite": null, "cve": null}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '[]'
+	categorie: 'constat'
+	cible: '172.20.10.42:6401'
+	cve: 'null'
+	derniere: '2026-11-12T20:31:00.792250+00:00'
+	id: '72414b256a09c98e'
+	identite: 'null'
+	justification: '['serveur absent de la politique']'
+	libelle: 'Serveur MCP absent de la politique (serveur fantôme)'
+	nb_evenements: '1'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-12T20:31:00.792250+00:00'
+	probleme: 'SERVEUR_NON_DECLARE'
+	rattachement: 'serveur'
+	serveurs: '['172.20.10.42:6401']'
+	severite: 'HAUTE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-12T20:31:00.792250+00:00'
+	transition: 'CREATION'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100702'
+	level: '10'
+	description: 'MCP-RachiDAR : SERVEUR_NON_DECLARE HAUTE (CREATION) sur 172.20.10.42:6401'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '3'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-12T20:31:56.504660+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "CREATION", "id": "3bd611844e6cfca4", "categorie": "constat", "probleme": "REBINDING_CONFIRME", "libelle": "Hôte usurpé accepté : rebinding DNS possible", "severite": "HAUTE", "rattachement": "serveur", "cible": "172.20.10.21:6300", "serveurs": ["172.20.10.21:6300"], "appelants": ["172.20.128.0"], "outils_appeles": [], "outils_listes": [], "nb_evenements": 1, "premiere": "2026-11-12T20:31:56.504660+00:00", "derniere": "2026-11-12T20:31:56.504660+00:00", "justification": ["Host usurpé accepté par le serveur"], "identite": null, "cve": null}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '['172.20.128.0']'
+	categorie: 'constat'
+	cible: '172.20.10.21:6300'
+	cve: 'null'
+	derniere: '2026-11-12T20:31:56.504660+00:00'
+	id: '3bd611844e6cfca4'
+	identite: 'null'
+	justification: '['Host usurpé accepté par le serveur']'
+	libelle: 'Hôte usurpé accepté : rebinding DNS possible'
+	nb_evenements: '1'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-12T20:31:56.504660+00:00'
+	probleme: 'REBINDING_CONFIRME'
+	rattachement: 'serveur'
+	serveurs: '['172.20.10.21:6300']'
+	severite: 'HAUTE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-12T20:31:56.504660+00:00'
+	transition: 'CREATION'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100702'
+	level: '10'
+	description: 'MCP-RachiDAR : REBINDING_CONFIRME HAUTE (CREATION) sur 172.20.10.21:6300'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '4'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-12T20:31:59.048592+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "CREATION", "id": "b9d5f031c8175676", "categorie": "constat", "probleme": "SERVEUR_NON_DECLARE", "libelle": "Serveur MCP absent de la politique (serveur fantôme)", "severite": "HAUTE", "rattachement": "serveur", "cible": "172.20.10.21:6300", "serveurs": ["172.20.10.21:6300"], "appelants": [], "outils_appeles": [], "outils_listes": [], "nb_evenements": 1, "premiere": "2026-11-12T20:31:59.048592+00:00", "derniere": "2026-11-12T20:31:59.048592+00:00", "justification": ["serveur absent de la politique"], "identite": null, "cve": null}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '[]'
+	categorie: 'constat'
+	cible: '172.20.10.21:6300'
+	cve: 'null'
+	derniere: '2026-11-12T20:31:59.048592+00:00'
+	id: 'b9d5f031c8175676'
+	identite: 'null'
+	justification: '['serveur absent de la politique']'
+	libelle: 'Serveur MCP absent de la politique (serveur fantôme)'
+	nb_evenements: '1'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-12T20:31:59.048592+00:00'
+	probleme: 'SERVEUR_NON_DECLARE'
+	rattachement: 'serveur'
+	serveurs: '['172.20.10.21:6300']'
+	severite: 'HAUTE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-12T20:31:59.048592+00:00'
+	transition: 'CREATION'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100702'
+	level: '10'
+	description: 'MCP-RachiDAR : SERVEUR_NON_DECLARE HAUTE (CREATION) sur 172.20.10.21:6300'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '5'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-14T23:59:00+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "CLOTURE", "id": "415c740a88ef7a00", "categorie": "constat", "probleme": "ACCES_SANS_AUTH", "libelle": "Serveur MCP accessible sans authentification", "severite": "CRITIQUE", "rattachement": "serveur", "cible": "172.20.10.42:6401", "serveurs": ["172.20.10.42:6401"], "appelants": ["172.20.128.0"], "outils_appeles": [], "outils_listes": [], "nb_evenements": 22, "premiere": "2026-11-12T20:30:59.397665+00:00", "derniere": "2026-11-12T20:59:25.968060+00:00", "justification": ["succès d'une requête sans jeton"], "identite": null, "cve": null, "motif": "inactif"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '['172.20.128.0']'
+	categorie: 'constat'
+	cible: '172.20.10.42:6401'
+	cve: 'null'
+	derniere: '2026-11-12T20:59:25.968060+00:00'
+	id: '415c740a88ef7a00'
+	identite: 'null'
+	justification: '["succès d'une requête sans jeton"]'
+	libelle: 'Serveur MCP accessible sans authentification'
+	motif: 'inactif'
+	nb_evenements: '22'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-12T20:30:59.397665+00:00'
+	probleme: 'ACCES_SANS_AUTH'
+	rattachement: 'serveur'
+	serveurs: '['172.20.10.42:6401']'
+	severite: 'CRITIQUE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-14T23:59:00+00:00'
+	transition: 'CLOTURE'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100705'
+	level: '3'
+	description: 'MCP-RachiDAR : constat ACCES_SANS_AUTH clos (inactif) sur 172.20.10.42:6401'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '2'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-14T23:59:00+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "CLOTURE", "id": "3bd611844e6cfca4", "categorie": "constat", "probleme": "REBINDING_CONFIRME", "libelle": "Hôte usurpé accepté : rebinding DNS possible", "severite": "HAUTE", "rattachement": "serveur", "cible": "172.20.10.21:6300", "serveurs": ["172.20.10.21:6300"], "appelants": ["172.20.128.0"], "outils_appeles": [], "outils_listes": [], "nb_evenements": 16, "premiere": "2026-11-12T20:31:56.504660+00:00", "derniere": "2026-11-12T20:59:02.889694+00:00", "justification": ["Host usurpé accepté par le serveur"], "identite": null, "cve": null, "motif": "inactif"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '['172.20.128.0']'
+	categorie: 'constat'
+	cible: '172.20.10.21:6300'
+	cve: 'null'
+	derniere: '2026-11-12T20:59:02.889694+00:00'
+	id: '3bd611844e6cfca4'
+	identite: 'null'
+	justification: '['Host usurpé accepté par le serveur']'
+	libelle: 'Hôte usurpé accepté : rebinding DNS possible'
+	motif: 'inactif'
+	nb_evenements: '16'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-12T20:31:56.504660+00:00'
+	probleme: 'REBINDING_CONFIRME'
+	rattachement: 'serveur'
+	serveurs: '['172.20.10.21:6300']'
+	severite: 'HAUTE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-14T23:59:00+00:00'
+	transition: 'CLOTURE'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100705'
+	level: '3'
+	description: 'MCP-RachiDAR : constat REBINDING_CONFIRME clos (inactif) sur 172.20.10.21:6300'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '3'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-14T23:59:00+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "CLOTURE", "id": "b9d5f031c8175676", "categorie": "constat", "probleme": "SERVEUR_NON_DECLARE", "libelle": "Serveur MCP absent de la politique (serveur fantôme)", "severite": "HAUTE", "rattachement": "serveur", "cible": "172.20.10.21:6300", "serveurs": ["172.20.10.21:6300"], "appelants": [], "outils_appeles": [], "outils_listes": [], "nb_evenements": 16, "premiere": "2026-11-12T20:31:59.048592+00:00", "derniere": "2026-11-12T20:59:07.102395+00:00", "justification": ["serveur absent de la politique"], "identite": null, "cve": null, "motif": "inactif"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '[]'
+	categorie: 'constat'
+	cible: '172.20.10.21:6300'
+	cve: 'null'
+	derniere: '2026-11-12T20:59:07.102395+00:00'
+	id: 'b9d5f031c8175676'
+	identite: 'null'
+	justification: '['serveur absent de la politique']'
+	libelle: 'Serveur MCP absent de la politique (serveur fantôme)'
+	motif: 'inactif'
+	nb_evenements: '16'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-12T20:31:59.048592+00:00'
+	probleme: 'SERVEUR_NON_DECLARE'
+	rattachement: 'serveur'
+	serveurs: '['172.20.10.21:6300']'
+	severite: 'HAUTE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-14T23:59:00+00:00'
+	transition: 'CLOTURE'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100705'
+	level: '3'
+	description: 'MCP-RachiDAR : constat SERVEUR_NON_DECLARE clos (inactif) sur 172.20.10.21:6300'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '4'
+	mail: 'False'
+
+**Alert to be generated.
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-14T23:59:00+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "CLOTURE", "id": "74e3155ce5432b5e", "categorie": "constat", "probleme": "DESYNC_ACCEPTEE", "libelle": "Requête aux en-têtes contradictoires avec le corps acceptée", "severite": "HAUTE", "rattachement": "serveur", "cible": "172.20.10.42:6401", "serveurs": ["172.20.10.42:6401"], "appelants": ["172.20.128.0"], "outils_appeles": [], "outils_listes": [], "nb_evenements": 22, "premiere": "2026-11-12T20:30:59.397665+00:00", "derniere": "2026-11-12T20:59:25.968060+00:00", "justification": ["le serveur a traité une requête contradictoire"], "identite": null, "cve": null, "motif": "inactif"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '['172.20.128.0']'
+	categorie: 'constat'
+	cible: '172.20.10.42:6401'
+	cve: 'null'
+	derniere: '2026-11-12T20:59:25.968060+00:00'
+	id: '74e3155ce5432b5e'
+	identite: 'null'
+	justification: '['le serveur a traité une requête contradictoire']'
+	libelle: 'Requête aux en-têtes contradictoires avec le corps acceptée'
+	motif: 'inactif'
+	nb_evenements: '22'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-12T20:30:59.397665+00:00'
+	probleme: 'DESYNC_ACCEPTEE'
+	rattachement: 'serveur'
+	serveurs: '['172.20.10.42:6401']'
+	severite: 'HAUTE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-14T23:59:00+00:00'
+	transition: 'CLOTURE'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100705'
+	level: '3'
+	description: 'MCP-RachiDAR : constat DESYNC_ACCEPTEE clos (inactif) sur 172.20.10.42:6401'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '5'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-14T23:59:00+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "CLOTURE", "id": "72414b256a09c98e", "categorie": "constat", "probleme": "SERVEUR_NON_DECLARE", "libelle": "Serveur MCP absent de la politique (serveur fantôme)", "severite": "HAUTE", "rattachement": "serveur", "cible": "172.20.10.42:6401", "serveurs": ["172.20.10.42:6401"], "appelants": [], "outils_appeles": [], "outils_listes": [], "nb_evenements": 22, "premiere": "2026-11-12T20:31:00.792250+00:00", "derniere": "2026-11-12T20:59:30.661663+00:00", "justification": ["serveur absent de la politique"], "identite": null, "cve": null, "motif": "inactif"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '[]'
+	categorie: 'constat'
+	cible: '172.20.10.42:6401'
+	cve: 'null'
+	derniere: '2026-11-12T20:59:30.661663+00:00'
+	id: '72414b256a09c98e'
+	identite: 'null'
+	justification: '['serveur absent de la politique']'
+	libelle: 'Serveur MCP absent de la politique (serveur fantôme)'
+	motif: 'inactif'
+	nb_evenements: '22'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-12T20:31:00.792250+00:00'
+	probleme: 'SERVEUR_NON_DECLARE'
+	rattachement: 'serveur'
+	serveurs: '['172.20.10.42:6401']'
+	severite: 'HAUTE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-14T23:59:00+00:00'
+	transition: 'CLOTURE'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100705'
+	level: '3'
+	description: 'MCP-RachiDAR : constat SERVEUR_NON_DECLARE clos (inactif) sur 172.20.10.42:6401'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '6'
+	mail: 'False'
+**Alert to be generated.
+
+
+**Phase 1: Completed pre-decoding.
+	full event: '{"timestamp": "2026-11-14T23:59:00+00:00", "source": "mcp-rachidar", "type_evenement": "constat", "transition": "CLOTURE", "id": "ac28db47f36cdaf0", "categorie": "constat", "probleme": "VERSION_OBSOLETE_ACCEPTEE", "libelle": "Version de protocole hors politique acceptée", "severite": "MOYENNE", "rattachement": "serveur", "cible": "172.20.10.21:6300", "serveurs": ["172.20.10.21:6300"], "appelants": ["172.20.128.0"], "outils_appeles": [], "outils_listes": [], "nb_evenements": 81, "premiere": "2026-11-12T20:30:14.021697+00:00", "derniere": "2026-11-12T20:59:13.372731+00:00", "justification": ["version hors politique servie"], "identite": null, "cve": null, "motif": "inactif"}'
+
+**Phase 2: Completed decoding.
+	name: 'json'
+	appelants: '['172.20.128.0']'
+	categorie: 'constat'
+	cible: '172.20.10.21:6300'
+	cve: 'null'
+	derniere: '2026-11-12T20:59:13.372731+00:00'
+	id: 'ac28db47f36cdaf0'
+	identite: 'null'
+	justification: '['version hors politique servie']'
+	libelle: 'Version de protocole hors politique acceptée'
+	motif: 'inactif'
+	nb_evenements: '81'
+	outils_appeles: '[]'
+	outils_listes: '[]'
+	premiere: '2026-11-12T20:30:14.021697+00:00'
+	probleme: 'VERSION_OBSOLETE_ACCEPTEE'
+	rattachement: 'serveur'
+	serveurs: '['172.20.10.21:6300']'
+	severite: 'MOYENNE'
+	source: 'mcp-rachidar'
+	timestamp: '2026-11-14T23:59:00+00:00'
+	transition: 'CLOTURE'
+	type_evenement: 'constat'
+
+**Phase 3: Completed filtering (rules).
+	id: '100705'
+	level: '3'
+	description: 'MCP-RachiDAR : constat VERSION_OBSOLETE_ACCEPTEE clos (inactif) sur 172.20.10.21:6300'
+	groups: '['mcp-rachidar', 'mcp_constat']'
+	firedtimes: '7'
+	mail: 'False'
+**Alert to be generated.
+

@@ -1688,4 +1688,5 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
 - Conservés sous l'ancien nom : ce journal, les captures et résultats bruts, les anciennes
   étiquettes Git, et les objets Docker du laboratoire (ils figurent dans les captures).
 - Contrôles : 489 tests, corpus 48/48, journaux Zeek identiques sur 8 captures (ancien et
-  nouveau paquet). Règles Wazuh renommées, NON rejouées dans un manager Wazuh.
+  nouveau paquet). Règles Wazuh renommées, rejouées ensuite avec wazuh-logtest
+  dans un manager jetable : 16 sur 16 (docs/wazuh_m10/). Aucun agent réel essayé.

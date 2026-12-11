@@ -44,6 +44,10 @@ repeated any measurement on a second machine.
 Severity levels are design choices that no analyst has validated. We
 designed the tool to be easy to use, but no beginner has tried it and we ran no user study.
 
+\paragraph{SIEM integration}
+We checked the Wazuh rules only with the \texttt{wazuh-logtest} utility, on 16 events inside an
+isolated manager. No Wazuh agent and no production SIEM has read our events.
+
 \paragraph{Legal review}
 No lawyer has reviewed our privacy analysis. Monitoring the use of AI services by
 employees, and probing servers actively, may be regulated.

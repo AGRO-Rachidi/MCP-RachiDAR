@@ -64,6 +64,9 @@ The vulnerable targets of the laboratory never start by themselves: they require
 
 ## Contributing, security, license
 
+The former default Neo4j password and the `sk-test-` token that appear in this repository and its
+history are inactive test values.
+
 [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md) ·
 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [Apache 2.0](LICENSE)
 

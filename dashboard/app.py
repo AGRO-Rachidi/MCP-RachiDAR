@@ -10,7 +10,7 @@ Améliorations v2 :
 - Route /api/cve/<cve_id> : détail d'une CVE avec lien NVD
 
 Usage :
-  cd ~/mcp-sentinel-lab
+  cd ~/MCP-RachiDAR
   python3 dashboard/app.py
 
 Accès : http://localhost:5000

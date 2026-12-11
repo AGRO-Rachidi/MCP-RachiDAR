@@ -1,6 +1,7 @@
 # Envoyer les constats à Wazuh
 
-Testé avec `wazuh-logtest`, manager 4.14.0 : 16 événements sur 16 reconnus (`docs/wazuh_9b3/`).
+Testé avec `wazuh-logtest`, manager 4.14.0 : 16 événements sur 16 reconnus (`docs/wazuh_9b3/`),
+refait le 2026-12-11 après le changement de nom (`docs/wazuh_m10/`). Aucun agent Wazuh réel n'a été essayé.
 NON testé : la lecture du fichier par un agent en fonctionnement (logcollector).
 
 ## 1. Sur la machine de MCP-RachiDAR

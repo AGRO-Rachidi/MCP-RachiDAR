@@ -51,7 +51,7 @@ Le labo reproduit trois classes d'attaques documentées dans la littérature ré
 ## Structure du dépôt
 
 ```
-mcp-sentinel-lab/
+MCP-RachiDAR/
 │
 ├── analyzer/
 │   ├── mcp_common.py           # Source unique : règles, époques du protocole,
@@ -412,3 +412,6 @@ limites, documentées :
 - Jamshidi et al. (2025). *Defending Against Tool Poisoning Attacks in MCP.*
 - OWASP Top 10 for LLM Applications, 2025.
 - CVE-2025-49596, CVE-2025-66414, CVE-2026-49257 (NVD/NIST)
+
+**Valeurs de test.** L'ancien mot de passe Neo4j par défaut et le jeton `sk-test-` présents dans ce
+dépôt et son historique sont des valeurs de test, inactives.

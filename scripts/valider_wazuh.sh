@@ -16,7 +16,7 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-M="$ROOT/mesures/9b3/wazuh"
+M="${SORTIE_WAZUH:-$ROOT/mesures/9b3/wazuh}"
 IMG="wazuh/wazuh-manager:4.14.0"
 NOM="mcp-sentinel-wazuh-essai"
 PY="$HOME/anaconda3/bin/python"
