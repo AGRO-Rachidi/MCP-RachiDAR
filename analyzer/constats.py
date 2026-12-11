@@ -348,6 +348,10 @@ def construire(evenements, graphe=(), base_vuln="defaut"):
             sev = next((s for meth, s in GRAVITE_ACCES if m == meth), "MOYENNE")
             if e.get("type") == "INVENTAIRE_OUTILS_EXPOSE":
                 sev = max(sev, "HAUTE", key=RANG.get)
+        if e.get("connexion_confirmee") is False and RANG[sev] > RANG["MOYENNE"]:
+            # Audit, constat 13 : trafic vu d'un seul côté, qui peut être forgé.
+            sev = "MOYENNE"
+            pourquoi += " ; connexion vue d'un seul côté (non confirmée)"
         if RANG[sev] > RANG[g["severite"]]:
             g["severite"] = sev
         g["nb_evenements"] += 1

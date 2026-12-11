@@ -1591,3 +1591,22 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
   Quatre tests unitaires consacraient l'ancienne identification ; réécrits.
 - Adresse amont fictive des tests du proxy (.40) alignée sur la cible réelle (.41).
 - Limite : une entrée SANS IP reste reconnue par son nom, que le client peut imiter.
+
+### Audit, constats 4, 8 et 13 : lecture du transport (2026-12-11)
+- Constat 4 : une réponse 100 ou 103 avalait la vraie réponse, 204 et 304 la suivante, et
+  la réponse à HEAD décalait l'appariement. B : règles de longueur de la RFC 9112 (6.3).
+- Constat 8 : IPv6, fragments IPv4, fins de ligne LF, chunked prioritaire sur
+  Content-Length, corps avec BOM, UTF-16/32, gzip ou deflate (borne : 4 Mo).
+- Constat 13 : une connexion vue d'un seul côté (ni SYN-ACK ni donnée en retour) est
+  plafonnée à MOYENNE et le dit. Conséquence assumée : une capture à routage asymétrique
+  est plafonnée aussi. Limite : qui forge les DEUX sens devant la sonde peut encore
+  fabriquer un constat.
+- TROUVÉ EN CORRIGEANT, absent de l'audit et du fuzzing, présent dans v0.10-article :
+  * taille de bloc chunked négative (« -6 ») : BOUCLE INFINIE, un seul message bloquait
+    la sonde pour toujours ;
+  * bourrage Ethernet des trames courtes pris pour une charge utile : sur une vraie carte
+    réseau, l'ACK du serveur pouvait faire perdre sa réponse. Nos captures Docker n'ont
+    pas de bourrage : le labo ne pouvait pas le montrer.
+- Preuve A/B : nouveaux tests rejoués sur v0.10-article (mesures/m10/regressions_sur_v010.txt) :
+  échec ou blocage, sauf cinq cas de contrôle qui passaient déjà. Idem constats 1, 2, 9, 14.
+- Restent : fragments IPv6, corps compressé en Brotli.

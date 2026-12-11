@@ -128,6 +128,8 @@ def test_reassembler_puis_decouper(segments):
 @given(st.binary(max_size=600) | requete_http().map(lambda t: t.encode("utf-8", "surrogatepass")))
 @example(b"POST /mcp HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\n")
 @example(b"POST /mcp HTTP/1.1\r\nContent-Length: -5\r\n\r\n")
+@example(b"POST /mcp HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n-6\r\n")
+@example(b"POST /mcp HTTP/1.1\r\nContent-Encoding: gzip\r\n\r\n\x1f\x8b\x08\x00")
 def test_decouper_messages_http(octets):
     mc.decouper_messages_http(octets)
 

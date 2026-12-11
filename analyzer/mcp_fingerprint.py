@@ -29,6 +29,7 @@ import os
 import sys
 import json
 import argparse
+import bisect
 from datetime import datetime, timezone
 from collections import defaultdict
 
@@ -59,6 +60,69 @@ DELAI_INACTIVITE_S = 120
 VERIFIER_INACTIVITE_TOUS_LES = 5000   # paquets
 
 
+FRAGMENTS_MAX = 512           # paquets fragmentés en attente (borne la mémoire)
+MORCEAUX_MAX = 64             # morceaux par paquet
+
+
+def _segment_tcp(paquet, fragments):
+    """(ip_src, ip_dst, segment TCP, charge utile) ou None.
+
+    Audit du 2026-12-10, constat 8 : IPv6 et paquets IPv4 fragmentés étaient ignorés, donc
+    invisibles. Et la charge utile est bornée par la longueur annoncée par IP : les trames
+    courtes sont complétées par des octets nuls (bourrage Ethernet, 60 octets au moins) que
+    scapy rend comme une charge, ce qui polluait le flux réassemblé.
+    """
+    from scapy.all import IP, IPv6, TCP
+    if paquet.haslayer(TCP):
+        tcp = paquet[TCP]
+        # Couche IP qui PORTE ce segment (la plus proche, en cas de tunnel).
+        ip = tcp.underlayer
+        while ip is not None and not isinstance(ip, (IP, IPv6)):
+            ip = ip.underlayer
+        if ip is None:
+            return None
+        if not (isinstance(ip, IP) and (ip.frag or ip.flags.MF)):
+            charge = bytes(tcp.payload)
+            entete = (tcp.dataofs or 5) * 4
+            if isinstance(ip, IP):
+                # len vaut 0 ou None quand la carte segmente elle-même (TSO) : non bornée.
+                annonce = ip.len - (ip.ihl or 5) * 4 - entete if ip.len else None
+            else:
+                autour = len(ip.payload) - len(tcp)        # extensions IPv6 éventuelles
+                annonce = ip.plen - max(autour, 0) - entete if ip.plen else None
+            if annonce is not None:
+                charge = charge[:max(annonce, 0)]
+            return ip.src, ip.dst, tcp, charge
+    if not paquet.haslayer(IP):
+        return None
+    ip = paquet[IP]
+    if ip.proto != 6 or not (ip.frag or ip.flags.MF):
+        return None
+    cle = (ip.src, ip.dst, ip.proto, ip.id)
+    if cle not in fragments and len(fragments) >= FRAGMENTS_MAX:
+        fragments.pop(next(iter(fragments)))               # le plus ancien
+    f = fragments.setdefault(cle, {"morceaux": {}, "total": None})
+    octets = bytes(ip.payload)
+    if ip.len:
+        octets = octets[:max(ip.len - (ip.ihl or 5) * 4, 0)]
+    if len(f["morceaux"]) < MORCEAUX_MAX:
+        f["morceaux"].setdefault(ip.frag * 8, octets)
+    if not ip.flags.MF:
+        f["total"] = ip.frag * 8 + len(octets)
+    if f["total"] is None:
+        return None
+    assemble = bytearray()
+    for debut in sorted(f["morceaux"]):
+        if debut > len(assemble):
+            return None                                    # il manque un morceau
+        assemble.extend(f["morceaux"][debut][len(assemble) - debut:])
+    if len(assemble) < f["total"]:
+        return None
+    del fragments[cle]
+    tcp = TCP(bytes(assemble[:f["total"]]))
+    return ip.src, ip.dst, tcp, bytes(tcp.payload)
+
+
 def messages_http_en_flux(chemin_fichier, statistiques=None, flux_tcp=None):
     """Lit un PCAP EN FLUX et produit les messages HTTP complets.
 
@@ -78,8 +142,9 @@ def messages_http_en_flux(chemin_fichier, statistiques=None, flux_tcp=None):
     connexion à l'autre, dans l'ordre de fermeture (approximation sans effet
     sur les règles par flux ; voir docs/PERFORMANCES.md).
     """
-    from scapy.all import PcapReader, TCP, IP
+    from scapy.all import PcapReader, TCP
 
+    fragments = {}    # (src, dst, protocole, id) -> morceaux d'un paquet IP fragmenté
     connexions = {}   # cle -> {"sens": {sens: [segments]}, "fin": set(), "dernier": ts}
 
     def cle_de(a, pa, b, pb):
@@ -88,15 +153,25 @@ def messages_http_en_flux(chemin_fichier, statistiques=None, flux_tcp=None):
     def vider(cle):
         c = connexions.pop(cle)
         sortie = []
-        for (ip_s, port_s, ip_d, port_d), segs in c["sens"].items():
-            flux, reperes = reassembler_flux(segs)
-            for m in decouper_messages_http(flux):
+        flux_sens = {s: reassembler_flux(segs) for s, segs in c["sens"].items()}
+        messages = {s: decouper_messages_http(f) for s, (f, _r) in flux_sens.items()}
+        # Audit, constat 13 : des paquets d'un seul côté, sans SYN-ACK ni donnée en retour,
+        # peuvent être forgés à l'aveugle. Signalé ici, sévérité plafonnée plus loin.
+        confirmee = c["syn_ack"] or len(c["sens"]) >= 2
+        for (ip_s, port_s, ip_d, port_d), (flux, reperes) in flux_sens.items():
+            msgs = messages[(ip_s, port_s, ip_d, port_d)]
+            # Réponses à HEAD : sans corps, malgré leur Content-Length (constat 4).
+            methodes = [m["premiere_ligne"].split(" ")[0]
+                        for m in messages.get((ip_d, port_d, ip_s, port_s), [])
+                        if not m["premiere_ligne"].startswith("HTTP/")]
+            if "HEAD" in methodes:
+                msgs = decouper_messages_http(flux, methodes)
+            positions = [p for p, _t in reperes]
+            for m in msgs:
+                m["connexion_confirmee"] = confirmee
                 # Date : arrivée du segment portant le premier octet du message.
-                ts_m = reperes[0][1]
-                for position, t in reperes:
-                    if position > m["position"]:
-                        break
-                    ts_m = t
+                i = bisect.bisect_right(positions, m["position"]) - 1
+                ts_m = reperes[max(i, 0)][1]
                 sortie.append((ts_m, ip_s, port_s, ip_d, port_d, m))
         sortie.sort(key=lambda x: x[0])
         return sortie
@@ -105,16 +180,16 @@ def messages_http_en_flux(chemin_fichier, statistiques=None, flux_tcp=None):
     with PcapReader(chemin_fichier) as lecteur:
         for paquet in lecteur:
             nb += 1
-            if not (paquet.haslayer(IP) and paquet.haslayer(TCP)):
-                continue
-            ip_s, ip_d = paquet[IP].src, paquet[IP].dst
-            tcp = paquet[TCP]
             ts = float(paquet.time)
+            lu = _segment_tcp(paquet, fragments)
+            if lu is None:
+                continue
+            ip_s, ip_d, tcp, charge = lu
             cle = cle_de(ip_s, tcp.sport, ip_d, tcp.dport)
             c = connexions.setdefault(cle, {"sens": defaultdict(list),
-                                            "fin": set(), "dernier": ts})
+                                            "fin": set(), "dernier": ts,
+                                            "syn_ack": False})
             c["dernier"] = ts
-            charge = bytes(tcp.payload)
             if charge:
                 c["sens"][(ip_s, tcp.sport, ip_d, tcp.dport)].append((tcp.seq, ts, charge))
                 # 9B.6 : nom TLS (SNI) relevé au passage, sans seconde lecture :
@@ -125,6 +200,8 @@ def messages_http_en_flux(chemin_fichier, statistiques=None, flux_tcp=None):
                         statistiques.setdefault("sni", []).append(
                             (ts, ip_s, tcp.sport, ip_d, tcp.dport, sni))
             drapeaux = int(tcp.flags)
+            if drapeaux & 0x12 == 0x12:
+                c["syn_ack"] = True
             if flux_tcp is not None and (drapeaux & 0x02) and not (drapeaux & 0x10):
                 # SYN sans ACK : ce paquet ouvre la connexion, src = initiateur.
                 k = (ip_s, ip_d, tcp.dport)
@@ -206,6 +283,7 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
     n_reponses = defaultdict(int)       # flux -> nombre de réponses vues
     codes_req = {}                      # (flux, n) -> code HTTP
     erreurs_req, erreurs_outil_req = set(), set()
+    flux_non_confirmes = set()          # vus d'un seul côté (constat 13)
 
     # Mémorise, par (ip_serveur, port), le dernier agent identifié. Sert à
     # attribuer les tools/call suivants au bon agent sur l'époque héritée,
@@ -253,6 +331,8 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
             flux_req = (ip_src, port_src, ip_dst, port_dst)
             rang = n_requetes[flux_req]          # numéro de cette requête dans le flux
             n_requetes[flux_req] += 1
+            if msg.get("connexion_confirmee") is False:
+                flux_non_confirmes.add(flux_req)
             nb_alertes_avant = len(alertes)
             rpc = normaliser_rpc(extraire_json_rpc(requete["corps"]))   # M10 : types sûrs
             if not rpc or not est_requete_mcp(rpc):
@@ -514,6 +594,12 @@ def analyser_pcap(chemin_fichier, chemin_log=None, chemin_graphlog=None,
         if erreur_outil:
             a["erreur_outil"] = True
         a["severite"] = severite_selon_resultat(a["type"], a["resultat"], a["severite"])
+        if flux in flux_non_confirmes:
+            # Audit, constat 13 : rien n'est vu en retour (ni SYN-ACK ni donnée). Le
+            # trafic peut être forgé à l'aveugle : on le signale, sans crier au feu.
+            a["connexion_confirmee"] = False
+            if a["severite"] in ("HAUTE", "CRITIQUE"):
+                a["severite"] = "MOYENNE"
     # Résultat de CHAQUE requête vers chaque serveur (pas seulement celles qui
     # ont une alerte) pour qualifier les alertes de niveau serveur.
     for ((ip_c, port_c, ip_s, port_s), rang), code in codes_req.items():

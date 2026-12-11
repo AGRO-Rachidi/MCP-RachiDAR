@@ -16,6 +16,7 @@ des dictionnaires. La lecture du réseau (scapy) reste dans mcp_fingerprint.py.
 """
 
 import bisect
+import zlib
 import json
 import os
 import re
@@ -748,78 +749,127 @@ def reassembler_flux(segments):
     return bytes(flux), reperes
 
 
+# Taille d'un bloc « chunked » : des chiffres hexadécimaux, rien d'autre (RFC 9112, 7.1).
+_TAILLE_BLOC = re.compile(rb"[0-9A-Fa-f]{1,16}")
+_LONGUEUR = re.compile(r"[0-9]{1,18}")
+# Fin des en-têtes : ligne vide. Des serveurs acceptent LF seul (RFC 9112, 2.2) : ne
+# reconnaître que CRLF rendait ces requêtes invisibles (audit, constat 8).
+_FIN_ENTETES = re.compile(rb"\r?\n\r?\n")
+_STATUT = re.compile(r"HTTP/\S+\s+(\d{3})\b")
+CORPS_DECOMPRESSE_MAX = 4 * 1024 * 1024      # borne anti « bombe » de décompression
+
+
 def _decoder_chunked(donnees, debut):
     """Décode un corps chunked à partir de 'debut'. Renvoie (corps, fin)."""
     corps, pos = bytearray(), debut
     while True:
-        fin_ligne = donnees.find(b"\r\n", pos)
+        fin_ligne = donnees.find(b"\n", pos)
         if fin_ligne < 0:
             return bytes(corps), len(donnees)       # flux tronqué
         taille_txt = donnees[pos:fin_ligne].split(b";")[0].strip()
-        try:
-            taille = int(taille_txt, 16)
-        except ValueError:
+        # M10 (2026-12-11) : int(x, 16) accepte « -6 ». Une taille négative faisait RECULER
+        # la position : boucle infinie, un seul message bloquait la sonde pour toujours.
+        if not _TAILLE_BLOC.fullmatch(taille_txt):
             return bytes(corps), len(donnees)
-        pos = fin_ligne + 2
+        taille = int(taille_txt, 16)
+        pos = fin_ligne + 1
         if taille == 0:
-            # Fin du corps : sauter les éventuels en-têtes de fin + CRLF.
-            fin = donnees.find(b"\r\n\r\n", pos - 2)
-            return bytes(corps), (fin + 4 if fin >= 0 else len(donnees))
+            # Fin du corps : sauter les éventuels en-têtes de fin + ligne vide.
+            fin = _FIN_ENTETES.search(donnees, pos - 2)
+            return bytes(corps), (fin.end() if fin else len(donnees))
         corps.extend(donnees[pos:pos + taille])
-        pos += taille + 2
+        pos += taille
+        pos += 2 if donnees[pos:pos + 2] == b"\r\n" else 1
+
+
+def _texte_corps(octets, en_tetes):
+    """Corps en texte, comme le lirait un serveur (audit, constat 8).
+
+    Sans cela, trois écritures ordinaires d'un même JSON échappaient à la sonde : corps
+    compressé (Content-Encoding), codé en UTF-16 ou UTF-32, précédé d'une marque BOM."""
+    codage = en_tetes.get("content-encoding", "").lower()
+    if octets and ("gzip" in codage or "deflate" in codage):
+        for fenetre in (47, -15):            # 47 : gzip ou zlib, détecté ; -15 : deflate brut
+            try:
+                octets = zlib.decompressobj(fenetre).decompress(octets, CORPS_DECOMPRESSE_MAX)
+                break
+            except zlib.error:
+                continue
+    encodage = "utf-8"
+    if octets[:2] in (b"\xff\xfe", b"\xfe\xff") or b"\0" in octets[:4]:
+        # Marque BOM, ou octets nuls d'un JSON en UTF-16/32 (RFC 4627, section 3).
+        encodage = json.detect_encoding(octets)
+    return octets.decode(encodage, errors="ignore").lstrip("﻿")
 
 
 _DEBUT_REQUETE = re.compile(
-    rb"(?:GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH) [^ \r\n]+ HTTP/1\.[01]\r\n")
+    rb"(?:GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH) [^ \r\n]+ HTTP/1\.[01]\r?\n")
 
 
-def decouper_messages_http(flux):
+def decouper_messages_http(flux, methodes_requetes=()):
     """Découpe un flux d'octets en messages HTTP successifs (keep-alive).
 
     Renvoie une liste de dicts {position, premiere_ligne, en_tetes, corps}.
-    Longueur du corps : Content-Length, sinon chunked, sinon (réponse sans
-    longueur, par exemple un flux SSE) jusqu'à la fin des données.
+    Longueur du corps (RFC 9112, 6.3) : aucune pour 1xx, 204, 304 et la réponse à HEAD ;
+    sinon chunked (qui l'emporte sur Content-Length) ; sinon Content-Length ; sinon
+    (réponse sans longueur, par exemple un flux SSE) jusqu'à la fin des données.
+
+    methodes_requetes : méthodes HTTP des requêtes de l'autre sens, dans l'ordre, pour
+    reconnaître les réponses à HEAD. Les réponses INTERMÉDIAIRES (100, 103...) ne sont pas
+    renvoyées : elles ne répondent pas à la requête (audit, constat 4 : elles avalaient la
+    vraie réponse et décalaient l'appariement réponse / requête).
     """
-    messages, pos = [], 0
+    messages, pos, nb_reponses = [], 0, 0
     # M10 (audit, constat 2) : des lignes parasites suivies d'une seule ligne vide rendaient
     # le découpage quadratique (120 Ko : 13,6 s) : pour CHAQUE ligne, on relançait la
     # recherche de la ligne vide jusqu'au bout du flux et on décodait tout le bloc. La
     # première ligne vide après `pos` ne change pas tant qu'on ne l'a pas dépassée : on la
-    # mémorise ; et on ne décode que la première ligne pour décider. Même logique, même
-    # résultat (test différentiel contre la version d'avant), coût linéaire.
-    fin_memo = -1
+    # mémorise ; et on ne décode que la première ligne pour décider. Coût linéaire.
+    memo = None
     while pos < len(flux):
-        fin_entetes = fin_memo if fin_memo >= pos else flux.find(b"\r\n\r\n", pos)
-        fin_memo = fin_entetes
-        if fin_entetes < 0:
+        if memo is None or memo.start() < pos:
+            memo = _FIN_ENTETES.search(flux, pos)
+        if memo is None:
             break
-        fin_ligne = flux.find(b"\r\n", pos, fin_entetes)
+        fin_entetes, debut_corps = memo.start(), memo.end()
+        fin_ligne = flux.find(b"\n", pos, fin_entetes)
         fin_ligne = fin_entetes if fin_ligne < 0 else fin_ligne
         premiere = flux[pos:fin_ligne].decode("utf-8", errors="ignore").strip()
         if not (premiere.startswith("HTTP/") or " HTTP/" in premiere):
             # Pas un début de message HTTP (données hors protocole) : on
             # cherche le prochain début plausible plutôt que d'abandonner.
-            suivant = flux.find(b"\r\n", pos)
+            suivant = flux.find(b"\n", pos)
             if suivant < 0:
                 break
-            pos = suivant + 2
+            pos = suivant + 1
             continue
-        lignes = flux[pos:fin_entetes].decode("utf-8", errors="ignore").split("\r\n")
+        lignes = flux[pos:fin_entetes].decode("utf-8", errors="ignore").split("\n")
         en_tetes = {}
         for ligne in lignes[1:]:
             if ":" in ligne:
                 cle, _, valeur = ligne.partition(":")
                 en_tetes[cle.strip().lower()] = valeur.strip()
-        debut_corps = fin_entetes + 4
-        if "content-length" in en_tetes:
-            try:
-                n = int(en_tetes["content-length"])
-            except ValueError:
-                n = 0
-            corps, fin = flux[debut_corps:debut_corps + n], debut_corps + n
+        est_reponse = premiere.startswith("HTTP/")
+        sans_corps = False
+        if est_reponse:
+            m = _STATUT.match(premiere)
+            code = int(m.group(1)) if m else None
+            if code is not None and 100 <= code < 200 and code != 101:
+                pos = debut_corps
+                continue
+            sans_corps = (code in (101, 204, 304)
+                          or (nb_reponses < len(methodes_requetes)
+                              and methodes_requetes[nb_reponses] == "HEAD"))
+            nb_reponses += 1
+        if sans_corps:
+            corps, fin = b"", debut_corps
         elif "chunked" in en_tetes.get("transfer-encoding", "").lower():
             corps, fin = _decoder_chunked(flux, debut_corps)
-        elif premiere.startswith("HTTP/"):
+        elif "content-length" in en_tetes:
+            n = en_tetes["content-length"]
+            n = int(n) if _LONGUEUR.fullmatch(n) else 0
+            corps, fin = flux[debut_corps:debut_corps + n], debut_corps + n
+        elif est_reponse:
             corps, fin = flux[debut_corps:], len(flux)
         else:
             # Requête sans longueur déclarée : HTTP/1.1 voudrait un corps
@@ -832,7 +882,7 @@ def decouper_messages_http(flux):
             corps = flux[debut_corps:fin]
         messages.append({"position": pos, "premiere_ligne": premiere,
                          "en_tetes": en_tetes,
-                         "corps": corps.decode("utf-8", errors="ignore")})
+                         "corps": _texte_corps(corps, en_tetes)})
         pos = max(fin, pos + 1)
     return messages
 

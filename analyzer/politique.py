@@ -32,7 +32,7 @@ TYPES_POLITIQUE = {"SERVEUR_NON_DECLARE", "OUTIL_NON_AUTORISE",
 
 
 # Noms qui ne désignent jamais un serveur précis : tout client local les envoie.
-NOMS_BOUCLE_LOCALE = {"localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"}
+NOMS_BOUCLE_LOCALE = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
 
 
 class Politique:
@@ -100,7 +100,8 @@ class Politique:
 
     @staticmethod
     def _nom_host(host):
-        return host.split(":")[0].lower() if host else ""
+        from mcp_common import _nom_hote       # gère aussi une IPv6 entre crochets
+        return _nom_hote(host).lower()
 
     def _entrees_port(self, port):
         port = int(port) if port not in (None, "") else None
