@@ -44,12 +44,13 @@ import agregation as ag
 # problème, ou par poste client pour une intention malveillante refusée) ; les
 # événements bruts restent consultables (/api/alertes) pour l'enquête.
 import constats as cst
+from mcp_common import charger_json
 
 import securite as sec                  # M10.2 : authentification, CSRF, Host, en-têtes
 import intermediaire_docker as inter    # M10.2 : seul accès (limité) à Docker
 
 app = Flask(__name__)
-sec.installer(app, FLASK_HOTES, tls=bool(FLASK_TLS_CERT and FLASK_TLS_CLE))
+sec.installer(app, FLASK_HOTES, tls=bool(FLASK_TLS_CERT and FLASK_TLS_CLE), comptes=lambda: comptes)
 comptes = sec.Comptes(FICHIER_COMPTES)
 
 ORDRE_SEVERITE = {"CRITIQUE": 0, "HAUTE": 1, "MOYENNE": 2, "BASSE": 3}
@@ -92,15 +93,14 @@ def lire_alertes():
             for ligne in f:
                 ligne = ligne.strip()
                 if ligne:
-                    try:
-                        alertes.append(json.loads(ligne))
-                    except json.JSONDecodeError:
-                        pass
+                    a = charger_json(ligne)       # jamais d'exception (imbrication, etc.)
+                    if isinstance(a, dict):
+                        alertes.append(a)
     except Exception:
         pass
     alertes.sort(key=lambda a: (
-        ORDRE_SEVERITE.get(a.get("severite", ""), 99),
-        a.get("timestamp", "")
+        ORDRE_SEVERITE.get(str(a.get("severite", "")), 99),
+        str(a.get("timestamp", ""))
     ), reverse=False)
     return alertes
 
@@ -113,10 +113,9 @@ def lire_graphe():
     try:
         with open(LOG_GRAPHE, "r", encoding="utf-8") as f:
             for ligne in f:
-                try:
-                    out.append(json.loads(ligne))
-                except json.JSONDecodeError:
-                    pass
+                g = charger_json(ligne)
+                if isinstance(g, dict):
+                    out.append(g)
     except Exception:
         pass
     return out
@@ -137,14 +136,13 @@ def connexion():
     erreur = None
     if request.method == "POST":
         jeton = request.form.get("jeton_csrf", "")
-        import hmac
-        if not hmac.compare_digest(jeton, session.get("jeton_csrf", "")):
+        if not sec.jetons_egaux(jeton, session.get("jeton_csrf")):
             erreur = "Formulaire expiré, recommencez."
         else:
             nom = request.form.get("nom", "")[:64]
             role = comptes.verifier(nom, request.form.get("mot_de_passe", ""), request.remote_addr or "?")
             if role:
-                sec.ouvrir_session(nom, role)
+                sec.ouvrir_session(nom, role, comptes.etat(nom)[1])
                 return redirect("/")
             erreur = "Identifiants refusés (ou compte verrouillé 15 minutes après 5 échecs)."
     return render_template("connexion.html", jeton_csrf=sec.jeton_avant_connexion(), erreur=erreur), \
@@ -370,7 +368,8 @@ def api_alertes_agregees():
     /api/alertes. Fenêtre configurable (secondes) via ?fenetre=N (défaut 60).
     Sur du volume, cela réduit fortement le nombre de lignes à lire (M6.7.2)."""
     try:
-        fenetre = int(request.args.get("fenetre", ag.FENETRE_DEFAUT))
+        # Borne : 1 s à 30 jours (audit, constat 15 : fenetre=0 donnait une erreur 500).
+        fenetre = min(max(int(request.args.get("fenetre", ag.FENETRE_DEFAUT)), 1), 30 * 86400)
     except ValueError:
         fenetre = ag.FENETRE_DEFAUT
     brutes = lire_alertes()
@@ -401,7 +400,10 @@ def export_alertes_csv():
     ]
     writer = csv.DictWriter(sortie, fieldnames=champs, extrasaction="ignore")
     writer.writeheader()
-    writer.writerows(alertes)
+    # Une cellule qui commence par = + - @ serait EXÉCUTÉE comme une formule par un
+    # tableur, et ces textes viennent du trafic : on les neutralise par une apostrophe.
+    writer.writerows({k: ("'" + v if isinstance(v, str) and v[:1] in "=+-@\t\r" and v else v)
+                      for k, v in a.items()} for a in alertes)
     return Response(
         sortie.getvalue(),
         mimetype="text/csv",

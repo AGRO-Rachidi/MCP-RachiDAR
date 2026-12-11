@@ -73,7 +73,7 @@ docker run -d --rm --name demo-zeek --net=host --user "0:$(id -g)" \
     --cap-drop ALL --cap-add=NET_RAW --cap-add=NET_ADMIN \
     --security-opt no-new-privileges:true --read-only --tmpfs /tmp:size=64m \
     --memory 1g --pids-limit 128 \
-    -v "$PWD:/data:ro" -v "$LOGS_ZEEK:/out" -w /out \
+    -v "$PWD/zeek-mcp-sentinel:/data/zeek-mcp-sentinel:ro" -v "$LOGS_ZEEK:/out" -w /out \
     zeek/zeek:9.0.0@sha256:70733f4e540ba1608e37e00c6a93d009f79734262c9ec2ba09d90aa9abc16de5 \
     zeek -C -i "$BR" /data/zeek-mcp-sentinel/scripts LogAscii::use_json=T >/dev/null 2>&1
 

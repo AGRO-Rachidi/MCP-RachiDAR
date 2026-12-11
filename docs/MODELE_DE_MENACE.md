@@ -114,3 +114,17 @@ Conséquences honnêtes :
 - Évasions applicatives mesurées : `docs/BANC_EVASION.md`.
 - Comparaison passif / actif : `docs/COMPARAISON.md`.
 - Limites transverses (TLS, NAT, trafic de labo) : `docs/EVALUATION.md`.
+
+## Limite : un en-tête d'authentification présent n'est pas un en-tête valide
+
+Audit du 2026-12-10, constat 5. Une sonde passive voit QU'un en-tête `Authorization` est
+présent, pas s'il est valable. Deux conséquences, sans correction possible en passif :
+
+- un client qui envoie `Authorization: n'importe quoi` ne lève pas AUTH_ABSENTE, même si le
+  serveur ne vérifie rien et répond ;
+- à l'inverse, un serveur qui accepte un jeton faux ressemble à un serveur protégé.
+
+Ce que l'outil sait quand même dire : le serveur fantôme (SERVEUR_NON_DECLARE), le rebinding,
+la désynchronisation et les outils interdits ne dépendent pas de cet en-tête. Pour trancher,
+la sonde ACTIVE pose la question SANS jeton (docs/SONDE_ACTIVE.md) : une réponse positive
+prouve que le serveur est ouvert, quoi que les clients envoient.

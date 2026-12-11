@@ -353,8 +353,8 @@ produisant un flux d'alertes quasi temps réel avec les outils déjà présents.
 Zeek reste l'option recommandée au-delà d'un certain débit (voir ci-dessous).
 
 ```bash
-sudo python3 analyzer/sentinel_live.py --iface lo --rotate 30 \
-    --filter 'tcp' --logfile logs/mcp-sentinel.log \
+# SANS sudo : seul tcpdump demandera les droits de capture.
+python3 analyzer/sentinel_live.py --iface lo --rotate 30 \
     --tls-logfile logs/mcp-tls.log --purge
 ```
 

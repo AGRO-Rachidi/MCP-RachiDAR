@@ -56,6 +56,7 @@ import os
 import socket
 import ssl
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
@@ -206,6 +207,20 @@ def requete(garde, journal, cible, methode, chemin, corps=None, entetes=None,
         except (AttributeError, OSError):
             return None
     src = None
+    # M10 (audit, constat 11) : le délai de socket vaut pour CHAQUE lecture ; un serveur
+    # qui envoie un octet de temps en temps gardait la sonde prisonnière. Au-delà du délai
+    # GLOBAL, la connexion est coupée de force.
+    coupe = threading.Event()
+
+    def couper():
+        coupe.set()
+        try:
+            conn.sock.shutdown(socket.SHUT_RDWR)
+        except (AttributeError, OSError):
+            pass
+    minuterie = threading.Timer(garde.delai * 3, couper)
+    minuterie.daemon = True
+    minuterie.start()
     try:
         # Connexion ouverte AVANT la requête : le port source est noté même si
         # le serveur coupe ensuite (défaut constaté : HTTP clair vers un port
@@ -216,14 +231,19 @@ def requete(garde, journal, cible, methode, chemin, corps=None, entetes=None,
         conn.request(methode, chemin, body=donnees, headers=e)
         r = conn.getresponse()
         brut = r.read(LIMITE_CORPS)
+        if coupe.is_set():                # réponse interrompue par NOUS : pas une preuve
+            raise TimeoutError("délai global dépassé")
         rep = {"statut": r.status, "entetes": {k.lower(): v for k, v in r.getheaders()},
                "corps": brut}
         journal.noter(**base, envoyee=True, source=src, statut=r.status, octets_lus=len(brut))
         return rep
-    except (OSError, http.client.HTTPException) as exc:
+    except (OSError, http.client.HTTPException, ValueError) as exc:
+        # ValueError : nom TLS impossible à coder (UnicodeError) ou en-tête invalide, venus
+        # du trafic observé ; un seul nom piégé arrêtait toute la tournée (constat 11).
         journal.noter(**base, envoyee=True, source=src or source(), erreur=type(exc).__name__)
         return {"erreur": type(exc).__name__, "detail": str(exc)[:200]}
     finally:
+        minuterie.cancel()
         conn.close()
 
 
@@ -332,7 +352,7 @@ def metadonnees_ressource(garde, journal, cible, chemin_mcp, defi):
         if rep.get("statut") == 200:
             try:
                 doc = json.loads((rep["corps"] or b"").decode("utf-8", "replace"))
-            except ValueError:
+            except (ValueError, RecursionError):
                 continue
             if isinstance(doc, dict) and doc.get("resource") \
                     and isinstance(doc.get("authorization_servers"), list):
@@ -347,7 +367,8 @@ def metadonnees_ressource(garde, journal, cible, chemin_mcp, defi):
                         "authorization_servers": [str(a)[:300] for a in
                                                   doc["authorization_servers"]][:10],
                         "scopes_supported": [str(s)[:100] for s in
-                                             doc.get("scopes_supported") or []][:20]}, notes
+                                             (doc["scopes_supported"] if isinstance(
+                                                 doc.get("scopes_supported"), list) else [])][:20]}, notes
     return None, notes
 
 
@@ -583,19 +604,30 @@ def noms_politique(donnees, port):
 def executer(garde, journal, donnees, cibles, sortie=None):
     resultats = []
     for c in cibles:
-        tls_inconnu = "tls" not in c or c.get("tls_inconnu")
-        r = sonder(garde, journal, c, noms_politique(donnees, c["port"]))
-        # Schéma inconnu (balayage) : si HTTP échoue, un seul essai en HTTPS.
-        if tls_inconnu and r["classe"] in ("INJOIGNABLE", "NON_MCP", "INDETERMINE") \
-                and r.get("motif") not in ("ConnectionRefusedError", "timeout", "TimeoutError"):
-            r2 = sonder(garde, journal, dict(c, tls=True), noms_politique(donnees, c["port"]))
-            if r2["classe"] not in ("INJOIGNABLE",):
-                r = r2
+        try:
+            r = _executer_cible(garde, journal, donnees, c)
+        except Exception as exc:              # noqa: BLE001 (une cible ne prive pas les autres)
+            r = {"ts": _maintenant(), "source": "actif", "ip": c.get("ip"), "port": c.get("port"),
+                 "tls": bool(c.get("tls")), "raisons_candidat": c.get("raisons", []), "notes": [],
+                 "classe": "INDETERMINE", "motif": f"erreur de la sonde : {type(exc).__name__}"}
         resultats.append(r)
         if sortie:
             with open(sortie, "a", encoding="utf-8") as f:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
     return resultats
+
+
+def _executer_cible(garde, journal, donnees, c):
+    """Sonde UNE cible, en HTTP puis, si le schéma est inconnu, en HTTPS."""
+    tls_inconnu = "tls" not in c or c.get("tls_inconnu")
+    r = sonder(garde, journal, c, noms_politique(donnees, c["port"]))
+    # Schéma inconnu (balayage) : si HTTP échoue, un seul essai en HTTPS.
+    if tls_inconnu and r["classe"] in ("INJOIGNABLE", "NON_MCP", "INDETERMINE") \
+            and r.get("motif") not in ("ConnectionRefusedError", "timeout", "TimeoutError"):
+        r2 = sonder(garde, journal, dict(c, tls=True), noms_politique(donnees, c["port"]))
+        if r2["classe"] not in ("INJOIGNABLE",):
+            r = r2
+    return r
 
 
 def _cible_cli(texte):

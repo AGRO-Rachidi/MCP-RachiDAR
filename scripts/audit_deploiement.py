@@ -83,7 +83,7 @@ def auditer_zeek(racine):
     cmd = commande_zeek(racine)
     ajoutees = sorted(set(c.upper() for c in re.findall(r"--cap-add[= ](\S+)", cmd)))
     montages = re.findall(r"-v\s+\"?([^\s\"]+)\"?", cmd)
-    code = [m for m in montages if m.endswith(":/data") or m.endswith(":/data:ro")]
+    code = [m for m in montages if re.search(r":/data(/|:|$)", m)]
     user = re.search(r"--user[= ](\S+)", cmd)
     return [
         # Critère gardé même s'il échoue : essai M10.3, la capture est refusée à un compte

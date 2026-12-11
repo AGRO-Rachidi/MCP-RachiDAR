@@ -72,6 +72,8 @@ INDICES = ["modelcontextprotocol", "mcp-server", "server-mcp", "mcp_server",
 def expurger(cmdline):
     """Ligne de commande sans valeurs secrètes probables."""
     sortie, masquer_suivant = [], False
+    # Identifiants dans une URL : scheme://utilisateur:motdepasse@hote (constat 14).
+    cmdline = re.sub(r"(://)[^/@\s]+@", rf"\1{MASQUE}@", cmdline or "")
     for jeton in (cmdline or "").split():
         if masquer_suivant:
             sortie.append(MASQUE)
@@ -82,7 +84,8 @@ def expurger(cmdline):
             if CLE_SENSIBLE.search(cle) and val:
                 sortie.append(f"{cle}={MASQUE}")
                 continue
-        if DRAPEAUX_SECRETS.match(jeton):
+        # « -p secret » (mots de passe de mysql, sshpass...), « Bearer secret ».
+        if DRAPEAUX_SECRETS.match(jeton) or jeton == "-p" or jeton.lower().strip("'\"").endswith("bearer"):
             sortie.append(jeton)
             masquer_suivant = True
             continue
@@ -202,10 +205,24 @@ def evenements(res, ts=None):
     ts = ts or datetime.now(timezone.utc).isoformat(timespec="seconds")
     evts = []
     _ECARTEES[0] = 0
+    # M10 (audit, constat 12) : l'adresse est DÉCLARÉE par le poste. Deux postes qui
+    # revendiquent la même : l'un se trompe ou ment (il se ferait passer pour l'autre dans
+    # le graphe). On ne tranche pas : ni l'un ni l'autre ne l'obtient, et c'est dit.
+    revendiquees = {}
+    for p in {str(p) for p, _ in res}:
+        for a in _requete(res, p, "mcp_poste_adresses", ("address",)):
+            revendiquees.setdefault(a["address"], set()).add(p)
+    _ECARTEES[0] = 0
     for poste in sorted({str(p) for p, _ in res}):
         adresses = [a["address"] for a in _requete(res, poste, "mcp_poste_adresses", ("address",))]
-        poste_ip = adresses[0] if adresses else None
+        contestees = [a for a in adresses if len(revendiquees[a]) > 1]
+        sures = [a for a in adresses if a not in contestees]
+        poste_ip = sures[0] if sures else None
         base = {"timestamp": ts, "source": "poste", "poste": poste, "poste_ip": poste_ip}
+        if contestees:
+            base["adresses_contestees"] = contestees
+            print(f"[AVERTISSEMENT] osquery : {poste} revendique {', '.join(contestees)}, "
+                  "aussi revendiquée par un autre poste : à vérifier", file=sys.stderr)
         for c in _requete(res, poste, "mcp_configs", ("path",)):
             client, portee = client_et_portee(c["path"])
             evts.append({**base, "evenement": "CONFIG_MCP_POSTE",
@@ -267,7 +284,7 @@ def main():
     for e in evts:
         ecrire_jsonl(e, args.graphlog)
         if e["evenement"] == "CONFIG_MCP_POSTE":
-            print(f"CONFIG   {e['poste']} {e['utilisateur']:10} {e['client']:24} {e['chemin']}")
+            print(f"CONFIG   {e['poste']} {str(e['utilisateur'] or '-'):10} {e['client']:24} {e['chemin']}")
         else:
             print(f"SERVEUR  {e['poste']} {e['transport']:15} expose_reseau={e['expose_reseau']!s:5} "
                   f"{','.join(e['ecoute']) or '-':16} {e['paquet'] or '?'} (pid {e['pids']}) : "

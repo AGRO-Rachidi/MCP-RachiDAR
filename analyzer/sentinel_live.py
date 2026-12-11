@@ -4,36 +4,33 @@ MCP-SENTINEL, Capture et analyse en continu (réponse à l'autocritique
 « Les alertes sont produites par capture PCAP et non en temps réel »).
 
 Principe : plutôt que d'analyser un PCAP figé a posteriori, on fait tourner
-tcpdump en rotation (un nouveau fichier toutes les N secondes) et, dès qu'un
-fichier est CLOS, tcpdump déclenche lui-même (option -z) l'analyse de ce
-fichier par ce script en mode « handler ». On obtient un flux d'alertes
-quasi temps réel avec les outils déjà présents sur la machine, sans
-dépendance lourde, et sans changer la méthodologie PCAP du projet.
+tcpdump en rotation (un nouveau fichier toutes les N secondes) ; ce programme
+analyse chaque fichier dès qu'il est CLOS. On obtient un flux d'alertes quasi
+temps réel avec les outils déjà présents sur la machine.
 
-Deux modes :
+       python3 analyzer/sentinel_live.py --iface eth0 --purge      (SANS sudo)
 
-  1. Lancement (par défaut) : construit et exécute la commande tcpdump.
-       sudo python3 analyzer/sentinel_live.py \\
-           --iface lo --rotate 30 --filter 'tcp' \\
-           --outdir /tmp/mcp-live \\
-           --logfile logs/mcp-sentinel.log \\
-           --graphlog logs/mcp-graph.log \\
-           --tls-logfile logs/mcp-tls.log
-
-  2. Handler (appelé automatiquement par tcpdump -z, pas à la main) :
-       python3 analyzer/sentinel_live.py --rotate-handler <fichier.pcap> ...
+Sécurité (audit du 2026-12-10, constat 6). Avant, tout le programme tournait en
+root, écrivait dans /tmp/mcp-live (prévisible : un autre utilisateur pouvait y
+préparer un lien symbolique) et générait un script que tcpdump exécutait.
+Désormais seul tcpdump reçoit les droits de capture (« sudo tcpdump ») et les
+rend aussitôt (option -Z) ; l'analyse du trafic, qui lit des données hostiles,
+tourne sous le compte ordinaire, dans un dossier privé (0700), sans script généré.
 
 Pour un déploiement SOC à plus haut débit, Zeek reste l'option recommandée
 (voir docs : Zeek produit des logs continus structurés) ; ce script couvre
 le besoin « temps réel » sur une machine à ressources limitées.
 """
 
-import os
-import sys
-import json
-import shlex
 import argparse
+import glob
+import os
+import pwd
+import shlex
+import stat
 import subprocess
+import sys
+import time
 from datetime import datetime, timezone
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -46,7 +43,7 @@ def _log(msg):
 
 
 # ===========================================================================
-# Mode handler : analyse d'UN fichier pcap fraîchement clos par tcpdump
+# Analyse d'UN fichier pcap fraîchement clos
 # ===========================================================================
 
 def executer_handler(args):
@@ -60,8 +57,10 @@ def executer_handler(args):
     try:
         import mcp_fingerprint as fp
         try:
+            from politique import Politique
+            politique = Politique.charger(args.politique) if args.politique else None
             rapport = fp.analyser_pcap(pcap, chemin_log=args.logfile,
-                                       chemin_graphlog=args.graphlog)
+                                       chemin_graphlog=args.graphlog, politique=politique)
             r = rapport["resume"]
             _log(f"  fingerprint : {r['serveurs_mcp_detectes']} serveur(s), "
                  f"{r['alertes_totales']} alerte(s)")
@@ -93,69 +92,96 @@ def executer_handler(args):
 
 
 # ===========================================================================
-# Mode lancement : construit la commande tcpdump en rotation
+# Mode lancement : tcpdump en rotation, analyse de chaque fichier clos
 # ===========================================================================
 
-def ecrire_wrapper_rotation(args):
-    """Génère le script que tcpdump -z appellera avec le pcap en argument.
-
-    tcpdump -z n'exécute qu'UN seul programme et lui passe le nom du fichier
-    comme unique argument (pas d'arguments supplémentaires, pas de shell).
-    On matérialise donc nos options figées dans un petit wrapper, et seul
-    "$1" (le pcap clos) varie à chaque rotation.
-    """
-    handler = [sys.executable, os.path.abspath(__file__), "--rotate-handler"]
-    options = []
-    for opt, val in [("--logfile", args.logfile),
-                     ("--graphlog", args.graphlog),
-                     ("--tls-logfile", args.tls_logfile),
-                     ("--sni-indice", args.sni_indice)]:
-        if val:
-            options += [opt, str(val)]
-    if args.purge:
-        options += ["--purge"]
-
-    ligne = " ".join(shlex.quote(x) for x in handler) \
-        + " \"$1\" " + " ".join(shlex.quote(x) for x in options)
-    chemin = os.path.join(args.outdir, ".mcp_rotate_handler.sh")
-    with open(chemin, "w", encoding="utf-8") as f:
-        f.write("#!/bin/sh\n# Généré par sentinel_live.py, appelé par tcpdump -z\n")
-        f.write(ligne + "\n")
-    os.chmod(chemin, 0o755)
-    return chemin
+def preparer_dossier(chemin):
+    """Dossier de capture privé. Refuse un lien symbolique, un dossier d'un autre
+    utilisateur ou ouvert en écriture à d'autres : on y lit et on y efface des fichiers."""
+    os.makedirs(chemin, mode=0o700, exist_ok=True)
+    s = os.lstat(chemin)
+    if not stat.S_ISDIR(s.st_mode) or s.st_uid != os.geteuid() or s.st_mode & 0o022:
+        raise SystemExit(f"[ERREUR] {chemin} : il faut un vrai dossier, à vous, non modifiable "
+                         "par d'autres (chmod 700). Choisissez-en un autre avec --outdir.")
 
 
 def construire_commande_tcpdump(args):
-    os.makedirs(args.outdir, exist_ok=True)
     motif = os.path.join(args.outdir, "mcp-%Y%m%d-%H%M%S.pcap")
-    wrapper = ecrire_wrapper_rotation(args)
-
-    cmd = ["tcpdump", "-i", args.iface, "-n", "-U",
-           "-G", str(args.rotate), "-w", motif,
-           "-z", wrapper]
+    cmd = ([] if args.sans_sudo else ["sudo"]) + [
+        "tcpdump", "-i", args.iface, "-n", "-U", "-G", str(args.rotate), "-w", motif,
+        "-Z", pwd.getpwuid(os.geteuid()).pw_name]
     if args.filter:
         cmd += [args.filter]
     return cmd
 
 
+def analyser_dans_un_processus(args, pcap):
+    """Un processus par fichier : un fichier piégé qui bloquerait l'analyse ne bloque
+    que lui (délai maximal), jamais la surveillance."""
+    cmd = [sys.executable, os.path.abspath(__file__), "--rotate-handler", pcap,
+           "--logfile", args.logfile, "--sni-indice", args.sni_indice]
+    for option, valeur in (("--graphlog", args.graphlog), ("--tls-logfile", args.tls_logfile),
+                           ("--politique", args.politique)):
+        if valeur:
+            cmd += [option, valeur]
+    if args.purge:
+        cmd.append("--purge")
+    try:
+        return subprocess.call(cmd, timeout=max(300, 10 * args.rotate))
+    except subprocess.TimeoutExpired:
+        _log(f"ERREUR : analyse de {os.path.basename(pcap)} abandonnée (trop longue) ; "
+             "fichier conservé pour enquête")
+        return 1
+
+
 def executer_lancement(args):
     cmd = construire_commande_tcpdump(args)
-    _log("MCP-SENTINEL live, capture en rotation")
-    _log(f"  interface : {args.iface}  rotation : {args.rotate}s  "
-         f"filtre : {args.filter!r}")
-    _log(f"  sorties   : alertes={args.logfile} tls={args.tls_logfile}")
-    _log("  commande  : " + " ".join(shlex.quote(c) for c in cmd))
-    if args.dry_run:
+    if args.dry_run:                         # n'écrit rien, ne lance rien
         print(" ".join(shlex.quote(c) for c in cmd))
         return 0
+    if os.geteuid() == 0:
+        _log("ERREUR : lancez ce programme SANS sudo. Lui seul n'a besoin d'aucun droit : il "
+             "demandera sudo pour tcpdump uniquement.")
+        return 2
     try:
-        return subprocess.call(cmd)
-    except KeyboardInterrupt:
-        _log("arrêt demandé (Ctrl-C)")
-        return 0
-    except FileNotFoundError:
-        _log("ERREUR : tcpdump introuvable (apt install tcpdump)")
+        import scapy.all  # noqa: F401
+    except ImportError:
+        # Avant, l'absence de scapy était seulement notée à chaque rotation : on croyait
+        # surveiller, rien n'était analysé.
+        _log("ERREUR : scapy manque, rien ne serait analysé. Installez-le : "
+             "pip install -r requirements.txt")
+        return 2
+    preparer_dossier(args.outdir)
+    faits = set(glob.glob(os.path.join(args.outdir, "mcp-*.pcap")))   # d'un lancement passé
+    _log("MCP-SENTINEL live, capture en rotation (Ctrl-C pour arrêter)")
+    _log(f"  interface : {args.iface}  rotation : {args.rotate}s  filtre : {args.filter!r}")
+    _log(f"  alertes   : {args.logfile}")
+    try:
+        capture = subprocess.Popen(cmd)
+    except FileNotFoundError as e:
+        _log(f"ERREUR : programme introuvable : {e.filename} (installez tcpdump)")
         return 1
+    arret = False
+    while True:
+        try:
+            fini = capture.poll() is not None
+            fichiers = sorted(set(glob.glob(os.path.join(args.outdir, "mcp-*.pcap"))) - faits)
+            # Le plus récent est encore en cours d'écriture, sauf si tcpdump est fini.
+            for pcap in fichiers if fini else fichiers[:-1]:
+                faits.add(pcap)
+                analyser_dans_un_processus(args, pcap)
+            if fini:
+                break
+            time.sleep(1)
+        except KeyboardInterrupt:            # tcpdump reçoit le même signal et se termine
+            if not arret:
+                _log("arrêt demandé : analyse des derniers fichiers...")
+            arret = True
+    if capture.returncode and not arret:
+        _log(f"ERREUR : tcpdump s'est arrêté (code {capture.returncode}) : interface "
+             f"« {args.iface} » inconnue, ou droits refusés ?")
+        return 1
+    return 0
 
 
 # ===========================================================================
@@ -168,10 +194,16 @@ def main():
                     help="Durée (s) de chaque fichier avant analyse")
     ap.add_argument("--filter", default="tcp",
                     help="Filtre BPF (ex. 'tcp port 6300')")
-    ap.add_argument("--outdir", default="/tmp/mcp-live",
+    ap.add_argument("--outdir", default=os.path.join(RACINE, "run", "capture"),
                     help="Répertoire des PCAP temporaires")
-    ap.add_argument("--logfile", default=None, help="Alertes JSONL (Wazuh)")
-    ap.add_argument("--graphlog", default=None, help="Événements graphe JSONL")
+    ap.add_argument("--logfile", default=os.path.join(RACINE, "logs", "mcp-sentinel.log"),
+                    help="Alertes JSONL (lues par le tableau de bord et le SIEM)")
+    ap.add_argument("-p", "--politique", default=None,
+                    help="Politique déclarative (YAML) : serveurs et outils autorisés")
+    ap.add_argument("--sans-sudo", action="store_true",
+                    help="tcpdump a déjà le droit de capturer (setcap)")
+    ap.add_argument("--graphlog", default=os.path.join(RACINE, "logs", "mcp-graph.log"),
+                    help="Événements graphe JSONL")
     ap.add_argument("--tls-logfile", default=None,
                     help="Observations TLS JSONL")
     ap.add_argument("--sni-indice", default="mcp,model-context,inspector",
@@ -181,7 +213,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true",
                     help="Affiche la commande tcpdump sans l'exécuter")
     ap.add_argument("--rotate-handler", default=None,
-                    help=argparse.SUPPRESS)   # usage interne tcpdump -z
+                    help=argparse.SUPPRESS)   # usage interne
     args = ap.parse_args()
 
     if args.rotate_handler:

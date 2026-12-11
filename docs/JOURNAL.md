@@ -1610,3 +1610,25 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
 - Preuve A/B : nouveaux tests rejoués sur v0.10-article (mesures/m10/regressions_sur_v010.txt) :
   échec ou blocage, sauf cinq cas de contrôle qui passaient déjà. Idem constats 1, 2, 9, 14.
 - Restent : fragments IPv6, corps compressé en Brotli.
+
+### Audit, constats 5, 6, 7, 10, 11, 12, 14, 15 et 16 (2026-12-11)
+- 7 (Zeek, clés JSON échappées) : capture de 5 connexions (scripts/generer_pcap_cles_echappees.py).
+  A : 3 requêtes sur 5 mal lues ou perdues ; B : 5 sur 5, et le leurre (guillemets échappés
+  dans une valeur) n'est pas cru. Non-régression : champs MCP identiques sur les 18 captures
+  du corpus. Débit non remesuré.
+- 6 (mode direct) : Python ne tourne plus en root ; seul tcpdump reçoit les droits et les
+  rend (-Z) ; dossier privé ; plus de script généré. NON VÉRIFIÉ en vrai : je n'utilise pas
+  sudo, la capture réelle reste à essayer par AGRO.
+- 10, 15 : jeton CSRF vide refusé, origine contrôlée, verrouillage par couple (compte,
+  adresse), session coupée dès que le compte est supprimé ou son mot de passe changé,
+  fenetre=0 sans erreur ; export CSV protégé contre les formules (trouvé en passant).
+- 11 : un nom TLS piégé n'arrête plus la tournée ; délai global par requête.
+- 12 : valeur nulle tolérée ; deux postes qui revendiquent la même adresse : aucun ne
+  l'obtient, l'écart est signalé. Limite : un poste compromis qui revendique une adresse
+  que personne d'autre ne revendique reste cru.
+- 14 : journaux en 600, secrets d'URL, « -p » et « Bearer » masqués.
+- 16 : socket partageable par un groupe ; le Zeek de démonstration ne monte plus le dépôt.
+- 5 : limite inhérente au passif, écrite dans docs/MODELE_DE_MENACE.md.
+- Fuzzing : deux cibles ajoutées (HTTP assemblé, constats sur journaux altérés). La seconde
+  a trouvé aussitôt un défaut : UNE ligne de journal altérée rendait le tableau de bord muet.
+  Corrigé (normalisation à l'entrée des constats).

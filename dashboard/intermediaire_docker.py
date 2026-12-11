@@ -10,7 +10,9 @@ n'accepte QUE :
   {"action": "ping"}
   {"action": "arreter", "conteneur": "<nom>"}  nom présent dans la liste autorisée
     (valeurs de MAPPING_CONTENEURS, dashboard/config.py : cibles du laboratoire)
-Socket Unix lisible et inscriptible par son seul propriétaire (droits 600),
+Socket Unix lisible et inscriptible par son seul propriétaire (droits 600), ou, si la
+variable MCP_INTERMEDIAIRE_GROUPE nomme un groupe, par ce groupe aussi (660) : c'est ce
+qui permet au tableau de bord de tourner sous un COMPTE SÉPARÉ, sans accès à Docker.
 message d'une ligne JSON borné à 1 024 octets, une demande par connexion,
 chaque demande journalisée.
 
@@ -85,6 +87,14 @@ def servir():
     serveur = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     serveur.bind(chemin)
     os.umask(ancien)
+    groupe = os.environ.get("MCP_INTERMEDIAIRE_GROUPE")
+    if groupe:                             # audit, constat 16
+        import grp
+        gid = grp.getgrnam(groupe).gr_gid
+        os.chown(os.path.dirname(chemin), -1, gid)
+        os.chmod(os.path.dirname(chemin), 0o750)
+        os.chown(chemin, -1, gid)
+        os.chmod(chemin, 0o660)
     serveur.listen(8)
     print(f"[intermédiaire] prêt sur {chemin} ; {len(liste)} conteneur(s) autorisé(s)", flush=True)
     while True:

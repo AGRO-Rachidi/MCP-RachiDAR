@@ -230,6 +230,32 @@ def _serveur(e):
     return e.get("nom")              # serveur public vu par son nom
 
 
+# Champs qui servent de clé, de tri ou d'affichage : un texte, ou rien.
+_CHAMPS_TEXTE = ("type", "evenement", "timestamp", "resultat", "severite", "methode", "serveur_ip",
+                 "client_ip", "nom", "version", "empreinte_outils", "empreinte_certificat")
+_CHAMPS_PORT = ("serveur_port", "client_port", "code_http")
+
+
+def _propres(evenements):
+    """Événements relus d'un journal, aux types sûrs (fuzzing du 2026-12-11).
+
+    Un journal peut être altéré (disque plein, ancienne version, main malveillante) : une
+    liste là où l'on attend une adresse faisait planter les constats, donc le tableau de
+    bord ENTIER. On ramène ces champs à un texte, sans rien perdre ni inventer."""
+    sortie = []
+    for e in evenements:
+        if not isinstance(e, dict):
+            continue
+        corrections = {k: str(e[k])[:500] for k in _CHAMPS_TEXTE
+                       if e.get(k) is not None and not isinstance(e[k], str)}
+        corrections.update({k: str(e[k])[:20] for k in _CHAMPS_PORT
+                            if not isinstance(e.get(k), (str, int, float, type(None)))})
+        if e.get("severite") is not None and str(e["severite"]) not in RANG:
+            corrections["severite"] = "MOYENNE"
+        sortie.append({**e, **corrections} if corrections else e)
+    return sortie
+
+
 COMPOSANTES_IDENTITE = ("nom", "version", "empreinte_certificat", "empreinte_outils")
 
 
@@ -297,6 +323,7 @@ def construire(evenements, graphe=(), base_vuln="defaut"):
     if base_vuln == "defaut":
         import versions_vulnerables as vv
         base_vuln = vv.charger()
+    evenements, graphe = _propres(evenements), _propres(graphe)
     ep = _epoques(graphe)
     outils = {}                      # (serveur, époque) -> {"listes": set, "appeles": set}
     for g in graphe:

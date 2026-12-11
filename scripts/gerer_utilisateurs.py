@@ -8,6 +8,7 @@ passe se saisit SANS écho : il n'apparaît ni à l'écran ni dans l'historique.
 
 Usage :
   python scripts/gerer_utilisateurs.py ajouter NOM lecteur|analyste|administrateur
+  python scripts/gerer_utilisateurs.py supprimer NOM      (ses sessions ouvertes sont coupées)
   python scripts/gerer_utilisateurs.py lister
   (fichier : variable MCP_SENTINEL_COMPTES, sinon secrets/comptes.json)
 """
@@ -34,6 +35,12 @@ def main():
         except ValueError as e:
             sys.exit(f"[ERREUR] {e}")
         print(f"compte {sys.argv[2]} ({sys.argv[3]}) enregistré dans {FICHIER}")
+    elif len(sys.argv) == 3 and sys.argv[1] == "supprimer":
+        try:
+            sec.Comptes(FICHIER).supprimer(sys.argv[2])
+        except ValueError as e:
+            sys.exit(f"[ERREUR] {e}")
+        print(f"compte {sys.argv[2]} supprimé ; ses sessions ouvertes ne valent plus")
     elif len(sys.argv) == 2 and sys.argv[1] == "lister":
         try:
             comptes = json.load(open(FICHIER, encoding="utf-8"))

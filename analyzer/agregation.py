@@ -90,6 +90,8 @@ def agreger_constats(evenements, graphe=(), fenetre_s=FENETRE_DEFAUT):
     import constats as cst
     tranches = {}
     for e in evenements:
+        if not isinstance(e, dict):
+            continue
         t = _epoch(e.get("timestamp"))
         tranches.setdefault(int(t // fenetre_s) if t is not None else None, []).append(e)
     sortie = []
@@ -102,5 +104,5 @@ def agreger_constats(evenements, graphe=(), fenetre_s=FENETRE_DEFAUT):
             c["tranche_debut"] = (datetime.fromtimestamp(k * fenetre_s, tz=timezone.utc).isoformat()
                                   if k is not None else None)
             sortie.append(c)
-    sortie.sort(key=lambda c: c.get("derniere") or "", reverse=True)
+    sortie.sort(key=lambda c: str(c.get("derniere") or ""), reverse=True)
     return sortie

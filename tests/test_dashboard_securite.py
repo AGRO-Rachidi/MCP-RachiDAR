@@ -26,8 +26,10 @@ def tdb(tmp_path, monkeypatch):
 
 
 def connecter(c, role="analyste"):
+    import app as a
+    a.comptes.ajouter("t", "mot-de-passe-de-test", role)
     with c.session_transaction() as s:
-        s.update(utilisateur="t", role=role, jeton_csrf="jeton-de-test")
+        s.update(utilisateur="t", role=role, marque=a.comptes.etat("t")[1], jeton_csrf="jeton-de-test")
 
 
 def test_sans_session_api_401_et_page_redirigee(tdb):
@@ -134,3 +136,64 @@ def test_intermediaire_docker_liste_fermee():
 def test_tableau_de_bord_n_importe_plus_docker():
     source = open(os.path.join(RACINE, "dashboard", "app.py"), encoding="utf-8").read()
     assert not re.search(r"^\s*import docker|^\s*from docker", source, re.M)
+
+
+# --- Audit du 2026-12-10 : constats 10 et 15 ------------------------------------------
+
+def test_audit10_jeton_csrf_vide_refuse(tdb):
+    """Sans session, « "" == "" » ouvrait le formulaire de connexion à une page tierce."""
+    c = tdb.app.test_client()
+    bons = {"nom": "analyste1", "mot_de_passe": "mot-de-passe-solide-1"}
+    for jeton in ("", "é"):
+        assert c.post("/connexion", data={**bons, "jeton_csrf": jeton}).status_code == 401
+    assert c.post("/connexion", data=bons).status_code == 401
+    assert tdb.comptes.echecs == {}              # aucun échec compté : pas de verrouillage à distance
+
+
+def test_audit10_un_collegue_ne_verrouille_pas_les_autres(tdb):
+    for _ in range(6):
+        tdb.comptes.verifier("lecteur1", "faux", "127.0.0.1")
+    assert tdb.comptes.verifier("lecteur1", "mot-de-passe-solide-2", "127.0.0.1") is None
+    assert tdb.comptes.verifier("analyste1", "mot-de-passe-solide-1", "127.0.0.1") == "analyste"
+
+
+def test_audit10_essais_sur_beaucoup_de_comptes_verrouilles(tdb):
+    for i in range(20):
+        tdb.comptes._echec(("adresse", "10.0.0.9"))
+    assert tdb.comptes.verifier("analyste1", "mot-de-passe-solide-1", "10.0.0.9") is None
+
+
+def test_audit10_origine_etrangere_refusee(tdb):
+    c = tdb.app.test_client()
+    connecter(c)
+    h = {"X-CSRF-Token": "jeton-de-test"}
+    corps = {"ip": "127.0.0.1", "port": 6300}
+    assert c.post("/api/soar/surveiller", json=corps,
+                  headers={**h, "Origin": "https://evil.example"}).status_code == 403
+    assert c.post("/api/soar/surveiller", json=corps,
+                  headers={**h, "Origin": "http://127.0.0.1:5000"}).status_code == 503
+
+
+def test_audit15_session_revoquee_tout_de_suite(tdb):
+    c = tdb.app.test_client()
+    connecter(c)
+    assert c.get("/api/constats").status_code == 200
+    tdb.comptes.ajouter("t", "un-autre-mot-de-passe", "analyste")     # mot de passe changé
+    assert c.get("/api/constats").status_code == 401
+    connecter(c)
+    tdb.comptes.supprimer("t")                                        # compte supprimé
+    assert c.get("/api/constats").status_code == 401
+
+
+def test_audit15_fenetre_nulle_ou_negative(tdb):
+    c = tdb.app.test_client()
+    connecter(c)
+    for f in ("0", "-5", "abc", "9" * 30):
+        assert c.get(f"/api/alertes_agregees?fenetre={f}").status_code == 200
+
+
+def test_export_csv_sans_formule(tdb, monkeypatch):
+    monkeypatch.setattr(tdb, "lire_alertes", lambda: [{"type": "X", "methode": "=HYPERLINK(1)"}])
+    c = tdb.app.test_client()
+    connecter(c)
+    assert "'=HYPERLINK(1)" in c.get("/api/export/alertes.csv").get_data(as_text=True)

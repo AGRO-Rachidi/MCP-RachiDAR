@@ -320,7 +320,9 @@ def traiter_config_poste(tx, evt):
     seuls le chemin, le client déduit, l'empreinte et l'utilisateur."""
     tx.run("""
         MERGE (h:Host {ip: $ip})
-        SET h.nom_poste = $poste
+        SET h.nom_poste = $poste,
+            h.postes = [x IN coalesce(h.postes, []) WHERE x <> $poste] + [$poste],
+            h.attribution_contestee = size([x IN coalesce(h.postes, []) WHERE x <> $poste]) > 0
         MERGE (c:ConfigMCP {poste: $poste, chemin: $chemin})
         SET c.client = $client, c.portee = $portee, c.sha256 = $sha256,
             c.utilisateur = $utilisateur, c.vu_le = $ts
@@ -340,7 +342,9 @@ def traiter_serveur_poste(tx, evt):
     qui l'a vu."""
     tx.run("""
         MERGE (h:Host {ip: $ip})
-        SET h.nom_poste = $poste
+        SET h.nom_poste = $poste,
+            h.postes = [x IN coalesce(h.postes, []) WHERE x <> $poste] + [$poste],
+            h.attribution_contestee = size([x IN coalesce(h.postes, []) WHERE x <> $poste]) > 0
         MERGE (s:MCPServer {ip: $ip, port: $port})
         ON CREATE SET
             s.premiere_detection       = $ts,

@@ -91,7 +91,10 @@ def ecrire_jsonl(objet, chemin_fichier):
     if not chemin_fichier:
         return
     try:
-        with open(chemin_fichier, "a", encoding="utf-8") as f:
+        # Créé lisible par son seul propriétaire (audit, constat 14) : ces journaux disent
+        # qui appelle quoi. Un agent SIEM, qui tourne en root, les lit quand même.
+        with open(chemin_fichier, "a", encoding="utf-8",
+                  opener=lambda c, d: os.open(c, d, 0o600)) as f:
             f.write(json.dumps(objet, ensure_ascii=False) + "\n")
     except Exception as e:
         print(f"[AVERTISSEMENT] Écriture impossible dans {chemin_fichier} : {e}",

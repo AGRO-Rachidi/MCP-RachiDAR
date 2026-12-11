@@ -151,6 +151,27 @@ function decoder_echappements(s: string): string
 	return r;
 	}
 
+# Audit du 2026-12-10, constat 7 : en JSON, "\u006dethod" EST la clé "method" pour le
+# serveur, mais ne contient pas le texte « method » : la requête entière échappait au
+# paquet. On décode donc le corps avant de chercher, mais SEULEMENT les caractères sans
+# rôle dans la syntaxe JSON (lettres, chiffres, - . / _) : décoder un guillemet échappé
+# (\u0022) permettrait au contraire de fabriquer une fausse clé dans une valeur.
+function decoder_neutres(s: string): string
+	{
+	if ( /\\/ !in s )
+		return s;
+	local r = subst_string(s, "\\/", "/");
+	local faits: set[string] = set();
+	for ( _, m in find_all_ordered(r, /\\u00(2[d-fD-F]|3[0-9]|4[1-9a-fA-F]|5[0-9aAfF]|6[1-9a-fA-F]|7[0-9aA])/) )
+		{
+		if ( m in faits )
+			next;
+		add faits[m];
+		r = subst_string(r, m, hexstr_to_bytestring(m[4:6]));
+		}
+	return r;
+	}
+
 # Nom de l'outil d'un tools/call : seulement quand "name" est la PREMIÈRE clé
 # de params (forme des SDK officiels ; voir la prudence plus bas).
 function extraire_nom_outil(tampon: string): string
@@ -255,6 +276,8 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
 	if ( mcp_extraction_terminee(c) )
 		return;
 
+	local corps = decoder_neutres(c$http$mcp_tampon);
+
 	# Recherche textuelle de "method":"..." plutôt qu'un analyseur JSON
 	# complet : le corps peut être incomplet (tronqué à la borne ou encore en
 	# transit), cas où un analyseur JSON échouerait. Limite assumée : si un
@@ -263,7 +286,7 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
 	# méthode avant "params".
 	if ( ! c$http?$mcp_method_body )
 		{
-		local trouve = find_first(c$http$mcp_tampon,
+		local trouve = find_first(corps,
 		                          /\"method\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/);
 		if ( trouve != "" )
 			{
@@ -281,7 +304,7 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
 	if ( log_tool_name && c$http?$mcp_method_body &&
 	     c$http$mcp_method_body == "tools/call" && ! c$http?$mcp_tool_name_body )
 		{
-		local nom = extraire_nom_outil(c$http$mcp_tampon);
+		local nom = extraire_nom_outil(corps);
 		if ( nom != "" )
 			c$http$mcp_tool_name_body = nom;
 		}
@@ -291,7 +314,7 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
 	if ( c$http?$mcp_method_body && c$http$mcp_method_body == "initialize" &&
 	     ! c$http?$mcp_protocol_version_body )
 		{
-		local ver = find_first(c$http$mcp_tampon,
+		local ver = find_first(corps,
 		    /\"protocolVersion\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/);
 		if ( ver != "" )
 			{
@@ -305,7 +328,7 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
 	# nom d'outil. Une date de version, pas un secret.
 	if ( ! c$http?$mcp_meta_version_body )
 		{
-		local mv = find_first(c$http$mcp_tampon,
+		local mv = find_first(corps,
 		    /\"io\.modelcontextprotocol\/protocolVersion\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/);
 		if ( mv != "" )
 			{
@@ -330,7 +353,7 @@ event http_end_entity(c: connection, is_orig: bool)
 	{
 	if ( ! is_orig || ! c?$http )
 		return;
-	local tampon = c$http$mcp_tampon;
+	local tampon = decoder_neutres(c$http$mcp_tampon);
 	c$http$mcp_tampon = "";
 	if ( ! c$http?$mcp_method_body )
 		return;

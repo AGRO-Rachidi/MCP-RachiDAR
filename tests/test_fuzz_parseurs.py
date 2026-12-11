@@ -284,3 +284,53 @@ def test_sonde_pcap_de_bout_en_bout(tmp_path_factory, corps_requete, corps_repon
     r = mf.analyser_pcap(str(d / "c.pcap"), chemin_graphlog=str(d / "g.jsonl"))
     # Le filet de sécurité ne doit jamais servir : une erreur de message = défaut à corriger.
     assert r["messages_ignores"] == 0, r["erreurs_messages"]
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-11 : cibles qui MANQUAIENT. La première aurait trouvé la boucle infinie de la
+# taille de bloc négative : des octets au hasard ne forment presque jamais un message
+# « chunked », il faut assembler des morceaux plausibles.
+# ---------------------------------------------------------------------------
+
+_morceau_http = st.sampled_from([
+    b"POST /mcp HTTP/1.1\r\n", b"HEAD / HTTP/1.1\n", b"HTTP/1.1 200 OK\r\n", b"HTTP/1.1 100 Continue\r\n",
+    b"HTTP/1.1 204 No Content\r\n", b"HTTP/1.1 101 x\r\n", b"HTTP/1.1 304\r\n", b"HTTP/ x\r\n",
+    b"Transfer-Encoding: chunked\r\n", b"Content-Encoding: gzip\r\n", b"Content-Encoding: deflate\n",
+    b"\r\n", b"\n", b"\r", b"0\r\n\r\n", b"{}", b'{"jsonrpc":"2.0","method":"tools/list"}',
+    b"\xff\xfe{\x00", b"\x1f\x8b\x08\x00"]) | st.integers(-20, 70000).map(
+        lambda n: f"Content-Length: {n}\r\n".encode()) | st.integers(-300, 300).map(
+        lambda n: f"{n:x}\r\n".encode()) | st.binary(max_size=12)
+
+
+@given(st.lists(_morceau_http, max_size=25).map(b"".join),
+       st.lists(st.sampled_from(["GET", "HEAD", "POST"]), max_size=4))
+def test_http_assemble(flux, methodes):
+    for m in mc.decouper_messages_http(flux, methodes):
+        mc.normaliser_rpc(mc.extraire_json_rpc(m["corps"]))
+
+
+_CHAMPS_EVT = ["timestamp", "type", "evenement", "severite", "resultat", "code_http", "serveur_ip",
+               "serveur_port", "client_ip", "client_port", "methode", "outil", "host_declare",
+               "connexion_confirmee", "nom", "version", "empreinte_outils", "detail", "refusee_par_proxy"]
+_TYPES_EVT = ["AUTH_ABSENTE", "REBINDING_DNS", "INVENTAIRE_OUTILS_EXPOSE", "DESYNC_EN_TETE_CORPS",
+              "OUTIL_NON_AUTORISE", "SERVEUR_NON_DECLARE", "VERSION_PROTOCOLE_OBSOLETE",
+              "FREQUENCE_ANORMALE", "HOTES_MULTIPLES", "CONNECTIVITE_SORTANTE_NON_DECLAREE",
+              "MCP_EXTERNE_UTILISE", "MCP_TLS_OBSERVE", "REBINDING_SNI"]
+_EVT_GRAPHE = ["OUTIL_EXPOSE", "OUTIL_INVOQUE", "IDENTITE_SERVEUR", "SERVEUR_OBSERVE", "AGENT_CONNECTE"]
+
+
+def _evenement(cle, noms):
+    """Événement plausible (type connu) dont les autres champs sont quelconques."""
+    return st.builds(lambda d, n: {**d, cle: n}, st.dictionaries(
+        st.sampled_from(_CHAMPS_EVT), valeurs_json, max_size=12), st.sampled_from(noms))
+
+
+@given(st.lists(_evenement("type", _TYPES_EVT), max_size=4),
+       st.lists(_evenement("evenement", _EVT_GRAPHE), max_size=4))
+def test_constats_sur_journaux_alteres(alertes, graphe):
+    """Le tableau de bord relit ces journaux à chaque page : une ligne altérée ne doit pas
+    le rendre muet."""
+    import agregation as ag
+    import constats as cst
+    cst.construire(alertes, graphe)
+    ag.agreger_constats(alertes, graphe)
