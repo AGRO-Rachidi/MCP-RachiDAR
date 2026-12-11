@@ -1673,3 +1673,10 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
   programme mesuré a bien fait son travail, et ne jamais cacher ses erreurs.
 - Le commit 99367c9 avait un test rouge (empreinte d'un fichier du corpus non refaite) : je
   n'avais relancé qu'une partie des tests avant ce commit. Corrigé.
+
+### Regel et dépôt public (2026-12-11)
+- CI GitHub verte sur 61320aa : tag v0.11-article (décision du superviseur).
+- Dépôt public préparé à partir d'une copie nettoyée de l'historique. Les numéros de commit
+  changent : docs/CORRESPONDANCE_COMMITS.md.
+- Limites précisées dans l'article : aucune mesure sur une seconde machine, aucun débutant n'a
+  essayé l'outil.

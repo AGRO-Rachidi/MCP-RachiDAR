@@ -94,7 +94,7 @@ En résumé, nos contributions sont les suivantes :
 - Nous construisons, à notre connaissance, le premier capteur passif open source qui
   reconnaît les deux époques de MCP, y compris la révision sans état 2026-07-28, et
   confronte le trafic observé à une politique déclarative. Son paquet Zeek n'ajoute aucun
-  surcoût mesurable (section 5).
+  surcoût mesurable (section 7).
 - Nous détectons la désynchronisation en-tête et corps dans MCP et mesurons comment les
   implémentations la traitent (sections 5 et 7).
 - Nous concevons un modèle par constats qui sépare les faiblesses du serveur, les

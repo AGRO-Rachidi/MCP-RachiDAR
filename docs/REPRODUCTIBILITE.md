@@ -66,3 +66,5 @@ lire comme « préparé pour / visé », jamais comme « obtenu ».
   développeur : l'indépendance est procédurale, pas humaine (menace à la
   validité, voir `docs/EVALUATION.md`). Un jeu écrit par un humain reste à faire.
 - Le DOI d'archive (Available formel) reste à créer.
+
+- Numéros de commit cités dans la documentation : docs/CORRESPONDANCE_COMMITS.md.
