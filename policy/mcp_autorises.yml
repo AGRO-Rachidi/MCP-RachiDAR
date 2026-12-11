@@ -48,12 +48,15 @@ frequence:
 serveurs:
   # Serveur conforme à la révision 2026-07-28 (SDK officiel).
   - nom: capteurs-atelier
-    # Identification : par nom DNS (Host) et port. Les IP Docker changent à
-    # chaque démarrage ; un nom stable est plus robuste qu'une IP. Une entrée
-    # "ip" est aussi possible quand l'adresse est fixe.
+    # Identification : par IP et port. L'adresse est fixe (docker-compose.yml) et
+    # le client ne la choisit pas, alors qu'il écrit ce qu'il veut dans l'en-tête
+    # Host. Sans "ip", l'entrée est reconnue par ses noms (plus faible), sauf
+    # localhost, qui ne désigne aucun serveur précis. Les noms ci-dessous servent
+    # aussi à reconnaître un Host légitime (REBINDING_DNS).
     noms_dns:
       - sentinel-target-mcp-2026
       - localhost
+    ip: 172.20.10.41
     port: 6400
     responsable: equipe-ot@exemple.invalid
     outils_autorises:
@@ -83,6 +86,7 @@ serveurs:
     noms_dns:
       - sentinel-target-dnsrebind-vuln
       - localhost
+    ip: 172.20.10.21
     port: 6300
     responsable: equipe-securite@exemple.invalid
     outils_autorises:

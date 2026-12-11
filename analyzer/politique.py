@@ -31,6 +31,10 @@ TYPES_POLITIQUE = {"SERVEUR_NON_DECLARE", "OUTIL_NON_AUTORISE",
                    "VERSION_PROTOCOLE_OBSOLETE"}
 
 
+# Noms qui ne désignent jamais un serveur précis : tout client local les envoie.
+NOMS_BOUCLE_LOCALE = {"localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"}
+
+
 class Politique:
     def __init__(self, donnees):
         donnees = donnees or {}
@@ -79,7 +83,7 @@ class Politique:
                                 str(d.get("port", "")) if d.get("port") is not None else None))
             self.serveurs.append({
                 "nom": s.get("nom", "sans-nom"),
-                "ip": s.get("ip"),
+                "ip": str(s["ip"]).strip() if s.get("ip") else None,
                 "port": int(s["port"]) if s.get("port") is not None else None,
                 "noms_dns": [str(n).lower() for n in s.get("noms_dns") or []],
                 "responsable": s.get("responsable", ""),
@@ -105,14 +109,25 @@ class Politique:
     def entree_pour(self, ip, port, hosts_observes=()):
         """Entrée de politique correspondant au serveur, ou None.
 
-        hosts_observes : valeurs d'en-tête Host vues vers ce serveur. Un seul
-        nom déclaré suffit : un Host usurpé par un attaquant sur un serveur
-        déclaré ne doit pas rendre ce serveur "non déclaré".
+        hosts_observes : valeurs d'en-tête Host vues vers ce serveur. Pour une
+        entrée SANS IP, un seul nom déclaré suffit : un Host usurpé par un attaquant
+        sur un serveur déclaré ne doit pas rendre ce serveur "non déclaré".
         """
-        noms = {self._nom_host(h) for h in hosts_observes if h}
+        # M10 (audit du 2026-12-10, constat 3) : l'en-tête Host est écrit par le CLIENT.
+        # Avant, un seul nom déclaré suffisait, même pour une entrée qui déclare une IP et
+        # même si ce nom était « localhost » : un serveur fantôme à n'importe quelle adresse
+        # devenait « déclaré » (et héritait de la liste d'outils autorisés). Désormais :
+        # 1) une entrée qui déclare une IP n'est reconnue QUE par cette IP ;
+        # 2) les noms de boucle locale n'identifient jamais un serveur (tout client local
+        #    les envoie, quel que soit le serveur visé) ;
+        # 3) une entrée sans IP reste reconnue par un nom DNS déclaré (limite assumée :
+        #    un client peut forger ce nom ; déclarer l'IP quand elle est fixe).
+        noms = {self._nom_host(h) for h in hosts_observes if h} - NOMS_BOUCLE_LOCALE
         for s in self._entrees_port(port):
-            if s["ip"] and s["ip"] == ip:
-                return s
+            if s["ip"]:
+                if s["ip"] == ip:
+                    return s
+                continue
             if noms & set(s["noms_dns"]):
                 return s
         return None

@@ -1581,3 +1581,13 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
   fichiers inexistants ; compose qui démarre les cibles vulnérables ; faute de frappe de
   politique acceptée sans message (vérifiés).
 
+
+### Audit, constat 3 : serveur fantôme portant un Host déclaré (2026-12-11)
+- A : à une adresse inconnue (10.9.9.9:6400), « Host: localhost » ou le nom d'un serveur
+  déclaré suffisait à passer pour ce serveur. B : SERVEUR_NON_DECLARE dans les deux cas,
+  car une entrée avec IP n'est reconnue que par son IP, et localhost n'identifie rien.
+- La politique du labo, sans IP pour deux cibles, reposait elle-même sur la faille (un flux
+  du corpus, M07, changeait). IP fixes déclarées (172.20.10.41 et .21) : corpus 48/48.
+  Quatre tests unitaires consacraient l'ancienne identification ; réécrits.
+- Adresse amont fictive des tests du proxy (.40) alignée sur la cible réelle (.41).
+- Limite : une entrée SANS IP reste reconnue par son nom, que le client peut imiter.

@@ -39,7 +39,10 @@ s'écrivent dans la politique, un fichier lisible, versionné et relu comme du c
    (M13.8) proposera ce brouillon automatiquement.
 2. **Déclarer chaque serveur légitime** (section `serveurs`) : nom, `noms_dns`,
    port, adresse IP si elle est fixe, et un **responsable joignable**. Un serveur
-   sans responsable ne devrait pas être déclaré.
+   sans responsable ne devrait pas être déclaré. **Donnez l'adresse IP dès qu'elle
+   est fixe** : avec `ip`, le serveur n'est reconnu que par cette adresse ; sans
+   `ip`, il est reconnu par ses `noms_dns`, or le nom est écrit par le client et
+   peut donc être imité. `localhost` n'identifie jamais un serveur.
 3. **Déclarer vos domaines internes** (`domaines_internes`). Sans eux, le rebinding
    est inutilisable (tout nom interne alerte). Ne mettez `noms_courts_internes:
    true` que si vos postes utilisent réellement des noms courts.

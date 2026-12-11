@@ -11,7 +11,7 @@ import proxy_parser as pp
 from politique import Politique
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-AMONT = "172.20.10.40:6400"          # serveur déclaré (port 6400) dans la politique
+AMONT = "172.20.10.41:6400"          # serveur déclaré (port 6400) dans la politique
 HOTE = "sentinel-target-mcp-2026"    # nom déclaré pour ce serveur
 
 
@@ -110,7 +110,7 @@ def test_aucune_valeur_d_authentification(tmp_path):
 
 def test_serveur_identifie_en_amont(tmp_path):
     a = analyser(tmp_path)[0]
-    assert (a["serveur_ip"], a["serveur_port"]) == ("172.20.10.40", 6400)
+    assert (a["serveur_ip"], a["serveur_port"]) == ("172.20.10.41", 6400)
 
 
 # --- M9.0 : requêtes refusées par le proxy lui-même (Host inconnu -> 421) ---

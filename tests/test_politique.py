@@ -30,15 +30,38 @@ def pol():
     return Politique.charger(POLITIQUE)
 
 
-def test_identification_par_nom_et_port(pol):
-    assert pol.entree_pour("10.9.9.9", 6400, {"localhost:6400"})["nom"] == "capteurs-atelier"
-    # Même nom, autre port : ce n'est pas le même serveur.
-    assert pol.entree_pour("10.9.9.9", 6401, {"localhost:6401"}) is None
+IP_2026 = "172.20.10.41"      # adresse fixe de target-mcp-2026 (docker-compose.yml)
+
+
+def test_identification_par_nom_et_port():
+    """Une entrée SANS IP reste reconnue par son nom, et seulement sur son port."""
+    p = Politique({"serveurs": [{"nom": "dhcp", "noms_dns": ["mcp.interne"], "port": 6400}]})
+    assert p.entree_pour("10.9.9.9", 6400, {"mcp.interne:6400"})["nom"] == "dhcp"
+    assert p.entree_pour("10.9.9.9", 6401, {"mcp.interne:6401"}) is None
 
 
 def test_host_usurpe_ne_rend_pas_un_serveur_declare_non_declare(pol):
-    hosts = {"evil.attacker.example:6400", "localhost:6400"}
-    assert pol.entree_pour("10.9.9.9", 6400, hosts) is not None
+    # L'IP déclarée suffit, même si le seul Host vu est celui de l'attaquant...
+    assert pol.entree_pour(IP_2026, 6400, {"evil.attacker.example:6400"}) is not None
+    # ... et, sans IP déclarée, un nom légitime parmi des Host usurpés suffit.
+    p = Politique({"serveurs": [{"nom": "dhcp", "noms_dns": ["mcp.interne"], "port": 6400}]})
+    assert p.entree_pour("10.9.9.9", 6400, {"evil.attacker.example", "mcp.interne"})
+
+
+@pytest.mark.parametrize("host", ["localhost:6400", "sentinel-target-mcp-2026:6400",
+                                  "127.0.0.1:6400"])
+def test_serveur_fantome_avec_host_declare_reste_non_declare(pol, host):
+    """Audit du 2026-12-10, constat 3 : le Host est écrit par le CLIENT. Un serveur
+    fantôme, à une autre adresse, ne doit pas hériter d'une entrée déclarée."""
+    assert pol.entree_pour("10.9.9.9", 6400, {host}) is None
+    a = alertes_serveurs_non_declares(pol, {("10.9.9.9", 6400): {host}}, "t")
+    assert [x["type"] for x in a] == ["SERVEUR_NON_DECLARE"]
+
+
+def test_localhost_nidentifie_jamais_un_serveur():
+    """Même une entrée sans IP ne peut pas être reconnue par « localhost »."""
+    p = Politique({"serveurs": [{"nom": "x", "noms_dns": ["localhost"], "port": 6400}]})
+    assert p.entree_pour("10.9.9.9", 6400, {"localhost:6400"}) is None
 
 
 def test_ip_fixe_prioritaire():
@@ -47,7 +70,7 @@ def test_ip_fixe_prioritaire():
 
 
 def test_outils_et_versions(pol):
-    e = pol.entree_pour("x", 6400, {"localhost"})
+    e = pol.entree_pour(IP_2026, 6400, {"localhost"})
     assert pol.outil_autorise(e, "lire_capteur")
     assert not pol.outil_autorise(e, "arreter_ligne")
     assert pol.version_autorisee("2026-07-28")
@@ -57,7 +80,7 @@ def test_outils_et_versions(pol):
 
 def test_serveur_non_declare(pol):
     a = alertes_serveurs_non_declares(
-        pol, {("1.2.3.4", 6400): {"localhost:6400"}, ("1.2.3.5", 7777): {"x"}}, "t")
+        pol, {(IP_2026, 6400): {"localhost:6400"}, ("1.2.3.5", 7777): {"x"}}, "t")
     assert [(x["serveur_port"], x["type"]) for x in a] == [(7777, "SERVEUR_NON_DECLARE")]
 
 
