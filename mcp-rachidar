@@ -767,8 +767,8 @@ def _saisir_dans_une_fenetre(nom):
 def cmd_mot_de_passe(a):
     """Mot de passe oublié, depuis l'ordinateur où l'outil est installé.
 
-    Pourquoi c'est sûr : il faut déjà la session de la personne qui a installé l'outil. Elle
-    possède le fichier des comptes : cette commande ne lui donne aucun pouvoir de plus."""
+    Depuis l'icône, le mot de passe de l'ORDINATEUR est exigé : un écran laissé ouvert ne doit
+    pas suffire. Dans un terminal, non : qui en dispose peut déjà modifier le fichier des comptes."""
     global FENETRES
     FENETRES = bool(getattr(a, "fenetre", False))
     sys.path.insert(0, os.path.join(RACINE, "dashboard"))
@@ -776,6 +776,9 @@ def cmd_mot_de_passe(a):
     noms = comptes()
     if not noms:
         return _prevenir("Aucun compte pour l'instant : cliquez sur l'icône pour créer le premier.",
+                         erreur=True) or 1
+    if FENETRES and not securite.identite_confirmee():
+        return _prevenir("Le mot de passe de l'ordinateur n'a pas été confirmé : rien n'a été changé.",
                          erreur=True) or 1
     nom = a.nom or (noms[0] if len(noms) == 1 else None)
     en_fenetre = FENETRES and shutil.which("zenity")

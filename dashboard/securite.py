@@ -21,6 +21,8 @@ import json
 import os
 import re
 import secrets
+import shutil
+import subprocess
 import threading
 import time
 from functools import wraps
@@ -223,26 +225,50 @@ class Comptes:
             self.echecs.pop(("compte", nom), None)
 
 
+def identite_confirmee():
+    """Le mot de passe de l'ordinateur, demandé par la fenêtre du SYSTÈME (pkexec).
+
+    On ne fait exécuter que « true », qui ne fait rien : seule la réponse oui ou non nous
+    intéresse. L'outil ne voit jamais ce mot de passe."""
+    vrai = shutil.which("true")
+    if not vrai or not shutil.which("pkexec"):
+        return False
+    try:
+        return subprocess.run(["pkexec", vrai], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=120).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 class CodeEcran:
     """Code à usage unique affiché sur l'écran de la machine (mot de passe oublié).
 
-    L'équivalent local du code reçu par e-mail : le lire prouve qu'on est devant la session
-    de la personne qui a installé l'outil. Elle possède déjà le fichier des comptes : ce
-    chemin ne donne aucun pouvoir de plus. Un seul code à la fois, 5 minutes, 5 essais."""
+    Être devant l'écran ne suffit PAS : un ordinateur laissé ouvert aurait suffi pour prendre
+    le compte (remarque d'AGRO, 2026-12-16). Le code n'est montré qu'après le mot de passe de
+    l'ORDINATEUR (identite_confirmee). Un seul code à la fois, 5 minutes, 5 essais."""
     DUREE, ESSAIS, PAUSE = 5 * 60, 5, 30
 
     def __init__(self):
         self._verrou = threading.Lock()
         self._code, self._fin, self._essais, self._dernier = None, 0.0, 0, -1e9
 
+    def annuler(self):
+        with self._verrou:
+            self._code = None
+
+    def activer(self):
+        """Le code vient d'être montré : il devient utilisable, pour 5 minutes."""
+        with self._verrou:
+            self._fin = time.monotonic() + self.DUREE
+
     def nouveau(self):
-        """Code neuf, ou None si le précédent date de moins de 30 s (pas de pluie de fenêtres)."""
+        """Code neuf, INUTILISABLE avant activer(), ou None si le précédent date de moins de 30 s (pas de pluie de fenêtres)."""
         with self._verrou:
             maintenant = time.monotonic()
             if maintenant - self._dernier < self.PAUSE:
                 return None
             self._code = f"{secrets.randbelow(10 ** 6):06d}"
-            self._fin, self._essais, self._dernier = maintenant + self.DUREE, 0, maintenant
+            self._fin, self._essais, self._dernier = -1e9, 0, maintenant
             return self._code
 
     def verifier(self, propose):

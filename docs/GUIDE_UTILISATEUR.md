@@ -128,7 +128,7 @@ valeur conseillée.
 
 | Ce que vous voyez | Ce qu'il faut faire |
 |---|---|
-| Mot de passe oublié | sur la page de connexion, **Mot de passe oublié ?** |
+| Mot de passe oublié | sur la page de connexion, **Mot de passe oublié ?** ; l'ordinateur demande d'abord son propre mot de passe |
 | « Trop d'essais » | attendez le temps indiqué |
 | La page ne s'ouvre pas | clic droit sur l'icône, **Arrêter**, puis double-clic |
 | « Permission denied » en lançant `./mcp-rachidar` | `chmod +x mcp-rachidar` |

@@ -24,8 +24,9 @@
     {% else %}
     <h1>Mot de passe oublié ?</h1>
     {% if etape == "demande" %}
-    <p class="intro">Un code à 6 chiffres va s'afficher dans une petite fenêtre, sur l'écran de
-      l'ordinateur où MCP-RachiDAR est installé. Votre nom d'utilisateur y sera aussi rappelé.</p>
+    <p class="intro">Votre ordinateur va d'abord demander SON mot de passe, celui de votre session :
+      ainsi, quelqu'un qui passe devant un écran resté ouvert ne peut pas prendre votre compte. Un code à
+      6 chiffres et votre nom d'utilisateur s'afficheront ensuite.</p>
     <form method="post" action="/mot-de-passe-oublie/code">
       <input type="hidden" name="jeton_csrf" value="{{ jeton_csrf }}">
       {% if erreur %}<div class="erreur" role="alert">{{ erreur }}</div>{% endif %}
@@ -33,8 +34,8 @@
     </form>
     <a class="lien-oubli" href="/mot-de-passe-oublie?secours=1">Essayer autrement : j'ai un code de secours</a>
     {% else %}
-    <p class="intro">{% if etape == "code" %}Le code est affiché dans une fenêtre sur votre écran. Il est
-      valable 5 minutes.{% else %}Entrez le code de secours que vous avez noté à la création de votre
+    <p class="intro">{% if etape == "code" %}Tapez le mot de passe de l'ordinateur dans la fenêtre du système (elle est
+      parfois derrière celle-ci). Le code s'affiche ensuite. Il est valable 5 minutes.{% else %}Entrez le code de secours que vous avez noté à la création de votre
       compte.{% endif %}</p>
     <form method="post" action="/mot-de-passe-oublie">
       <input type="hidden" name="jeton_csrf" value="{{ jeton_csrf }}">

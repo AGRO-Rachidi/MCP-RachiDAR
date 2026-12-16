@@ -6,6 +6,7 @@ essais de l'auto-pentest (M10.6) les rejouent contre le vrai serveur.
 import os
 import re
 import sys
+import time
 
 import pytest
 
@@ -457,7 +458,46 @@ def ecran(tdb, monkeypatch):
     monkeypatch.setattr(tdb.shutil, "which", lambda _x: "/usr/bin/zenity")
     monkeypatch.setattr(tdb, "montrer_code", vus.append)
     monkeypatch.setattr(tdb, "codes_ecran", tdb.sec.CodeEcran())
+    monkeypatch.setattr(tdb.sec, "identite_confirmee", lambda: True)   # jamais de vraie fenêtre système
     return vus
+
+
+def patienter(condition):
+    for _ in range(100):
+        if condition():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def test_sans_le_mot_de_passe_de_l_ordinateur_pas_de_code(tdb, ecran, monkeypatch):
+    """Remarque d'AGRO : un passant devant un écran resté ouvert prenait le compte."""
+    code = []
+    vrai = tdb.codes_ecran.nouveau
+    monkeypatch.setattr(tdb.codes_ecran, "nouveau", lambda: code.append(vrai()) or code[-1])
+    fini = []
+    monkeypatch.setattr(tdb.sec, "identite_confirmee", lambda: fini.append(1) and False)
+    c = tdb.app.test_client()
+    jeton, entetes = ouvrir_formulaire(c, "/mot-de-passe-oublie")
+    envoyer(c, "/mot-de-passe-oublie/code", entetes, jeton_csrf=jeton)
+    assert patienter(lambda: fini and tdb.codes_ecran._code is None)
+    assert ecran == []
+    # Même en devinant le bon code, il ne vaut rien.
+    r = envoyer(c, "/mot-de-passe-oublie", entetes, nom="analyste1", code=code[0], jeton_csrf=jeton, etape="code",
+                mot_de_passe="nouveau-mot-de-passe", confirmation="nouveau-mot-de-passe")
+    assert r.status_code == 401
+
+
+@pytest.mark.parametrize("code_retour,attendu", [(0, True), (126, False), (127, False)])
+def test_identite_confirmee_ne_croit_que_le_systeme(tdb, monkeypatch, code_retour, attendu):
+    import types
+    vues = []
+    monkeypatch.setattr(tdb.sec.shutil, "which", lambda x: "/usr/bin/" + x)
+    monkeypatch.setattr(tdb.sec.subprocess, "run",
+                        lambda cmd, **_k: vues.append(cmd) or types.SimpleNamespace(returncode=code_retour))
+    assert tdb.sec.identite_confirmee() is attendu and vues == [["pkexec", "/usr/bin/true"]]
+    monkeypatch.setattr(tdb.sec.shutil, "which", lambda _x: None)
+    assert tdb.sec.identite_confirmee() is False                 # programme absent : refus, pas passe-droit
 
 
 def test_mot_de_passe_oublie_tout_dans_la_page(tdb, ecran):
@@ -466,6 +506,7 @@ def test_mot_de_passe_oublie_tout_dans_la_page(tdb, ecran):
     assert 'href="/mot-de-passe-oublie"' in c.get("/connexion", headers=PAGE).get_data(as_text=True)
     jeton, entetes = ouvrir_formulaire(c, "/mot-de-passe-oublie")
     page = envoyer(c, "/mot-de-passe-oublie/code", entetes, jeton_csrf=jeton).get_data(as_text=True)
+    assert patienter(lambda: ecran)
     assert len(ecran) == 1 and re.fullmatch(r"[0-9]{6}", ecran[0]) and ecran[0] not in page
     champs = dict(jeton_csrf=jeton, etape="code", mot_de_passe="nouveau-mot-de-passe",
                   confirmation="nouveau-mot-de-passe")
@@ -484,12 +525,15 @@ def test_code_ecran_cinq_essais_duree_et_pause(tdb, monkeypatch):
     monkeypatch.setattr(tdb.sec.time, "monotonic", lambda: horloge[0])
     c = tdb.sec.CodeEcran()
     code = c.nouveau()
+    assert not c.verifier(code)                                  # pas encore montré : sans valeur
+    c.activer()
     assert c.nouveau() is None                                   # pas de pluie de fenêtres
     faux = "000000" if code != "000000" else "111111"
     assert not any(c.verifier(faux) for _ in range(5))
     assert not c.verifier(code)                                  # mort après 5 essais
     horloge[0] += 31
     code = c.nouveau()
+    c.activer()
     horloge[0] += 301
     assert not c.verifier(code)                                  # périmé
 

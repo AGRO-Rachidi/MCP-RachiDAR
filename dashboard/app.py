@@ -22,6 +22,7 @@ import csv
 import io
 import shutil
 import subprocess
+import threading
 import ipaddress
 from pathlib import Path
 from collections import Counter
@@ -298,6 +299,7 @@ def ecran_disponible():
     été ouvert depuis le bureau (variable posée par ./mcp-rachidar) et si la demande vient de
     cette machine : un collègue distant ne doit pas ouvrir des fenêtres sur le serveur."""
     return (os.environ.get("MCP_RACHIDAR_BUREAU") == "oui" and bool(shutil.which("zenity"))
+            and bool(shutil.which("pkexec"))
             and sec.adresse_normalisee(request.remote_addr or "?") == "locale")
 
 
@@ -326,9 +328,19 @@ def code_a_l_ecran():
     if code is None:
         return page_oubli("demande", "Un code vient d'être affiché. Attendez 30 secondes avant d'en "
                                      "demander un autre.")
+    threading.Thread(target=montrer_apres_verification, args=(code,), daemon=True).start()
+    return page_oubli("code")
+
+
+def montrer_apres_verification(code):
+    """Le code ne s'affiche qu'à qui connaît le mot de passe de l'ordinateur."""
+    if not sec.identite_confirmee():
+        codes_ecran.annuler()
+        JOURNAL_SECURITE.ecrire("code_ecran_refuse")
+        return
+    codes_ecran.activer()
     montrer_code(code)
     JOURNAL_SECURITE.ecrire("code_affiche_a_l_ecran")
-    return page_oubli("code")
 
 
 @app.route("/mot-de-passe-oublie", methods=["GET", "POST"])

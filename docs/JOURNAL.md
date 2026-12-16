@@ -1772,6 +1772,15 @@ tcpdump (`setcap`), car tous les comptes de la machine pourraient alors écouter
 au passage : un Ctrl-C pendant une analyse perdait le fichier en cours sans le dire ; annuler le mot
 de passe aurait vidé les résultats précédents.
 
+### Mot de passe oublié : l'écran seul ne suffit plus
+L'auteur a jugé dangereux d'afficher un code et le nom d'utilisateur à l'écran. Il avait raison : une
+personne passant devant un ordinateur laissé ouvert pouvait prendre le compte en trente secondes. Notre
+argument (« elle possède déjà les fichiers ») était vrai pour un expert dans un terminal, pas pour un
+passant. Le code ne s'affiche maintenant qu'après le mot de passe de l'ordinateur, demandé par le système
+(`pkexec`). Reste vrai : qui contrôle la session ET sait modifier les fichiers de l'outil peut se
+donner un compte ; verrouiller son écran reste nécessaire. Un compte système non administrateur ne
+peut pas passer par là : il lui reste le code de secours. Fenêtre réelle non essayée par l'assistant.
+
 ### Choix : journal de la sonde active non signé (H4)
 Le rapport proposait de le signer. Écarté : la personne visée (un administrateur malveillant) peut
 lire la clé. Le nombre d'échanges écartés s'affiche donc dans le bandeau, avec les adresses.
