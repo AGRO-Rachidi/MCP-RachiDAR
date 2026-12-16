@@ -1,108 +1,119 @@
-% Section 1 : introduction (version 3, 2026-12-10), réécrite selon
-% docs/GUIDE_STYLE_ARTICLE.md (11 introductions de USENIX Security, CCS, NDSS, S&P).
-% Version française : article/relecture_fr/01_introduction_fr.md. Chaque chiffre renvoie
-% à une mesure du dépôt (docs/EVALUATION.md, docs/PERFORMANCES.md, docs/EXP_EPHEMERITE.md).
+% Section 1 : introduction (version 4, 2026-12-15), réécrite d'après l'étude de style
+% mesures/m11/etude/SYNTHESE.md : ouverture sur un fait daté, récit des choix et des
+% surprises, une seule formulation de la primauté, rythme varié, pas de maximes.
+% Version française : article/relecture_fr/01_introduction_fr.md. Chiffres inchangés
+% par rapport à la version 3 ; sources : docs/EVALUATION.md, docs/PERFORMANCES.md,
+% docs/EXP_EPHEMERITE.md, section 7 (tableau tab:volume et sec:eval-servers).
 \section{Introduction}
 \label{sec:intro}
 
-AI applications connect to external tools and data through the Model Context Protocol
-(MCP)~\cite{mcp-spec-2026}. An MCP server exposes a set of tools that an AI agent can
-list and invoke with JSON-RPC requests, usually over HTTP. Nothing in the protocol
-requires a server to be registered or approved before clients use it. Flaws in widely
-used MCP software show what an exposed server can cost. For example, the proxy of MCP
-Inspector, the official debugging tool, did not authenticate requests from its client,
-so an unauthenticated request could launch MCP commands and execute code on the host
-(CVE-2025-49596)~\cite{cve-2025-49596}. Similarly, HTTP servers built with the official
-TypeScript SDK before version 1.24.0 did not enable DNS rebinding protection by default,
-which let a malicious web page reach an unauthenticated local server through the
-victim's browser (CVE-2025-66414)~\cite{cve-2025-66414}.
+In 2025, a flaw in MCP Inspector, the official debugging tool of the Model Context
+Protocol (MCP), showed how little it takes to expose a machine. Its local proxy did not
+authenticate the client that talked to it, so an unauthenticated request could make it
+launch commands and execute code on the developer's host
+(CVE-2025-49596)~\cite{cve-2025-49596}. The same year, HTTP servers built with the
+official TypeScript SDK before version 1.24.0 turned out to leave DNS rebinding
+protection off by default; a web page open in the victim's browser could then reach an
+unauthenticated server running on that machine (CVE-2025-66414)~\cite{cve-2025-66414}.
 
-Exposure of this kind is common on the Internet. Zhou et~al.\ validated 7{,}973 live
-remote MCP servers and found that 40.55\% of them required no
-authentication~\cite{zhou2026firstmeasurement}. Padilla reports that 41.6\% of the
-confirmed servers had disappeared between two measurement campaigns three days
-apart~\cite{padilla2026exposed}, which makes periodic scanning a poor way to keep track
-of them. Inside organizations, the same servers appear without the security team's
-knowledge. The OWASP MCP Top~10 lists these \emph{shadow MCP servers} as a risk of
-their own~\cite{owasp-mcp-top10}, and the MCP-38 taxonomy includes unauthorized
-servers among its 38 threats~\cite{shen2026mcp38}.
+MCP is how AI applications reach external tools and data~\cite{mcp-spec-2026}. A server
+exposes tools; an AI agent lists them and calls them with JSON-RPC requests, usually over
+HTTP. Starting a server takes one command, and nothing in the protocol asks anyone to
+register or approve it. On the public Internet this freedom is often used carelessly. Of
+the 7{,}973 live remote servers that Zhou et~al.\ validated, 40.55\% required no
+authentication~\cite{zhou2026firstmeasurement}, and Padilla found that 41.6\% of the
+confirmed servers had disappeared between two campaigns run three days
+apart~\cite{padilla2026exposed}. Inside companies, developers and other employees start
+such servers without telling the security team. The OWASP MCP Top~10 lists these
+\emph{shadow MCP servers} as a risk in their own right~\cite{owasp-mcp-top10}, and the
+MCP-38 taxonomy counts unauthorized servers among its 38 threats~\cite{shen2026mcp38}.
 
-A security operations center (SOC) therefore needs to know which MCP servers run on its
-network, who uses them, and how they are exposed. Existing work answers these questions
-only in part. Endpoint detectors inspect the processes and configuration files of the
-machines they instrument~\cite{canale2026shadowai,li2026adr}, so a server running in a
-container, a virtual machine or an unmanaged host escapes them. Commercial gateways
-identify MCP in the traffic they relay, but only after TLS
-inspection~\cite{cloudflare-mcp-blog}, and measurement studies probe public servers from
-the Internet~\cite{zhou2026firstmeasurement,padilla2026exposed}. Open-source signatures
-for Zeek and Suricata now match MCP requests in clear
-HTTP~\cite{threatdefence-agentic,theori-aipt}, and a developer tool sniffs MCP messages
-on a local interface for debugging~\cite{mcphawk}. These signatures target the
-session-based epoch and specific attack tools. None of them recognizes the stateless
-2026-07-28 revision, checks traffic against the organization's own policy, or reports
-an evaluation on third-party traffic.
+A security operations center (SOC) therefore wants answers to three plain questions:
+which MCP servers run on our network, who talks to them, and how exposed are they?
+Several kinds of tools answer part of this. Endpoint detectors read the processes and
+configuration files of the machines they are installed on~\cite{canale2026shadowai,li2026adr};
+a server inside a container, a virtual machine or an unmanaged laptop escapes them.
+Commercial gateways recognize MCP in the traffic they relay, after decrypting
+it~\cite{cloudflare-mcp-blog}. Measurement studies probe public servers from the
+Internet~\cite{zhou2026firstmeasurement,padilla2026exposed}. The closest work is a set of
+open-source Zeek and Suricata signatures that match MCP requests in clear
+HTTP~\cite{threatdefence-agentic,theori-aipt}, together with MCPHawk, which sniffs MCP
+messages on a local interface to help developers debug~\cite{mcphawk}. Those signatures
+were written for the older, session-based version of the protocol and for specific attack
+tools; as far as we could find, none of them recognizes the stateless 2026-07-28
+revision, compares traffic with what the organization has allowed, or reports results on
+traffic its authors did not generate.
 
-We observe that MCP can be read directly from network traffic wherever HTTP is in clear
-or is terminated at a point the SOC already monitors. Every request names its JSON-RPC
-method in the body, and revision 2026-07-28 of the protocol repeats the method and its
-target in HTTP headers. A passive sensor at an existing monitoring point can therefore
-see which clients talk to which MCP servers, including servers that no endpoint agent
-knows about, without installing anything on either side.
+Our starting point was a simple observation. Wherever HTTP travels in clear, or is
+decrypted at a point the SOC already watches (a reverse proxy, for instance), MCP can be
+read on the wire. Every request names its JSON-RPC method in the body, and revision
+2026-07-28 even repeats the method and its target in HTTP headers. A sensor on an existing
+monitoring point can therefore see which clients use which MCP servers, including
+servers that no endpoint agent knows about, without installing anything on either side.
+The name of our tool comes from this idea: by default, MCP-RachiDAR behaves like a
+passive radar and only listens.
 
-Building such a sensor raises four challenges. First, two protocol epochs coexist.
-Revisions up to 2025-11-25 open sessions with an \texttt{initialize} handshake, whereas
-revision 2026-07-28 is stateless, and other protocols also use JSON-RPC. Second, when the
-headers and the body of a request disagree, an intermediary that trusts the headers and
-a server that executes the body act on different requests. Third, normal protocol
-behavior resembles attack traffic. The \texttt{401} response that starts every OAuth
-flow, for instance, looks like a failed intrusion, and a naive detector floods analysts
-with such alerts. Fourth, a passive sensor cannot see a server that receives no traffic.
+Turning the observation into a sensor that an analyst can trust took more work than we
+expected. Two versions of the protocol coexist, one that opens a session with an
+\texttt{initialize} handshake and one that keeps no state at all, and other software,
+such as language servers and agent-to-agent protocols, also speaks JSON-RPC. Headers and
+body can disagree; when they do, an intermediary that trusts the headers and a server that
+executes the body act on two different requests. Normal behavior also looks like an
+attack. The \texttt{401} response that opens every OAuth flow resembles a failed
+intrusion. Repetition makes it worse: during a 30-minute live demonstration on traffic we
+generated, our sensors recorded 179 raw detections, far more than an analyst can read,
+and most of them repeated a problem already seen on the same server. Finally, a passive
+sensor cannot see a server that nobody uses.
 
-We present MCP-RachiDAR, an open-source sensor and governance layer for MCP. By default, like a passive radar,
-it detects targets without emitting any signal. Two passive
-sensors, a packet-capture analyzer and a Zeek package, apply one set of rules to both
-protocol epochs. They compare the method and target in the headers with those in the
-body, and report both the attempt and its acceptance. A finding model then sorts every
-raw detection into one of three cases: a weakness of the server, an attempt by a client,
-or normal behavior that only updates the inventory. A declarative policy lets the SOC
-state which servers, tools and protocol versions it allows. Finally, a read-only active
-probe and an endpoint inventory based on osquery cover what passive observation misses,
-and we measure the blind spots of each source.
+MCP-RachiDAR is our answer to these four problems. Two passive sensors, one that reads
+packet captures and one packaged for Zeek, apply the same rules to both protocol versions.
+They compare the method and target announced in the headers with those in the body, and
+report both the attempt and whether the server accepted it. A finding model then turns raw
+detections into findings of three kinds (a weakness of a server, an attempt by a client,
+or normal behavior that only updates the inventory); the 179 detections of the
+demonstration became six findings. A short policy file states which servers, tools and
+protocol versions the organization allows. For what listening cannot reveal, an optional
+read-only probe and an osquery inventory of workstations fill part of the gap, and we
+measure what each of these sources misses.
 
-We evaluate MCP-RachiDAR on a labeled corpus that includes traffic from official SDK
-clients, on two third-party traffic captures recorded before MCP existed, and on ten
-third-party servers from the official MCP registry. Both sensors produce the expected
-detections on all 48 corpus flows, with and without a policy. On the third-party
-captures they raise no false positive. The first capture revealed defects that we
-fixed, and the second, held out until then, required no further change. With our
-package, Zeek processed a replayed capture at about 175~Mb/s on a single
-commodity machine, and the package added no measurable overhead. The finding model
-still reports 33 of the 36 real problems flagged by raw detections on our datasets, and we
-explain the three it loses. The official
-OAuth flow produces no authentication finding, and no finding at all once the server is
-declared in the policy. The official Python and TypeScript SDKs reject requests whose headers and
-body disagree, as the specification requires, while a non-conformant server that we wrote
-for the experiment executes them. Both sensors report the attempt and its acceptance.
-Passive monitoring does lose on idle servers. It never finds a server that receives no
-request, whereas a periodic scan finds such a server in 61.3\% of our simulation runs,
-so we recommend hybrid discovery.
+We evaluated the tool on three kinds of data and kept our own traffic apart from other
+people's. The first is a labeled corpus of 48 flows that we generated in our laboratory,
+including traffic from the official SDK clients; both sensors produce the expected
+detections on all 48, with and without a policy. The second consists of two captures that
+a third party recorded before MCP existed. The first capture exposed defects in our code,
+which we fixed. We had kept the second one aside, and on it the corrected sensors raised no
+false positive without any further change. The third is a set of ten servers taken from
+the official MCP registry: both sensors recognized all ten, and three of them, listening on
+every network interface, answered any machine without authentication.
 
-In summary, we make the following contributions:
+Some results surprised us. The official Python and TypeScript SDKs reject a request whose
+headers and body disagree, as the specification requires, whereas a non-conformant server
+that we wrote for the experiment executes it; both sensors report the attempt and its
+acceptance. The finding model hides less than we feared, since it still reports 33 of the
+36 real problems that raw detections flag on our datasets, and the three it loses all
+come from one product. Zeek with our package processed a replayed capture at about
+175~Mb/s on one old laptop, and we could not tell the package's overhead apart from
+measurement noise. Passive monitoring does lose in one situation. In our simulations it
+never finds a server that receives no request, while a periodic scan finds such a server
+in 61.3\% of runs, so we recommend combining the two.
+
+Our contributions are the following.
 \begin{itemize}
-\item We build, to our knowledge, the first open-source passive sensor that recognizes
-both MCP protocol epochs, including the stateless 2026-07-28 revision, and checks the
-observed traffic against a declarative policy. Its Zeek package adds no measurable
-overhead (Section~\ref{sec:eval}).
-\item We detect header/body desynchronization in MCP and measure how implementations
-handle it (Sections~\ref{sec:design} and~\ref{sec:eval}).
-\item We design a finding model that separates server weaknesses, client attempts and
+\item To our knowledge, MCP-RachiDAR is the first open-source passive sensor that
+recognizes both MCP protocol epochs, including the stateless 2026-07-28 revision, and
+checks the observed traffic against a declarative policy. Its Zeek package adds no
+measurable overhead (Sections~\ref{sec:design} and~\ref{sec:eval}).
+\item We show how to detect header/body desynchronization in MCP and measure how real
+implementations handle it (Sections~\ref{sec:desync} and~\ref{sec:eval-desync}).
+\item We propose a finding model that separates server weaknesses, client attempts and
 normal protocol behavior, and we measure what it hides: 3 of 36 real problems in our
-datasets, all in one product (Sections~\ref{sec:design} and~\ref{sec:eval}).
-\item We measure the coverage of passive, active and endpoint discovery, and quantify
-with a sensitivity analysis when passive monitoring loses (Section~\ref{sec:eval}).
+datasets, all in one product (Sections~\ref{sec:findings} and~\ref{sec:eval-findings}).
+\item We measure the coverage of passive, active and endpoint discovery and quantify,
+with a sensitivity analysis, when passive monitoring loses
+(Sections~\ref{sec:hybrid} and~\ref{sec:eval-coverage}).
 \end{itemize}
-We also report side findings on the MCP ecosystem (Section~\ref{sec:side}) and the hardening of the
-tool itself (Section~\ref{sec:toolsec}).
+We also report side findings on the MCP ecosystem (Section~\ref{sec:side}) and on how we
+attacked and hardened the tool itself (Section~\ref{sec:toolsec}).
 
 \paragraph{Availability}
 The code, the labeled corpus and the evaluation scripts are publicly available.
