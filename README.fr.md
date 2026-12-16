@@ -2,7 +2,8 @@
 
 English: [README.md](README.md) · Pour UTILISER l'outil : [Guide utilisateur](docs/GUIDE_UTILISATEUR.md)
 
-Ce document décrit le projet de recherche en détail.
+Ce document décrit le projet de recherche en détail. Pour essayer l'outil, aucune commande à retenir :
+`./mcp-rachidar icone` pose une icône, et tout le reste se fait par boutons dans la page.
 
 Détection réseau des serveurs MCP vulnérables pour analystes SOC
 

@@ -23,14 +23,17 @@ Linux, Python 3.10 or later (tested on 3.12), about 60 MB of disk. No Docker nee
 ```bash
 git clone https://github.com/AGRO-Rachidi/MCP-RachiDAR.git && cd MCP-RachiDAR
 ./mcp-rachidar installer      # one-time setup
-./mcp-rachidar demo           # see it work on a sample capture
-./mcp-rachidar tableau        # open the dashboard: http://127.0.0.1:5000
+./mcp-rachidar lancer         # open the dashboard (or double-click the icon)
 ```
+
+Then everything is a click: see a demo, drop a capture file, say what is allowed, invite colleagues.
+The same actions exist on the command line:
 
 | You want to | Command |
 |---|---|
+| See it work on a sample capture | `./mcp-rachidar demo` |
 | Analyze a capture file | `./mcp-rachidar analyser capture.pcap` |
-| Watch a network card live | `./mcp-rachidar surveiller eth0` |
+| Watch a network card live | “Surveiller en direct” button, or `./mcp-rachidar surveiller eth0` |
 | Say what is allowed on your network | `./mcp-rachidar politique creer` |
 | Check your policy for mistakes | `./mcp-rachidar politique verifier` |
 | Send findings to a SIEM (Wazuh) | `./mcp-rachidar siem` ([docs/WAZUH.md](docs/WAZUH.md)) |

@@ -26,13 +26,16 @@ def test_api_constats(tmp_path, monkeypatch):
     monkeypatch.setattr(a, "LOG_ALERTES", journal)
     monkeypatch.setattr(a, "LOG_GRAPHE", tmp_path / "absent.log")
     monkeypatch.setattr(a, "neo4j_driver", lambda: None)
+    # Journal de sécurité dans un dossier jetable : jamais dans logs/ du projet.
+    monkeypatch.setattr(a, "JOURNAL_SECURITE", a.journal_securite.JournalSecurite(str(tmp_path / "securite.jsonl"), "cle-de-test"))
     c = a.app.test_client()
     # M10.2 : le tableau de bord exige une session ; rôle le plus faible (lecture).
     comptes = a.sec.Comptes(str(tmp_path / "comptes.json"))
     comptes.ajouter("test", "mot-de-passe-de-test", "lecteur")
     monkeypatch.setattr(a, "comptes", comptes)
     with c.session_transaction() as sess:
-        sess.update(utilisateur="test", role="lecteur", marque=comptes.etat("test")[1], jeton_csrf="j")
+        sid = a.sec.enregistrer_session_de_test("test")
+        sess.update(utilisateur="test", role="lecteur", marque=comptes.etat("test")[1], jeton_csrf="j", sid=sid)
     d = c.get("/api/constats").get_json()
     assert [k["probleme"] for k in d["constats"]] == ["ACCES_SANS_AUTH"]
     assert d["constats"][0]["cible"] == "172.20.10.41:6400" and d["evenements_bruts"] == 3

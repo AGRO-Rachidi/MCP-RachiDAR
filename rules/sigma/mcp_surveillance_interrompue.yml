@@ -1,0 +1,36 @@
+title: Période de trafic que la sonde MCP-RachiDAR n'a pas pu analyser
+id: 5f2a9c81-0e7d-4b46-a3c9-86d1f4b7e290
+status: experimental
+description: >
+    Constat : une fenêtre de capture a été abandonnée (trop de trafic). Surcharge
+    ordinaire, ou volontaire pour cacher une attaque.
+references:
+    - https://github.com/AGRO-Rachidi/MCP-RachiDAR/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-RachiDAR)
+date: 2026-12-16
+modified: 2026-12-16
+tags:
+    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
+    - attack.impact
+    - attack.t1499
+logsource:
+    product: mcp-rachidar
+    category: mcp-constat
+detection:
+    selection:
+        source: mcp-rachidar
+        categorie: constat
+        probleme: SURVEILLANCE_INTERROMPUE
+    condition: selection
+fields:
+    - derniere
+    - cible
+    - severite
+    - libelle
+    - appelants
+    - outils_appeles
+    - nb_evenements
+    - justification
+falsepositives:
+    - Pic de trafic légitime, sonde sous-dimensionnée
+level: high

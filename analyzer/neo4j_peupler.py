@@ -97,7 +97,7 @@ def peupler_depuis_alerte(tx, alerte):
         MERGE (s:MCPServer {ip: $ip, port: $port})
         ON CREATE SET
             s.premiere_detection       = $ts,
-            s.authentifie              = true,
+            s.authentifie              = null,   // inconnu tant que rien ne le prouve (L20)
             s.inventorie               = false,
             s.vulnerable_dns_rebinding = false,
             s.outils_exposes_sans_auth = false,
@@ -270,7 +270,7 @@ def traiter_serveur_observe(tx, evt):
         MERGE (s:MCPServer {ip: $ip, port: $port})
         ON CREATE SET
             s.premiere_detection       = $debut,
-            s.authentifie              = true,
+            s.authentifie              = null,   // inconnu tant que rien ne le prouve (L20)
             s.inventorie               = false,
             s.vulnerable_dns_rebinding = false,
             s.outils_exposes_sans_auth = false,
@@ -351,7 +351,7 @@ def traiter_serveur_poste(tx, evt):
         MERGE (s:MCPServer {ip: $ip, port: $port})
         ON CREATE SET
             s.premiere_detection       = $ts,
-            s.authentifie              = true,
+            s.authentifie              = null,   // inconnu tant que rien ne le prouve (L20)
             s.inventorie               = false,
             s.vulnerable_dns_rebinding = false,
             s.outils_exposes_sans_auth = false,
@@ -455,6 +455,10 @@ def traiter_constat(tx, c):
             tx.run("""MATCH (s:MCPServer {ip: $ip, port: $port})
                       SET s.vulnerabilites = [x IN coalesce(s.vulnerabilites, []) WHERE NOT x IN $ids] + $ids""",
                    ip=ip, port=int(port), ids=ids)
+        if c["probleme"] == "ACCES_SANS_AUTH":
+            # L20 : un passage précédent l'avait peut-être noté « protégé » ; il ne l'est plus.
+            tx.run("MATCH (s:MCPServer {ip: $ip, port: $port}) SET s.protege = false",
+                   ip=ip, port=int(port))
         if c["probleme"] == "SERVEUR_PROTEGE":
             # M9.7 : serveur noté « protégé » dans l'inventaire (aucune requête
             # sans jeton réussie, sinon cette entrée n'existe pas).

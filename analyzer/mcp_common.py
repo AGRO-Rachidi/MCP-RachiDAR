@@ -16,9 +16,12 @@ des dictionnaires. La lecture du réseau (scapy) reste dans mcp_fingerprint.py.
 """
 
 import bisect
+import unicodedata
 import zlib
 import json
 import os
+import codecs
+import ipaddress
 import re
 import sys
 
@@ -236,8 +239,28 @@ def _membre_json_rpc(d):
 
 
 def _texte_borne(valeur, maxi=200):
-    """Texte d'au plus `maxi` caractères, quel que soit le type reçu (M10, audit)."""
-    return valeur[:maxi] if isinstance(valeur, str) else str(valeur)[:maxi]
+    """Texte d'au plus `maxi` caractères, quel que soit le type reçu (M10, audit).
+
+    Pentest (L15) : les caractères de contrôle (Cc) et de mise en forme invisibles (Cf :
+    inversion du sens de lecture, espaces de largeur nulle) sont rendus VISIBLES (<U+202E>).
+    Les retirer en silence ferait passer « ec<invisible>ho » pour « echo »."""
+    t = valeur[:maxi] if isinstance(valeur, str) else str(valeur)[:maxi]
+    if t.isascii() and t.isprintable():
+        return t                                        # cas courant, sans coût
+    return "".join(f"<U+{ord(c):04X}>" if unicodedata.category(c) in ("Cc", "Cf", "Cs") else c
+                   for c in t)[:maxi]
+
+
+def _identite_bornee(info):
+    """clientInfo dont le nom et la version sont bornés (L15 : un nom de 150 000 caractères
+    était recopié deux fois par requête dans le journal)."""
+    if not isinstance(info, dict):
+        return {}
+    info = dict(info)
+    for cle, maxi in (("name", 200), ("version", 100)):
+        if cle in info and info[cle] is not None:
+            info[cle] = _texte_borne(info[cle], maxi)
+    return info
 
 
 def normaliser_rpc(rpc):
@@ -261,11 +284,11 @@ def normaliser_rpc(rpc):
             meta = params["_meta"] if isinstance(params["_meta"], dict) else {}
             meta = dict(meta)
             cle_ci = "io.modelcontextprotocol/clientInfo"
-            if cle_ci in meta and not isinstance(meta[cle_ci], dict):
-                meta[cle_ci] = {}
+            if cle_ci in meta:
+                meta[cle_ci] = _identite_bornee(meta[cle_ci])
             params["_meta"] = meta
-        if "clientInfo" in params and not isinstance(params["clientInfo"], dict):
-            params["clientInfo"] = {}
+        if "clientInfo" in params:
+            params["clientInfo"] = _identite_bornee(params["clientInfo"])
         if "name" in params:
             params["name"] = _texte_borne(params["name"])
         if "arguments" in params and not isinstance(params["arguments"], dict):
@@ -326,6 +349,36 @@ def extraire_json_rpc(corps):
             if _membre_json_rpc(data):
                 return data
     return None
+
+
+def extraire_tous_json_rpc(corps):
+    """TOUS les messages JSON-RPC 2.0 d'un corps : objet seul, lot (tableau) ou flux SSE.
+
+    Pentest du 2026-12-15 (L5) : ne retenir qu'UN membre d'un lot laissait passer les
+    autres. « [appel anodin, appel interdit] » montrait l'appel anodin, alors que le serveur
+    (SDK TypeScript 1.23.0, vérifié) exécutait les deux. Chaque membre est donc une requête.
+    """
+    if not corps:
+        return []
+    data, raison = _decoder(corps)
+    if raison == "profondeur":
+        partiel = _rpc_partiel(corps)
+        return [partiel] if partiel else []
+    if isinstance(data, list):
+        return [d for d in data if _membre_json_rpc(d)]
+    if _membre_json_rpc(data):
+        return [data]
+    membres = []
+    for ligne in corps.split("\n"):
+        ligne = ligne.strip()
+        if not ligne.startswith("data:"):
+            continue
+        data, raison = _decoder(ligne[5:].strip())
+        if raison == "profondeur":
+            data = _rpc_partiel(ligne[5:])
+        membres += [d for d in (data if isinstance(data, list) else [data])
+                    if _membre_json_rpc(d)]
+    return membres
 
 
 # ---------------------------------------------------------------------------
@@ -644,8 +697,19 @@ def version_obsolete(version, versions_autorisees):
 # Éphémérité : observation d'un serveur sur une fenêtre d'analyse
 # ---------------------------------------------------------------------------
 
+def evenement_ecartes(nombre, adresses):
+    """Échanges écartés car attribués à NOTRE sonde active (rapport humain, H4).
+
+    Le journal de la sonde est un simple fichier : qui peut l'écrire peut y inscrire son
+    propre trafic et devenir invisible. Le signer ne suffirait pas (la même personne lit la
+    clé). On rend donc la chose VISIBLE : le tableau de bord affiche ce nombre."""
+    from datetime import datetime, timezone
+    return {"timestamp": datetime.now(timezone.utc).isoformat(), "evenement": "ECHANGES_ECARTES",
+            "nombre": nombre, "adresses": sorted(adresses)[:20]}
+
+
 def evenement_serveur_observe(ip, port, ts_min, ts_max, nb_requetes, source,
-                              versions=(), epoques=(), declare=None):
+                              versions=(), epoques=(), declare=None, entree=None, reconnu_par=None):
     """Événement de graphe SERVEUR_OBSERVE, commun aux sondes PCAP et Zeek.
 
     Pourquoi : des travaux récents observent que des serveurs MCP exposés
@@ -673,6 +737,8 @@ def evenement_serveur_observe(ip, port, ts_min, ts_max, nb_requetes, source,
         # Vrai / faux si une politique était active, None sinon : l'inventaire
         # distingue ainsi "non déclaré" de "aucune politique appliquée".
         "declare": declare,
+        # H9 : quelle entrée de la politique, et sur quel critère (Politique.reconnaitre).
+        **({"entree": entree, "reconnu_par": reconnu_par} if entree else {}),
     }
 
 
@@ -686,74 +752,128 @@ def evenement_serveur_observe(ip, port, ts_min, ts_max, nb_requetes, source,
 # (6 795 octets, en transfer-encoding chunked) dans un autre. Lu paquet par
 # paquet, le corps était perdu, et avec lui la liste des 15 outils exposés.
 
-def reassembler_flux(segments):
-    """Reconstitue le flux d'octets d'UN sens d'une connexion TCP.
+def _resoudre(segments):
+    """Flux où, pour chaque octet, le PREMIER segment de la liste qui le porte gagne.
 
-    segments : liste de (seq, ts, octets). Renvoie (flux, reperes) où reperes
-    est une liste croissante de (position_dans_flux, ts) pour dater chaque
-    message par l'arrivée de son premier octet.
-
-    Recouvrements : une vraie retransmission (mêmes octets aux mêmes numéros
-    de séquence) est ignorée. Un recouvrement au contenu DIFFÉRENT est gardé
-    en plus, à la suite : c'est soit une capture forgée, soit une tentative
-    d'évasion de sonde (segments contradictoires, Ptacek et Newsham 1998).
-    Garder les deux versions évite qu'un attaquant choisisse celle que la
-    sonde verra. Un trou (paquet perdu à la capture) est simplement sauté.
-    """
-    flux, reperes = bytearray(), []
-    if not segments:
-        return b"", reperes
-
-    # Rebouclage des numéros de séquence (M4.6) : le compteur TCP est sur
-    # 32 bits et repasse par zéro après 2^32 - 1. Trier par numéro BRUT
-    # placerait les segments d'après le rebouclage avant ceux d'avant. On
-    # travaille donc sur un DÉCALAGE relatif au premier segment (celui de plus
-    # petit horodatage), calculé modulo 2^32 : les segments restent contigus à
-    # la traversée du rebouclage. Hypothèse (vraie pour MCP) : moins de 4 Go
-    # transférés dans un sens, donc le décalage reste sans ambiguïté.
-    MODULO = 1 << 32
-    base = min(segments, key=lambda x: x[1])[0]   # seq du plus petit ts
-    decale = lambda seq: (seq - base) % MODULO
-
-    blocs = []            # (offset_debut, position_dans_flux, longueur)
-    debuts = []           # offsets de début des blocs, croissants (recherche dichotomique)
-    prochain = None
-
-    def deja_recu(offset, n):
-        """Octets déjà placés pour [offset, offset+n), ou None si non couverts.
-
-        M10 (audit, constat 2) : les blocs sont créés par offsets croissants ; le seul
-        bloc qui peut couvrir `offset` est le dernier qui commence avant lui, trouvé par
-        dichotomie (avant : parcours de tous les blocs, coût quadratique)."""
-        i = bisect.bisect_right(debuts, offset) - 1
+    segments : [(décalage, ts, octets)] par ordre de priorité. Un trou (paquet perdu à la
+    capture) est sauté. Intervalles disjoints et triés : coût proche de n log n."""
+    debuts, blocs = [], []                    # blocs[i] = (début, fin, ts, octets)
+    for debut, ts, octets in segments:
+        fin, pos = debut + len(octets), debut
+        i = bisect.bisect_right(debuts, debut) - 1
         if i >= 0:
-            b_off, b_pos, b_len = blocs[i]
-            if b_off <= offset and offset + n <= b_off + b_len:
-                debut = b_pos + (offset - b_off)
-                return bytes(flux[debut:debut + n])
-        return None
+            pos = max(pos, blocs[i][1])
+        i += 1
+        while pos < fin:
+            prochain = debuts[i] if i < len(debuts) else fin
+            if pos < prochain:
+                bout = min(prochain, fin)
+                debuts.insert(i, pos)
+                blocs.insert(i, (pos, bout, ts, octets[pos - debut:bout - debut]))
+                i += 1
+            if i >= len(blocs):
+                break
+            pos = max(pos, blocs[i][1])
+            i += 1
+    flux, reperes = bytearray(), []
+    for _d, _f, ts, octets in blocs:
+        reperes.append((len(flux), ts))
+        flux.extend(octets)
+    return bytes(flux), reperes
 
-    for seq, ts, octets in sorted(segments, key=lambda x: (decale(x[0]), x[1])):
-        if not octets:
-            continue
-        offset = decale(seq)
-        if prochain is not None and offset < prochain:
-            n = min(prochain - offset, len(octets))
-            if deja_recu(offset, n) == octets[:n]:
-                if n >= len(octets):
-                    continue                 # retransmission complète
-                octets, offset = octets[n:], offset + n   # recouvrement cohérent
-            else:
-                # Contenu contradictoire : on l'ajoute tel quel à la suite.
-                reperes.append((len(flux), ts))
-                flux.extend(octets)
+
+def _parcours(arrivee, garder_conflits=False):
+    """(flux, repères, longueurs des segments contradictoires), par décalage croissant.
+
+    Un seul passage, coût linéaire après le tri : c'est le chemin de tout trafic normal."""
+    flux, reperes, prochain, base_flux = bytearray(), [], None, []
+    debuts, conflits = [], []
+    for debut, ts, octets in sorted(arrivee, key=lambda x: (x[0], x[1])):
+        saut = 0
+        if prochain is not None and debut < prochain:
+            saut = min(prochain - debut, len(octets))
+            i = bisect.bisect_right(debuts, debut) - 1
+            pos = base_flux[i] + (debut - debuts[i])
+            if flux[pos:pos + saut] != octets[:saut]:
+                conflits.append(len(octets))
+                if garder_conflits:
+                    reperes.append((len(flux), ts))
+                    flux.extend(octets)
+                    continue
+            if saut == len(octets):
                 continue
         reperes.append((len(flux), ts))
-        blocs.append((offset, len(flux), len(octets)))
-        debuts.append(offset)
-        flux.extend(octets)
-        prochain = offset + len(octets)
-    return bytes(flux), reperes
+        debuts.append(debut + saut)
+        base_flux.append(len(flux))
+        flux.extend(octets[saut:])
+        prochain = debut + len(octets)
+    return bytes(flux), reperes, conflits
+
+
+def _sans_maintien(arrivee):
+    """Retire les sondes de maintien TCP : un octet NUL qui répète le dernier déjà reçu.
+
+    RFC 9293, 3.8.4 : un poste (Windows surtout) vérifie ainsi, toutes les quelques secondes,
+    que l'autre est toujours là. Le destinataire jette cet octet. Vécu le 2026-12-16 : une
+    première version n'en tolérait qu'UN par connexion, d'où 4 fausses alertes sur la capture
+    tierce CTU-Normal-32. Exiger l'octet nul ferme aussi une évasion : avant, remplacer le seul
+    dernier octet d'une requête passait sans être signalé."""
+    garde, haut = [], None
+    for debut, ts, octets in arrivee:
+        if octets == b"\x00" and haut is not None and debut == haut - 1:
+            continue
+        garde.append((debut, ts, octets))
+        haut = debut + len(octets) if haut is None else max(haut, debut + len(octets))
+    return garde
+
+
+def versions_flux(segments):
+    """Lectures possibles d'UN sens d'une connexion TCP : [(flux, repères), ...].
+
+    segments : liste de (numero_sequence, timestamp, octets).
+    Renvoie UNE lecture dans le cas normal (retransmissions identiques comprises), PLUSIEURS
+    quand des segments se contredisent : d'abord « le premier arrivé gagne » (ce que font
+    les piles TCP courantes pour des octets déjà reçus), puis « le dernier arrivé gagne »
+    (cas où le premier était un faux que le destinataire a jeté : somme de contrôle fausse,
+    durée de vie trop courte).
+
+    Pourquoi (pentest du 2026-12-15, L2 et L4) : c'est l'attaque d'insertion de Ptacek et
+    Newsham (1998). La sonde ne peut pas savoir laquelle des deux versions le destinataire a
+    gardée. L'ancien code les mettait bout à bout : le message devenait illisible et la
+    requête disparaissait, sans un mot. On analyse donc toutes les versions, et on le signale.
+
+    repères : [(position_dans_le_flux, ts)], pour dater chaque message par l'arrivée du
+    segment qui porte son premier octet.
+    """
+    segments = [x for x in segments if x[2]]
+    if not segments:
+        return [(b"", [])]
+    # Rebouclage des numéros de séquence (M4.6) : compteur sur 32 bits. Décalage SIGNÉ par
+    # rapport au premier segment arrivé : un segment antérieur arrivé en retard passe bien
+    # devant (avant : il était rejeté à la fin). Hypothèse : moins de 2 Go par sens.
+    base = min(segments, key=lambda x: x[1])[0]
+    decale = lambda seq: ((seq - base + (1 << 31)) % (1 << 32)) - (1 << 31)
+    arrivee = [(decale(seq), ts, octets) for seq, ts, octets in
+               sorted(segments, key=lambda x: x[1])]
+
+    flux, reperes, conflits = _parcours(_sans_maintien(arrivee))
+    if not conflits:
+        return [(flux, reperes)]
+    # Trois lectures. La dernière met bout à bout TOUTES les versions : avec trois versions des
+    # mêmes octets, la vraie au milieu, ni la première ni la dernière arrivée ne la montrent.
+    arrivee = _sans_maintien(arrivee)
+    versions = [_resoudre(arrivee), _resoudre(arrivee[::-1]), _parcours(arrivee, True)[:2]]
+    uniques = []
+    for v in versions:
+        if all(v[0] != u[0] for u in uniques):
+            uniques.append(v)
+    return uniques
+
+
+def reassembler_flux(segments):
+    """Lecture la plus probable d'un sens d'une connexion : (flux, repères).
+    Voir versions_flux, qui donne aussi la lecture concurrente s'il y en a une."""
+    return versions_flux(segments)[0]
 
 
 # Taille d'un bloc « chunked » : des chiffres hexadécimaux, rien d'autre (RFC 9112, 7.1).
@@ -789,6 +909,48 @@ def _decoder_chunked(donnees, debut):
         pos += 2 if donnees[pos:pos + 2] == b"\r\n" else 1
 
 
+_CHARSET = re.compile(r"charset\s*=\s*[\"']?\s*([^\s;\"',]+)", re.IGNORECASE)
+
+
+def charset_suspect(en_tetes):
+    """Jeu de caractères déclaré qui CHANGE la lecture d'un JSON écrit en ASCII, ou None.
+
+    Pentest du 2026-12-15 (L1) : avec « charset=utf-7 », le SDK TypeScript 1.23.0 décode le
+    corps et l'exécute, alors que les deux sondes n'y voyaient pas de JSON. JSON impose UTF-8
+    (RFC 8259, 8.1) : déclarer autre chose est déjà un signal. Les jeux où l'ASCII garde son
+    sens (latin-1, windows-1252...) ne cachent rien et ne sont PAS signalés : des clients
+    anciens les déclarent sans malice."""
+    m = _CHARSET.search(str(en_tetes.get("content-type", "")))
+    if not m:
+        return None
+    nom = m.group(1).lower()[:40]
+    if nom.startswith("utf-7") or nom in ("utf7", "utf7imap", "unicode-1-1-utf-7"):
+        return nom
+    try:
+        info = codecs.lookup(nom)
+        if not getattr(info, "_is_text_encoding", True):
+            return nom                                  # « zlib », « hex »... : pas du texte
+        temoin = bytes(range(32, 127))
+        return None if info.decode(temoin, "ignore")[0] == temoin.decode("ascii") else nom
+    except Exception:                                   # inconnu de Python : lecture incertaine
+        return nom
+
+
+def _lire_selon_charset(octets, nom):
+    """Texte lu avec le jeu déclaré, ou None si la sonde ne sait pas le lire."""
+    if "utf-7" in nom or "utf7" in nom:
+        if "imap" in nom:               # variante des boîtes aux lettres (RFC 3501, 5.1.3)
+            octets = re.sub(rb"&([^-]*)-", lambda m: b"+" + m.group(1).replace(b",", b"/") + b"-",
+                            octets.replace(b"+", b"+-"))
+        nom = "utf-7"
+    if nom in ("punycode", "idna", "unicode_escape", "raw_unicode_escape", "undefined"):
+        return None                     # pas des jeux de caractères du web
+    try:
+        return octets.decode(nom, errors="ignore").lstrip("\ufeff")
+    except Exception:
+        return None
+
+
 def _texte_corps(octets, en_tetes):
     """Corps en texte, comme le lirait un serveur (audit, constat 8).
 
@@ -802,6 +964,14 @@ def _texte_corps(octets, en_tetes):
                 break
             except zlib.error:
                 continue
+    # L1 : le serveur peut suivre le charset déclaré (SDK TypeScript) ou l'ignorer (SDK
+    # Python) : on garde la lecture déclarée si elle donne du JSON-RPC, l'usuelle sinon. Le
+    # charset suspect est signalé dans TOUS les cas par la sonde.
+    suspect = charset_suspect(en_tetes) if octets else None
+    if suspect:
+        texte = _lire_selon_charset(octets, suspect)
+        if texte and extraire_tous_json_rpc(texte):
+            return texte
     encodage = "utf-8"
     if octets[:2] in (b"\xff\xfe", b"\xfe\xff") or b"\0" in octets[:4]:
         # Marque BOM, ou octets nuls d'un JSON en UTF-16/32 (RFC 4627, section 3).
@@ -952,14 +1122,41 @@ def alertes_frequence(horodatages, fenetre=FREQUENCE_FENETRE_DEFAUT,
 # Limite importante : derrière un NAT ou un proxy, l'IP source du flux sortant
 # n'est plus celle du serveur, et l'attribution est perdue (docs à l'appui).
 
+# Adresses réservées aux exemples (RFC 5737, RFC 3849) : Python les dit « privées », elles
+# représentent ici l'Internet des captures de démonstration.
+_RESEAUX_DOCUMENTATION = [ipaddress.ip_network(r) for r in (
+    "192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "2001:db8::/32")]
+PORTS_UDP_INFRA = {53, 67, 123, 5353}        # DNS, DHCP, heure, mDNS
+
+
+def sortie_udp_a_signaler(ip_dest, port_dest):
+    """Faux pour les services ordinaires d'un réseau INTERNE (DNS, DHCP, heure).
+
+    Pentest L9 : les sorties UDP (QUIC, DNS vers l'extérieur) étaient invisibles. Tout
+    signaler noierait l'analyste sous le DNS interne de chaque serveur ; vers une adresse
+    PUBLIQUE, en revanche, même le port 53 mérite un regard (tunnel DNS)."""
+    import ipaddress
+    try:
+        ip = ipaddress.ip_address(str(ip_dest))
+        port = int(port_dest)
+    except ValueError:
+        return False
+    if ip.is_multicast or ip.is_link_local or str(ip) == "255.255.255.255":
+        return False
+    interne = ip.is_private and not any(ip in r for r in _RESEAUX_DOCUMENTATION if r.version == ip.version)
+    return not (interne and port in PORTS_UDP_INFRA)
+
+
 def alertes_connectivite_sortante(flux_sortants, ip_serveurs_mcp, politique,
-                                  ts_iso=""):
+                                  ts_iso="", confirmes=None):
     """CONNECTIVITE_SORTANTE_NON_DECLAREE.
 
     flux_sortants : itérable de (ip_init, ip_dest, port_dest).
     ip_serveurs_mcp : ensemble des IP identifiées comme serveurs MCP.
     politique : fournit sorties_autorisees(ip_serveur) -> ensemble de
                 (hote_ou_ip, port) ; sans politique, aucune alerte.
+    confirmes : sorties où la destination a RÉPONDU ; None si la source ne le dit pas.
+                Pentest L8 : UN paquet forgé suffisait à accuser un serveur en HAUTE.
     """
     if politique is None:
         return []
@@ -981,7 +1178,43 @@ def alertes_connectivite_sortante(flux_sortants, ip_serveurs_mcp, politique,
             "detail": (f"Le serveur MCP {ip_init} contacte {ip_dest}:{port_dest}, "
                        "destination non déclarée dans la politique"),
         })
+        if confirmes is not None and (ip_init, ip_dest, port_dest) not in confirmes:
+            alertes[-1].update(
+                severite="MOYENNE", connexion_confirmee=False,
+                detail=alertes[-1]["detail"] + " ; aucune réponse vue : connexion refusée, ou "
+                "paquet forgé pour accuser ce serveur")
     return alertes
+
+
+# ---------------------------------------------------------------------------
+# Tentatives d'évasion (pentest du 2026-12-15)
+# ---------------------------------------------------------------------------
+#
+# Principe : la sonde ne se tait JAMAIS. Quand quelque chose l'empêche de lire un échange,
+# ou lui en montre deux versions, elle le dit, même si elle ne sait pas ce qui se cachait.
+
+MOTIFS_EVASION = {
+    "charset": "corps JSON annoncé dans un jeu de caractères inhabituel, que certains serveurs "
+               "décodent et que des outils de surveillance ne lisent pas",
+    "segments_contradictoires": "deux versions différentes des mêmes octets TCP : l'une a pu être "
+                                "fabriquée pour tromper la surveillance ; les deux sont analysées",
+    "donnees_apres_rst": "le poste a coupé la connexion (RST) puis a continué à envoyer : fausse "
+                         "coupure possible",
+    "nom_outil_illisible": "appel d'un outil dont le nom n'a pas pu être lu dans le corps",
+    "lot_excessif": "lot JSON-RPC contenant trop d'appels différents pour être tous détaillés",
+    "fragments_perdus": "paquets IP découpés en morceaux que la sonde n'a pas pu recoller",
+}
+
+
+def alerte_evasion(ts_iso, motif, serveur, client, methode=None, precision=""):
+    """Alerte EVASION_SUSPECTE, commune aux sondes PCAP et Zeek."""
+    return {
+        "timestamp": ts_iso, "source": "mcp-rachidar", "type": "EVASION_SUSPECTE",
+        "cve": None, "severite": "MOYENNE", "motif": motif,
+        "serveur_ip": serveur[0], "serveur_port": serveur[1],
+        "client_ip": client[0], "client_port": client[1], "methode": methode,
+        "detail": MOTIFS_EVASION[motif] + (f" ({precision})" if precision else ""),
+    }
 
 
 # ---------------------------------------------------------------------------

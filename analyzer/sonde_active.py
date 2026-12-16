@@ -647,6 +647,7 @@ def _cible_cli(texte):
 
 
 def main():
+    os.umask(0o077)      # fichiers produits lisibles par leur seul propriétaire (L18)
     ap = argparse.ArgumentParser(description="Sonde active de confirmation MCP "
                                              "(lecture seule, désactivée par défaut)")
     ap.add_argument("-p", "--politique", required=True,

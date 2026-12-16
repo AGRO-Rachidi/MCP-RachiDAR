@@ -11,7 +11,7 @@ ouvertes. Il n'ouvre rien, ne bloque rien, n'envoie rien.
 
 ## 2. Installer
 
-Il faut Linux, Python 3.10 ou plus récent et `git`. Ouvrez un terminal :
+Il faut Linux, Python 3.10 ou plus récent et `git`. C'est le seul moment où un terminal est nécessaire :
 
 ```bash
 git clone https://github.com/AGRO-Rachidi/MCP-RachiDAR.git
@@ -19,65 +19,69 @@ cd MCP-RachiDAR
 ./mcp-rachidar installer
 ```
 
-Deux questions seulement : un nom d'utilisateur et un mot de passe (12 caractères au moins). Pendant
-que vous tapez le mot de passe, rien ne s'affiche : c'est normal. Notez-le.
+Une icône **MCP-RachiDAR** apparaît dans vos applications. Double-cliquez dessus : une page s'ouvre dans
+votre navigateur et vous pose deux questions.
 
-À la fin, chaque ligne `[ERREUR]` est suivie d'une flèche `->` : tapez ce qu'elle indique. Les lignes
-`[CONSEIL]` sont facultatives.
+1. **Où l'installez-vous ?** En cas de doute, gardez « Sur mon ordinateur ».
+2. **Votre compte** : un nom et un mot de passe de 12 caractères au moins.
+
+La page affiche ensuite un **code de secours**. Notez-le sur papier : il sert si vous oubliez votre mot de
+passe, et ne sera plus jamais affiché.
+
+*Sur un serveur sans écran :* `./mcp-rachidar compte ajouter VOTRE-NOM administrateur`, puis
+`./mcp-rachidar tableau`.
 
 ## 3. Essayer
 
-```bash
-./mcp-rachidar demo
-```
+Sur l'accueil, cliquez **Voir une démonstration**. L'outil analyse un exemple fourni et ouvre la page
+**Points à regarder**. Un bandeau orange rappelle que ce n'est pas votre réseau. Sous chaque point, cliquez
+**Que faire ?**.
 
-L'outil analyse une capture fournie, sans danger. Vous voyez des **constats** : ce qui ne va pas, ce que
-ça veut dire, quoi faire. Les voir dans une page web :
-
-```bash
-./mcp-rachidar tableau
-```
-
-Ouvrez `http://127.0.0.1:5000` sur la même machine. Onglet **Constats**, puis **Que faire ?** sous un
-constat. Pour arrêter : Ctrl et C dans le terminal.
-
-## 4. Surveiller votre réseau
+## 4. Analyser votre réseau
 
 **D'abord, obtenez l'accord écrit du responsable du réseau** et lisez [PRIVACY.md](../PRIVACY.md).
 
-*Vous avez un fichier de capture* (.pcap, par exemple de Wireshark) :
+*Vous avez un fichier de capture* (`.pcap` ou `.pcapng`, par exemple de Wireshark) : sur l'accueil, cliquez
+**Analyser une capture**, ou glissez le fichier dessus. 500 Mo au plus. L'outil travaille sur une copie,
+effacée à la fin ; votre fichier ne bouge pas.
 
-```bash
-./mcp-rachidar analyser mon-fichier.pcap
-```
+*Vous voulez surveiller en direct* :
 
-*Vous voulez surveiller en direct.* Trouvez le nom de votre carte avec `ip -br link` (souvent `eth0`,
-`enp3s0` ou `wlan0`), puis :
+1. Sur l'accueil, cliquez **Surveiller en direct** (compte administrateur).
+2. Choisissez la carte réseau. La plus probable est en premier.
+3. Répondez aux trois questions : avez-vous l'accord, les personnes sont-elles informées, combien de temps
+   garderez-vous les résultats ? Vos réponses sont datées et gardées.
+4. Votre ordinateur ouvre SA fenêtre de mot de passe. C'est normal : écouter le réseau demande ce droit.
+   L'outil ne voit pas ce mot de passe.
+5. « Surveillance en cours » s'affiche. Les résultats arrivent toutes les 30 secondes environ.
+6. Pour finir, cliquez **Arrêter**. Quitter l'outil par son icône arrête aussi la surveillance ; fermer
+   seulement la page ne l'arrête pas.
 
-```bash
-./mcp-rachidar surveiller eth0
-```
+Pendant une surveillance, l'analyse d'un fichier est refusée : les deux résultats se mélangeraient.
 
-Votre mot de passe Linux est demandé : seule la capture en a besoin.
+*Sur un serveur sans écran*, dans un terminal : `./mcp-rachidar surveiller eth0` (nom de la carte :
+`ip -br link`).
 
 > **Important.** Une machine ordinaire ne voit que SON trafic. Pour voir tout le réseau, l'équipe réseau
-> doit lui envoyer une copie du trafic (« port miroir »). Sinon, « aucun problème trouvé » veut seulement
-> dire « aucun problème sur cette machine ».
+> doit lui envoyer une copie du trafic (« port miroir »). Sinon, « rien trouvé » veut seulement dire
+> « rien trouvé sur cette machine ».
 
 ## 5. Dire ce qui est normal chez vous
 
-Sans cela, l'outil ne peut pas distinguer un serveur autorisé d'un serveur caché.
+Sans cela, l'outil ne peut pas distinguer un serveur autorisé d'un serveur caché. Page **Ce qui est
+autorisé**, bouton **Ajouter un serveur** : nom, adresse, port, responsable, outils permis. Plus rapide
+encore : sous un point « Serveur absent de la politique », **Autoriser ce serveur** remplit le formulaire.
 
-```bash
-./mcp-rachidar politique creer       # crée policy/ma_politique.yml
-./mcp-rachidar politique verifier    # après chaque modification
-```
+Trois règles simples :
 
-Ouvrez le fichier avec un éditeur de texte : il contient ses propres explications. Laissé vide, il fait
-signaler TOUS les serveurs vus : c'est votre liste de départ. Déclarez ceux que vous connaissez, enquêtez
-sur les autres. Pour aller plus loin : [ECRIRE_SA_POLITIQUE.md](ECRIRE_SA_POLITIQUE.md).
+- **parlez au responsable avant d'ajouter** ; un serveur ajouté n'est plus signalé ;
+- le responsable n'est jamais la personne qui demande l'autorisation ;
+- l'ajout compte à partir de la **prochaine** analyse.
 
-## 6. Lire un constat
+L'outil garde les anciennes versions dans `policy/historique/`. Pour aller plus loin :
+[ECRIRE_SA_POLITIQUE.md](ECRIRE_SA_POLITIQUE.md).
+
+## 6. Traiter un point
 
 | Niveau | Quand agir |
 |---|---|
@@ -86,32 +90,61 @@ sur les autres. Pour aller plus loin : [ECRIRE_SA_POLITIQUE.md](ECRIRE_SA_POLITI
 | MOYENNE | cette semaine |
 | BASSE | à l'occasion |
 
-Ces délais sont une proposition : adaptez-les. Deux pièges :
+Ces délais sont une proposition : adaptez-les. Puis, sous le point :
 
-- **un constat n'est pas une preuve d'attaque** : le plus souvent, c'est un projet mal configuré ;
+- **C'est réglé** : dites ce que vous avez fait. Si l'outil revoit le problème, le point revient tout seul.
+- **C'est normal chez nous** : dites pourquoi, et qui en est responsable. L'accord dure 30 jours (90 au
+  plus) et tombe si la situation change. Pour un point HAUTE ou CRITIQUE, un second administrateur doit
+  valider.
+
+Rien n'est effacé : **Déjà traités** montre ces points, et vous pouvez annuler. Deux pièges :
+
+- **un point n'est pas une preuve d'attaque** : le plus souvent, c'est un projet mal configuré ;
 - **un poste signalé n'est pas un coupable** : il est souvent victime d'une page web piégée. Parlez à son
   utilisateur, ne l'accusez pas.
 
 Les fiches détaillées : [FICHES_ANALYSTE.md](FICHES_ANALYSTE.md).
 
-## 7. En cas de problème
+## 7. Travailler à plusieurs
 
-Toujours commencer par : `./mcp-rachidar docteur`
+Page **Comptes**, **Ajouter une personne**. Choisissez le plus petit rôle qui suffit :
+
+| Rôle | Peut |
+|---|---|
+| Lecteur | voir les résultats, sans l'adresse des postes |
+| Analyste | en plus : analyser, décider, exporter |
+| Administrateur | en plus : changer la politique, les réglages et les comptes, isoler un serveur |
+
+Vous recevez un code à donner à la personne. Sur la page de connexion, elle clique **Mot de passe oublié ?**,
+entre ce code et choisit son mot de passe. Vous ne le connaissez jamais.
+
+## 8. Changer un réglage
+
+Page **Réglages**. Chaque réglage dit à quoi il sert et quelle est la valeur conseillée. Changez-en un à la
+fois. Si un réglage affaiblit la détection, un bandeau orange vous le rappelle. **Rétablir** revient à la
+valeur conseillée.
+
+## 9. En cas de problème
 
 | Ce que vous voyez | Ce qu'il faut faire |
 |---|---|
+| Mot de passe oublié | sur la page de connexion, **Mot de passe oublié ?** |
+| « Trop d'essais » | attendez le temps indiqué |
+| La page ne s'ouvre pas | clic droit sur l'icône, **Arrêter**, puis double-clic |
 | « Permission denied » en lançant `./mcp-rachidar` | `chmod +x mcp-rachidar` |
 | « l'environnement Python n'a pas pu être créé » | `sudo apt install python3-venv` |
-| Mot de passe du tableau de bord oublié | `./mcp-rachidar compte supprimer NOM`, puis `compte ajouter NOM administrateur` |
-| « Compte verrouillé » | attendez 15 minutes |
-| « Neo4j indisponible » | sans gravité ; pour l'inventaire : `./mcp-rachidar base demarrer`, puis `base remplir` |
+| Inventaire ou graphe vides | sans gravité ; pour les remplir : `./mcp-rachidar base demarrer`, puis `base remplir` |
 | Aucun serveur vu | le trafic passe-t-il par cette machine (partie 4) ? est-il chiffré ? |
-| Trop d'alertes | déclarez vos serveurs et vos noms internes (partie 5) |
+| Trop de points | ajoutez vos serveurs (partie 5) et vos noms internes (partie 8) |
 
-## 8. Mettre à jour, désinstaller
+Pour tout le reste : `./mcp-rachidar docteur` vérifie l'installation et dit comment réparer.
+
+## 10. Mettre à jour, ranger, désinstaller
 
 ```bash
-./mcp-rachidar mettre-a-jour     # garde vos réglages, comptes et politique
+./mcp-rachidar mettre-a-jour     # montre les changements, demande avant, garde vos réglages
+./mcp-rachidar purger            # efface les résultats trop anciens, après votre accord
+./mcp-rachidar journal           # qui a fait quoi
 ./mcp-rachidar desinstaller      # explique quoi supprimer ; ne supprime rien
 ```
 

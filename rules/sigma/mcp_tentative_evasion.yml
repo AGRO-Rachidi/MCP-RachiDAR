@@ -1,0 +1,38 @@
+title: Échange MCP écrit pour échapper à la surveillance (poste à vérifier)
+id: 0d7b3c52-6f1e-4a88-b9d4-72c5e1f08a36
+status: experimental
+description: >
+    Alerte CLIENT : jeu de caractères inhabituel, segments TCP contradictoires,
+    données après une coupure, nom d'outil illisible, lot excessif ou fragments
+    perdus. La justification dit lequel. Une perturbation du réseau peut produire
+    le même signe.
+references:
+    - https://github.com/AGRO-Rachidi/MCP-RachiDAR/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-RachiDAR)
+date: 2026-12-16
+modified: 2026-12-16
+tags:
+    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
+    - attack.stealth
+    - attack.t1027
+logsource:
+    product: mcp-rachidar
+    category: mcp-constat
+detection:
+    selection:
+        source: mcp-rachidar
+        categorie: alerte_client
+        probleme: TENTATIVE_EVASION
+    condition: selection
+fields:
+    - derniere
+    - cible
+    - severite
+    - libelle
+    - appelants
+    - outils_appeles
+    - nb_evenements
+    - justification
+falsepositives:
+    - Client ou équipement réseau défectueux
+level: medium

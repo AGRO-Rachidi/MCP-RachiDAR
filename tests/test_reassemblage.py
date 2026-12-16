@@ -40,9 +40,10 @@ def test_recouvrement_contradictoire_conserve():
     # Deux versions différentes des mêmes octets : les deux sont gardées.
     a = b"POST /mcp HTTP/1.1\r\nContent-Length: 1\r\n\r\nA"
     b = b"POST /mcp HTTP/1.1\r\nContent-Length: 1\r\n\r\nB"
-    flux, _ = c.reassembler_flux([(0, 1.0, a), (0, 2.0, b)])
-    corps = [m["corps"] for m in c.decouper_messages_http(flux)]
-    assert corps == ["A", "B"]
+    # (Pentest L2 : dans des lectures SÉPARÉES ; bout à bout, elles se rendaient illisibles.)
+    lectures = c.versions_flux([(0, 1.0, a), (0, 2.0, b)])
+    corps = [[m["corps"] for m in c.decouper_messages_http(f)] for f, _ in lectures]
+    assert corps == [["A"], ["B"], ["A", "B"]]
 
 
 def test_corps_chunked_decode():

@@ -47,3 +47,13 @@ def test_cloture_si_disparu_et_inventaire_jamais_envoye():
     assert "i" not in etat
     e, _ = transitions([], etat, "2026-11-12T10:06:00+00:00")
     assert types(e) == [("a", "CLOTURE")] and e[0]["motif"] == "disparu"
+
+
+def test_h5_source_changee_aucune_cloture_disparu():
+    """Rapport humain H5 : un constat absent d'une AUTRE analyse n'est pas « disparu »."""
+    import transitions_constats as tc
+    c = {"id": "x", "severite": "HAUTE", "derniere": "2026-12-15T00:00:00Z", "probleme": "P",
+         "cible": "10.0.0.1:80", "libelle": "l"}
+    evts, etat = tc.transitions([c], {}, "2026-12-15T00:01:00Z")
+    evts, etat = tc.transitions([], etat, "2026-12-15T00:02:00Z", cloture_disparu=False)
+    assert evts == [] and etat["x"]["ouvert"]

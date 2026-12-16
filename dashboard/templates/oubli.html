@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MCP-RachiDAR : mot de passe oublié</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='connexion.js') }}" defer></script>
+  <link rel="icon" href="{{ url_for('static', filename='mcp-rachidar.svg') }}" type="image/svg+xml">
+</head>
+<body class="page-connexion">
+  <div class="connexion large">
+    <div class="logo-bloc">
+      <img class="logo-icone" src="{{ url_for('static', filename='mcp-rachidar.svg') }}" alt="">
+      <div><div class="logo">MCP-RachiDAR</div><div class="logo-sous">Le radar des serveurs MCP de votre réseau</div></div>
+    </div>
+    {% if nouveau_code %}
+    <h1>Mot de passe changé</h1>
+    <p class="intro">Votre ancien code de secours ne marche plus. Voici le nouveau. Notez-le sur papier
+      ou dans un coffre de mots de passe : <strong>il ne sera plus jamais affiché</strong>.</p>
+    <div class="code-secours">{{ nouveau_code }}</div>
+    <a class="bouton" href="/connexion">C'est noté, me connecter</a>
+    {% else %}
+    <h1>Mot de passe oublié ?</h1>
+    {% if etape == "demande" %}
+    <p class="intro">Un code à 6 chiffres va s'afficher dans une petite fenêtre, sur l'écran de
+      l'ordinateur où MCP-RachiDAR est installé. Votre nom d'utilisateur y sera aussi rappelé.</p>
+    <form method="post" action="/mot-de-passe-oublie/code">
+      <input type="hidden" name="jeton_csrf" value="{{ jeton_csrf }}">
+      {% if erreur %}<div class="erreur" role="alert">{{ erreur }}</div>{% endif %}
+      <button type="submit">Afficher mon code</button>
+    </form>
+    <a class="lien-oubli" href="/mot-de-passe-oublie?secours=1">Essayer autrement : j'ai un code de secours</a>
+    {% else %}
+    <p class="intro">{% if etape == "code" %}Le code est affiché dans une fenêtre sur votre écran. Il est
+      valable 5 minutes.{% else %}Entrez le code de secours que vous avez noté à la création de votre
+      compte.{% endif %}</p>
+    <form method="post" action="/mot-de-passe-oublie">
+      <input type="hidden" name="jeton_csrf" value="{{ jeton_csrf }}">
+      <input type="hidden" name="etape" value="{{ etape }}">
+      <label for="code">{% if etape == "code" %}Code à 6 chiffres{% else %}Code de secours{% endif %}</label>
+      <input id="code" name="code" required maxlength="64" autofocus
+             {% if etape == "code" %}inputmode="numeric" autocomplete="one-time-code" placeholder="123456"
+             {% else %}autocomplete="off" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"{% endif %}>
+      <label for="nom">Nom d'utilisateur</label>
+      <input id="nom" name="nom" required maxlength="64" autocomplete="username" value="{{ nom or '' }}">
+      <label for="mdp">Nouveau mot de passe (12 caractères au moins)</label>
+      <input id="mdp" name="mot_de_passe" type="password" required minlength="12" autocomplete="new-password">
+      <label for="mdp2">Encore une fois</label>
+      <input id="mdp2" name="confirmation" type="password" required minlength="12" autocomplete="new-password">
+      {% if erreur %}<div class="erreur" role="alert">{{ erreur }}</div>{% endif %}
+      <label class="case"><input type="checkbox" id="voir-mdp"> Afficher ce que je tape</label>
+      <button type="submit">Changer mon mot de passe</button>
+    </form>
+    {% if ecran %}<a class="lien-oubli" href="/mot-de-passe-oublie">{% if etape == "code" %}Je n'ai pas vu le code{% else %}Essayer autrement : afficher un code sur mon écran{% endif %}</a>{% endif %}
+    {% endif %}
+    <p class="aide">Rien ne marche ? La personne qui administre MCP-RachiDAR peut vous donner un nouveau
+      mot de passe.</p>
+    <p class="pied"><a href="/connexion">Retour à la connexion</a></p>
+    {% endif %}
+  </div>
+</body>
+</html>

@@ -19,12 +19,20 @@ import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import noms_suspects                      # noqa: E402
+
+# Suffixes tenus par le public : les déclarer « internes » éteindrait la règle (H3).
+SUFFIXES_PUBLICS = {"com", "net", "org", "io", "ai", "dev", "app", "cloud", "fr", "bj", "eu", "co", "info", "me",
+                    "co.uk", "com.br", "github.io", "herokuapp.com", "vercel.app", "ngrok.io", "ngrok-free.app",
+                    "trycloudflare.com", "workers.dev", "pages.dev"}
+
 CLES = {"versions_protocole_autorisees", "domaines_internes", "noms_courts_internes", "frequence",
-        "serveurs", "mcp_externes_autorises", "sonde_active", "delais"}
+        "serveurs", "mcp_externes_autorises", "sonde_active", "delais", "conservation"}
 CLES_SERVEUR = {"nom", "noms_dns", "ip", "port", "responsable", "outils_autorises",
                 "sorties_autorisees"}
 CLES_SORTIE = {"ip", "hote", "port"}
 CLES_FREQUENCE = {"fenetre_secondes", "seuil_appels"}
+CLES_CONSERVATION = {"archives_jours"}
 CLES_DELAIS = {"fenetre_glissante_secondes", "cloture_constat_secondes"}
 CLES_SONDE = {"actif", "plages_autorisees", "adresses_source", "journaux", "ports_exclus", "chemins",
               "fenetre_correlation_secondes", "intervalle_min_secondes", "requetes_max_par_cible",
@@ -44,16 +52,25 @@ def _ip_valide(v):
         return False
 
 
+def _liste(v):
+    """v si c'est une liste, sinon [] (l'erreur de type a déjà été dite à la personne)."""
+    return v if isinstance(v, list) else []
+
+
 def _positif(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
 
 
 def verifier(donnees):
-    """Liste de (niveau, message) ; niveau : « ERREUR » ou « CONSEIL »."""
+    """Liste de (niveau, message) ; niveau : « ERREUR » (à corriger), « ATTENTION » (accepté,
+    mais éteint en partie une détection : rapport humain, H3) ou « CONSEIL »."""
     m = []
 
     def erreur(t):
         m.append(("ERREUR", t))
+
+    def attention(t):
+        m.append(("ATTENTION", t))
 
     def conseil(t):
         m.append(("CONSEIL", t))
@@ -74,11 +91,11 @@ def verifier(donnees):
     for k in LISTES:
         if donnees.get(k) is not None and not isinstance(donnees[k], list):
             erreur(f"« {k} » doit être une liste (une ligne par élément, chacune commençant par « - »).")
-    for v in donnees.get("versions_protocole_autorisees") or []:
+    for v in _liste(donnees.get("versions_protocole_autorisees")):
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(v)):
             erreur(f"versions_protocole_autorisees : « {v} » n'est pas une version MCP "
                    "(exemple : \"2026-07-28\").")
-    for cle, permises in (("frequence", CLES_FREQUENCE), ("delais", CLES_DELAIS)):
+    for cle, permises in (("frequence", CLES_FREQUENCE), ("delais", CLES_DELAIS), ("conservation", CLES_CONSERVATION)):
         bloc = donnees.get(cle)
         if bloc is None:
             continue
@@ -89,12 +106,28 @@ def verifier(donnees):
         for k in permises & set(bloc):
             if not _positif(bloc[k]):
                 erreur(f"« {cle} » : {k} doit être un nombre supérieur à zéro.")
+    # H3 : réglages valides qui vident une règle de son sens. On les accepte (c'est votre
+    # politique), mais on dit ce qu'ils éteignent, ici ET dans le tableau de bord.
+    for dom in donnees.get("domaines_internes") if isinstance(donnees.get("domaines_internes"), list) else []:
+        if str(dom).strip().strip(".").lower() in SUFFIXES_PUBLICS:
+            attention(f"domaines_internes : « {dom} » appartient au public. Tout site en « .{str(dom).strip('.')} » "
+                      "passerait pour un nom à vous : le piège des pages web (rebinding DNS) ne serait plus vu.")
+    from mcp_common import FREQUENCE_SEUIL_DEFAUT
+    seuil = (donnees.get("frequence") or {}).get("seuil_appels") if isinstance(donnees.get("frequence"), dict) else None
+    if _positif(seuil) and seuil > 10 * FREQUENCE_SEUIL_DEFAUT:
+        attention(f"frequence : un seuil de {seuil} appels éteint presque l'alerte de rafale (valeur "
+                  f"conseillée : {FREQUENCE_SEUIL_DEFAUT}).")
+    cloture = (donnees.get("delais") or {}).get("cloture_constat_secondes") if isinstance(
+        donnees.get("delais"), dict) else None
+    if _positif(cloture) and cloture < 3600:
+        attention(f"delais : fermer un constat après {cloture} s le fait disparaître du SIEM presque aussitôt "
+                  "(valeur conseillée : 86400, soit un jour).")
     sonde = donnees.get("sonde_active")
     if sonde is not None and not isinstance(sonde, dict):
         erreur("« sonde_active » doit contenir des lignes « clé: valeur ».")
     elif sonde:
         cles(sonde, CLES_SONDE, "« sonde_active »")
-        for p in sonde.get("plages_autorisees") or []:
+        for p in _liste(sonde.get("plages_autorisees")):
             try:
                 reseau = ipaddress.ip_network(str(p), strict=False)
             except ValueError:
@@ -103,6 +136,10 @@ def verifier(donnees):
             if sonde.get("actif") is True and not reseau.is_private:
                 erreur(f"sonde_active : {p} est une plage PUBLIQUE. La sonde active ne doit "
                        "contacter que vos propres réseaux.")
+        if sonde.get("adresses_source") and sonde.get("journaux"):
+            attention("sonde_active : le trafic de " + ", ".join(map(str, sonde["adresses_source"] if isinstance(
+                sonde["adresses_source"], list) else [sonde["adresses_source"]])) + " est ÉCARTÉ des détections quand "
+                "il figure dans le journal de la sonde. Vérifiez que seule la sonde peut écrire ce journal.")
         if "actif" in sonde and not isinstance(sonde["actif"], bool):
             erreur("sonde_active : « actif » doit valoir true ou false, sans guillemets.")
 
@@ -122,13 +159,16 @@ def verifier(donnees):
         if s.get("ip") and not _ip_valide(s["ip"]):
             erreur(f"{ou} : « {s['ip']} » n'est pas une adresse IP.")
         if s.get("port") is None:
-            conseil(f"{ou} : sans « port », la déclaration vaut pour TOUS les ports de cette machine.")
+            (attention if sum(1 for x in serveurs if isinstance(x, dict) and x.get("ip") == s.get("ip")) > 1
+             and s.get("ip") else conseil)(
+                f"{ou} : sans « port », la déclaration vaut pour TOUS les ports de cette machine ; un autre "
+                "serveur lancé sur la même adresse passerait pour celui-ci.")
         elif not _port_valide(s["port"]):
             erreur(f"{ou} : le port « {s['port']} » doit être un nombre entre 1 et 65535, sans guillemets.")
         for k in ("noms_dns", "outils_autorises", "sorties_autorisees"):
             if s.get(k) is not None and not isinstance(s[k], list):
                 erreur(f"{ou} : « {k} » doit être une liste (lignes commençant par « - »).")
-        noms = [str(n).lower() for n in s.get("noms_dns") or []] if isinstance(
+        noms = [str(n).lower() for n in _liste(s.get("noms_dns"))] if isinstance(
             s.get("noms_dns"), (list, type(None))) else []
         if not s.get("ip"):
             if not set(noms) - {"localhost", "127.0.0.1", "::1"}:
@@ -137,6 +177,17 @@ def verifier(donnees):
             else:
                 conseil(f"{ou} : ajoutez son « ip » si elle est fixe. Sans elle, il est reconnu par son "
                         "nom, qu'un client malveillant peut imiter.")
+        if isinstance(s.get("outils_autorises"), list):
+            formes = {}
+            for outil in map(str, s["outils_autorises"]):
+                codes = noms_suspects.caracteres_inhabituels(outil)
+                if codes:
+                    attention(f"{ou} : l'outil « {outil} » contient des caractères trompeurs ({', '.join(codes[:5])}). "
+                              "Quelqu'un a peut-être fait autoriser une imitation : comparez avec le responsable.")
+                jumeau = formes.setdefault(noms_suspects.replier(outil), outil)
+                if jumeau != outil:
+                    attention(f"{ou} : « {jumeau} » et « {outil} » se ressemblent trop. L'un des deux est-il une "
+                              "imitation de l'autre ?")
         if not s.get("outils_autorises"):
             conseil(f"{ou} : aucun « outils_autorises » : tout appel d'outil sera signalé.")
         if not s.get("responsable"):
@@ -160,9 +211,10 @@ def verifier(donnees):
 
 
 def verifier_fichier(chemin):
+    from politique import charger_yaml            # refuse les alias (pentest L17)
     try:
         with open(chemin, encoding="utf-8") as f:
-            donnees = yaml.safe_load(f)
+            donnees = charger_yaml(f)
     except FileNotFoundError:
         return [("ERREUR", f"fichier introuvable : {chemin}. Pour en créer un : ./mcp-rachidar politique creer")]
     except (OSError, UnicodeDecodeError) as e:

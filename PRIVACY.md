@@ -19,6 +19,8 @@
 | Server names seen in TLS and DNS, if you enable it | `logs/` | encrypted servers |
 | User names and paths of endpoints, if you deploy osquery | Neo4j | local servers |
 | Dashboard accounts (password stored as a hash) | `secrets/` | sign-in |
+| Who did what in the tool (sign-ins, decisions, exports, policy changes) | `logs/securite.jsonl`, sealed | accountability |
+| Raw captures you drop in the page | `logs/depots/`, a copy deleted after analysis | analysis |
 | Raw captures, live mode | `run/capture/`, deleted after analysis | analysis |
 
 An IP address usually identifies a person: treat these files as personal data. A **raw capture
@@ -31,8 +33,14 @@ victim of a malicious web page. **Do not use a finding alone for a disciplinary 
 1. Get written permission from its owner.
 2. Inform the people concerned, and check your local law (in Benin, the *Code du numérique* and the
    APDP; in the European Union, the GDPR).
-3. Decide how long to keep data. Our suggestion: findings 12 months, raw captures 7 days. The tool
-   does **not** delete old results for you: past results are in `logs/archives/`.
+3. Decide how long to keep data. Our suggestion: findings 90 days (the default, adjustable), raw captures
+   7 days. The tool does **not** delete old results by itself: `./mcp-rachidar purger` lists what is too
+   old in `logs/archives/` and asks before deleting.
+4. The first time you watch a network card, the tool asks three questions about the points above and
+   keeps your dated answers.
+
+Accounts with the *lecteur* role never see the addresses of client machines, only stable pseudonyms.
+Exports require a reason and are logged.
 
 Full inventory (French): [docs/DONNEES_PERSONNELLES.md](docs/DONNEES_PERSONNELLES.md).
 

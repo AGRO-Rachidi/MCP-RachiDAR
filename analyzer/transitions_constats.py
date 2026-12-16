@@ -54,7 +54,31 @@ def _evenement(c, transition, maintenant, **extra):
     return e
 
 
-def transitions(constats, etat, maintenant, delai_cloture=DELAI_CLOTURE_DEFAUT):
+def _par_identifiant_stable(constats):
+    """Un seul constat par (problème, cible), même si le serveur a changé d'identité.
+
+    Pentest L11 : l'identité d'un serveur est ce qu'il DÉCLARE ; une réponse forgée suffisait
+    à changer l'identifiant, donc à clore dans le SIEM un constat toujours vrai. On garde le
+    plus grave, avec les bornes de temps et le nombre de preuves de l'ensemble."""
+    groupes, sortie = {}, []
+    for c in constats:
+        cle = c.get("id_stable") or c["id"]
+        g = groupes.get(cle)
+        if g is None:
+            groupes[cle] = g = {**c, "id": cle}
+            sortie.append(g)
+            continue
+        dates = lambda k: [str(x[k]) for x in (g, c) if x.get(k)]
+        fusion = {"premiere": min(dates("premiere"), default=None),
+                  "derniere": max(dates("derniere"), default=None),
+                  "nb_evenements": (g.get("nb_evenements") or 0) + (c.get("nb_evenements") or 0)}
+        if RANG.get(c["severite"], 0) > RANG.get(g["severite"], 0):
+            g.update({**c, "id": cle})
+        g.update(fusion)
+    return sortie
+
+
+def transitions(constats, etat, maintenant, delai_cloture=DELAI_CLOTURE_DEFAUT, cloture_disparu=True):
     """(événements à émettre, nouvel état). Fonction PURE : ni fichier ni horloge.
 
     etat : {id: {"severite", "derniere", "ouvert", "derniere_a_la_cloture", ...}}."""
@@ -62,7 +86,7 @@ def transitions(constats, etat, maintenant, delai_cloture=DELAI_CLOTURE_DEFAUT):
     evenements = []
     t_maintenant = _epoch(maintenant)
     vus = set()
-    for c in constats:
+    for c in _par_identifiant_stable(constats):
         if c.get("categorie") == "inventaire":
             continue
         cid = c["id"]
@@ -83,8 +107,10 @@ def transitions(constats, etat, maintenant, delai_cloture=DELAI_CLOTURE_DEFAUT):
                 and t_maintenant - t_derniere > delai_cloture:
             evenements.append(_evenement(c, "CLOTURE", maintenant, motif="inactif"))
             etat[cid].update(ouvert=False, derniere_a_la_cloture=c.get("derniere"))
+    # cloture_disparu=False : les constats viennent d'une AUTRE source (analyse d'un autre
+    # fichier) ; un constat absent n'a pas été regardé, il n'a pas « disparu » (rapport humain H5).
     for cid, e in etat.items():
-        if e["ouvert"] and cid not in vus:
+        if cloture_disparu and e["ouvert"] and cid not in vus:
             evenements.append(_evenement(e.get("resume", {"id": cid}), "CLOTURE", maintenant,
                                          motif="disparu"))
             e.update(ouvert=False, derniere_a_la_cloture=e.get("derniere"))
@@ -98,6 +124,8 @@ def main():
     ap.add_argument("--sortie", required=True, help="journal d'événements (ajout seul)")
     ap.add_argument("--maintenant", help="heure ISO (défaut : horloge, en UTC)")
     ap.add_argument("--delai-cloture", type=float, default=DELAI_CLOTURE_DEFAUT)
+    ap.add_argument("--sans-cloture-disparu", action="store_true",
+                    help="ne pas clore les constats absents (la source des constats a changé)")
     a = ap.parse_args()
     with open(a.constats, encoding="utf-8") as f:
         constats = [json.loads(l) for l in f if l.strip()]
@@ -107,11 +135,14 @@ def main():
     except (OSError, ValueError):
         etat = {}
     maintenant = a.maintenant or datetime.now(timezone.utc).isoformat()
-    evts, etat = transitions(constats, etat, maintenant, a.delai_cloture)
+    evts, etat = transitions(constats, etat, maintenant, a.delai_cloture,
+                              cloture_disparu=not a.sans_cloture_disparu)
     for e in evts:
         ecrire_jsonl(e, a.sortie)        # AJOUT seul : jamais de réécriture
     tmp = a.etat + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
+    # L18 : cet état contient des adresses et des noms d'outils ; lisible par son propriétaire.
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w",
+              encoding="utf-8") as f:
         json.dump(etat, f, ensure_ascii=False)
     os.replace(tmp, a.etat)              # état écrit de façon atomique
     print(f"[9B.3] {len(evts)} événement(s) émis -> {a.sortie}")

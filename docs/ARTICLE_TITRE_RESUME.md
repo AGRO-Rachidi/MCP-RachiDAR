@@ -41,7 +41,7 @@ triggerable by any host on the network) and a pinned, hash-verified supply chain
 | détection sur poste et passerelles commerciales | docs/VEILLE_2026-12.md (arXiv:2611.12377, ADR 2605.17380, Cloudflare) |
 | « à notre connaissance, aucun outil ouvert » | docs/VEILLE_2026-12.md, docs/ETAT_DE_L_ART.md (veille non exhaustive) |
 | comportements détectés | README.md, docs/DESYNC.md, docs/EVALUATION.md (9B.1, 9B.6), docs/CONNECTIVITE_SORTANTE.md |
-| constats, Sigma et Wazuh | docs/SEVERITE.md, rules/sigma/ (14 règles), docs/EVALUATION.md (9B.3) |
+| constats, Sigma et Wazuh | docs/SEVERITE.md, rules/sigma/ (18 règles), docs/EVALUATION.md (9B.3) |
 | sonde active, osquery, fusion | docs/SONDE_ACTIVE.md, docs/INVENTAIRE_POSTE.md, docs/FUSION.md, docs/COUVERTURE.md |
 | corpus, clients officiels | datasets/mcp-rachidar-corpus-v1/, docs/EVALUATION.md (M7.1) |
 | 0 faux positif : défauts révélés par CTU-Normal-32 corrigés (M5.3 chemin /mcp côté Zeek ; M9.2 règle du registre), CTU-Normal-23 à 0 du premier coup | docs/EVALUATION.md (M5.3, M6.2, décisions du point d'étape de la mission 9) |

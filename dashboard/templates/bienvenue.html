@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MCP-RachiDAR : bienvenue</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='connexion.js') }}" defer></script>
+  <link rel="icon" href="{{ url_for('static', filename='mcp-rachidar.svg') }}" type="image/svg+xml">
+</head>
+<body class="page-connexion">
+  <div class="connexion large">
+    <div class="logo-bloc">
+      <img class="logo-icone" src="{{ url_for('static', filename='mcp-rachidar.svg') }}" alt="">
+      <div><div class="logo">MCP-RachiDAR</div><div class="logo-sous">Le radar des serveurs MCP de votre réseau</div></div>
+    </div>
+    {% if code %}
+    <h1>C'est prêt, {{ nom }}</h1>
+    <p class="intro">Un dernier geste. Voici votre code de secours : il sert si vous oubliez votre mot de
+      passe. Notez-le sur papier, <strong>il ne sera plus jamais affiché</strong>.</p>
+    <div class="code-secours">{{ code }}</div>
+    <a class="bouton" href="/">C'est noté, ouvrir MCP-RachiDAR</a>
+    {% else %}
+    <h1>Bienvenue</h1>
+    <p class="intro">Deux questions, puis l'outil est prêt. Rien ne sort de cet ordinateur.</p>
+    <form method="post" action="/bienvenue" autocomplete="off">
+      <input type="hidden" name="jeton_csrf" value="{{ jeton_csrf }}">
+      <fieldset class="choix-usage">
+        <legend>1. Où êtes-vous en train de l'installer ?</legend>
+        <label><input type="radio" name="usage" value="pc" {% if usage == "pc" %}checked{% endif %}>
+          <span><strong>Sur mon ordinateur</strong><br>Pour essayer, ou pour analyser des captures.</span></label>
+        <label><input type="radio" name="usage" value="serveur" {% if usage == "serveur" %}checked{% endif %}>
+          <span><strong>Sur un serveur de mon entreprise</strong><br>Il restera allumé pour surveiller le réseau.</span></label>
+        <label><input type="radio" name="usage" value="zeek" {% if usage == "zeek" %}checked{% endif %}>
+          <span><strong>À côté d'un Zeek que j'ai déjà</strong><br>Zeek capture, MCP-RachiDAR lit ses journaux.</span></label>
+      </fieldset>
+      <p class="aide">Vous hésitez ? Gardez le premier choix. Il n'enlève aucune fonction.</p>
+      <p class="question">2. Créez votre compte</p>
+      <label for="nom">Nom d'utilisateur</label>
+      <input id="nom" name="nom" required maxlength="32" autocomplete="username" value="{{ nom or '' }}" autofocus>
+      <label for="mdp">Mot de passe (12 caractères au moins)</label>
+      <input id="mdp" name="mot_de_passe" type="password" required minlength="12" autocomplete="new-password">
+      <label for="mdp2">Encore une fois</label>
+      <input id="mdp2" name="confirmation" type="password" required minlength="12" autocomplete="new-password">
+      {% if erreur %}<div class="erreur" role="alert">{{ erreur }}</div>{% endif %}
+      <label class="case"><input type="checkbox" id="voir-mdp"> Afficher ce que je tape</label>
+      <button type="submit">Créer mon compte</button>
+    </form>
+    <p class="aide">Astuce : quatre mots sans rapport entre eux font un bon mot de passe, et se retiennent.</p>
+    {% endif %}
+  </div>
+</body>
+</html>

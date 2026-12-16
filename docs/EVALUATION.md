@@ -1492,3 +1492,28 @@ sans défaut sur 21 cibles, un défaut de plus (F15) corrigé (docs/FUZZING.md).
 
 Débit de Zeek : score A (publié) 210 à 220 Mb/s, score B environ 175 Mb/s (docs/PERFORMANCES.md,
 rectificatif : journaux non écrits pendant les mesures A).
+
+## Mission 11 : effet des corrections d'évasion sur du trafic TIERS (2026-12-16)
+
+Mêmes captures, même politique. A : commit 36c4000. B : code du 2026-12-16 après les corrections
+L1 à L20. C : B, plus la correction décrite ci-dessous, la fenêtre glissante et AUTORISATION_PARTAGEE.
+Toute alerte est fausse par construction.
+
+| Capture | PCAP A | PCAP B | PCAP C | Zeek B |
+|---|---|---|---|---|
+| CTU-Normal-23 (440 240 paquets) | 0 | 0 | 0 | 0 |
+| CTU-Normal-32 (1 601 294 paquets) | 0 (mesure du 2026-12-11) | **4** | 0 | 0 |
+
+Les 4 fausses alertes de B (EVASION_SUSPECTE, MOYENNE) viennent d'un poste Windows qui répète un octet
+nul déjà reçu pour garder ses connexions ouvertes (maintien TCP). Ces connexions allaient vers un site
+web ordinaire, sans rapport avec le protocole MCP. La règle a été corrigée APRÈS avoir vu ces données : le
+0 de C montre que le défaut est corrigé, pas que la règle ne se trompera jamais ailleurs. Une capture
+tierce jamais utilisée serait nécessaire pour l'affirmer.
+
+Durées de la sonde PCAP sur CTU-Normal-23, deux exécutions : A 146,4 et 136,7 s ; B 157,2 et 145,9 s,
+soit environ 7 % de plus. Mémoire : A 177 Mo, B 147 Mo. La durée de C (159,8 s) n'est pas comparable :
+d'autres programmes tournaient.
+
+Zeek sur CTU-Normal-32, trois tours dans un ordre différent, médianes : sans notre paquet 39,4 s, A 38,8 s,
+B 40,4 s ; étendue de 37,4 à 53,9 s, toutes versions confondues. Le premier tour a pu être perturbé par des
+tests lancés en même temps. Aucun surcoût ne se distingue du bruit ; le débit publié (environ 175 Mb/s) tient.

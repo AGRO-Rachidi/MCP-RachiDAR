@@ -334,3 +334,60 @@ def test_constats_sur_journaux_alteres(alertes, graphe):
     import constats as cst
     cst.construire(alertes, graphe)
     ag.agreger_constats(alertes, graphe)
+
+
+# --- 2026-12-16 : fonctions ajoutées après les pentests ------------------------------------------
+
+import decisions as dcs              # noqa: E402
+import noms_suspects as ns           # noqa: E402
+import verifier_politique as vp      # noqa: E402
+
+_SCALAIRE = st.one_of(st.none(), st.booleans(), st.integers(), st.floats(), st.text(max_size=40))
+_OBJET = st.recursive(_SCALAIRE, lambda x: st.one_of(st.lists(x, max_size=5), st.dictionaries(
+    st.one_of(st.sampled_from(sorted(vp.CLES | vp.CLES_SERVEUR | vp.CLES_SONDE | vp.CLES_DELAIS | vp.CLES_FREQUENCE)),
+              st.text(max_size=12), st.integers()), x, max_size=6)), max_leaves=25)
+
+
+# Numéros de séquence PROCHES : c'est le recouvrement de segments qu'on veut éprouver.
+@given(st.lists(st.tuples(st.integers(0, 2**32 - 1) | st.integers(2**32 - 40, 2**32 - 1) | st.integers(0, 80),
+                          st.floats(0, 2e9, allow_nan=False), st.binary(max_size=60)), max_size=12))
+def test_versions_flux(segments):
+    for flux, _reperes in mc.versions_flux(segments):
+        assert isinstance(flux, (bytes, bytearray))
+        mc.decouper_messages_http(flux)
+
+
+@given(st.binary(max_size=400), st.one_of(st.text(max_size=60), st.sampled_from(
+    ["application/json; charset=utf-7", "application/json;charset=\"UTF-16\"", "text/json; charset=utf-7-imap",
+     "application/json; charset=idna", "application/json; charset=zip", "application/json; charset=undefined"])))
+def test_corps_selon_charset(corps, type_contenu):
+    tete = f"POST /mcp HTTP/1.1\r\nHost: x\r\nContent-Type: {type_contenu}\r\n".encode("utf-8", "surrogatepass")
+    tete = tete + f"Content-Length: {len(corps)}\r\n\r\n".encode()
+    mc.decouper_messages_http(tete + corps)
+    en_tetes = {"content-type": type_contenu}
+    mc.charset_suspect(en_tetes)
+    mc.extraire_tous_json_rpc(mc._texte_corps(corps, en_tetes))
+
+
+@given(st.text(max_size=80), st.lists(st.text(max_size=80), max_size=6))
+def test_noms_suspects(nom, connus):
+    imite = ns.ressemble_a(nom, connus)
+    assert imite is None or (imite in connus and imite != nom)
+    ns.remarque(nom, imite)
+
+
+@given(_OBJET)
+def test_verifier_politique(donnees):
+    for niveau, texte in vp.verifier(donnees):
+        assert niveau in ("ERREUR", "ATTENTION", "CONSEIL") and isinstance(texte, str)
+
+
+@given(st.lists(st.dictionaries(st.sampled_from(["id", "constat", "genre", "etat", "expire", "severite", "outils",
+                                                 "identite", "derniere_preuve", "auteur"]),
+                                st.one_of(st.sampled_from(["c1", "normal", "regle", "active", "proposee",
+                                                           "2026-12-01T10:00:00Z"]), _OBJET), max_size=10), max_size=5),
+       _OBJET)
+def test_decisions_fichier_altere(liste, derniere):
+    c = {"id": "c1", "severite": "HAUTE", "outils_appeles": ["a"], "identite": {"nom": "x"}, "derniere": derniere}
+    dcs.appliquer([c], liste)
+    assert isinstance(c["ecarte"], bool)

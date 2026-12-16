@@ -69,8 +69,24 @@ s'écrivent dans la politique, un fichier lisible, versionné et relu comme du c
 
 ## Entretien
 
-- La politique est du code : revue à deux, historique, date de dernière revue.
+- La page « Ce qui est autorisé » garde chaque ancienne version dans `policy/historique/` et note qui a
+  changé quoi. Un fichier modifié à la main n'a pas d'historique, mais l'analyse suivante montre les
+  différences. Relisez la politique à deux.
 - Tout nouveau serveur MCP doit être déclaré AVANT sa mise en service ; un
   SERVEUR_NON_DECLARE est une question à poser à son propriétaire, pas une faute.
 - Revoir `outils_autorises` à chaque mise à jour d'un serveur (de nouveaux outils
   apparaissent sans prévenir).
+
+## Réglages acceptés, mais signalés
+
+`politique verifier` et le tableau de bord affichent ATTENTION quand un réglage éteint en partie une
+détection : domaine public déclaré interne (« com »), seuil de rafale plus de dix fois au-dessus de la valeur
+conseillée, clôture en moins d'une heure, entrée sans port sur une adresse partagée, noms d'outils trop
+ressemblants.
+
+## Durée de conservation
+
+```yaml
+conservation:
+  archives_jours: 90     # au-delà, ./mcp-rachidar purger propose d'effacer
+```

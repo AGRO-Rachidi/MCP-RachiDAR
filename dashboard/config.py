@@ -65,6 +65,10 @@ LOG_ALERTES = RACINE_PROJET / os.getenv(
 LOG_GRAPHE  = RACINE_PROJET / os.getenv(
     "LOG_GRAPHE_PATH",  "logs/mcp-graph.log")
 
+# Politique de l'utilisateur et décisions prises dans la page (jamais versionnées).
+MA_POLITIQUE = os.getenv("MCP_RACHIDAR_POLITIQUE", str(RACINE_PROJET / "policy" / "ma_politique.yml"))
+FICHIER_DECISIONS = os.getenv("MCP_RACHIDAR_DECISIONS", str(RACINE_PROJET / "policy" / "decisions.json"))
+
 # ---- CVE couvertes et leurs références officielles ----
 CVE_REFERENCES = {
     "CVE-2025-49596": {

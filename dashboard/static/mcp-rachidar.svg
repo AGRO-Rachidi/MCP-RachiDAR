@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Icône de MCP-RachiDAR : un écran de radar (l'outil écoute sans émettre) et un point
+       orange (un serveur repéré). Dessinée à la main : aucune image tierce, aucune licence. -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#1D4ED8"/>
+  <circle cx="32" cy="32" r="21" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+  <circle cx="32" cy="32" r="12" fill="none" stroke="#FFFFFF" stroke-width="2" opacity=".55"/>
+  <path d="M32 32 L48 20" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="40" cy="39" r="4" fill="#FB923C"/>
+</svg>

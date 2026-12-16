@@ -17,12 +17,14 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Date de CRÉATION de chaque règle existante (relevée avant la réécriture) ;
 # les nouvelles règles portent la date de M9.7.
-DATES = {"mcp_auth_absente.yml": "2026-09-18", "mcp_confused_deputy.yml": "2026-09-18",
+DATES = {"mcp_surveillance_interrompue.yml": "2026-12-16", "mcp_tentative_evasion.yml": "2026-12-16", "mcp_acces_resultat_non_vu.yml": "2026-12-16",
+         "mcp_auth_absente.yml": "2026-09-18", "mcp_confused_deputy.yml": "2026-09-18",
          "mcp_rebinding_dns.yml": "2026-09-18", "mcp_desync_en_tete_corps.yml": "2026-10-24",
          "mcp_connectivite_sortante.yml": "2026-10-27", "mcp_hotes_multiples.yml": "2026-10-28",
          "mcp_externe_utilise.yml": "2026-11-09"}
 # Date de DERNIÈRE MODIFICATION quand elle diffère de la réécriture de M9.7.
-MODIFIEES = {"mcp_tentative_rebinding.yml": "2026-11-12",   # 9B.7 : formulation
+MODIFIEES = {"mcp_surveillance_interrompue.yml": "2026-12-16", "mcp_tentative_evasion.yml": "2026-12-16", "mcp_acces_resultat_non_vu.yml": "2026-12-16",
+             "mcp_tentative_rebinding.yml": "2026-11-12",   # 9B.7 : formulation
              "mcp_tentative_desync.yml": "2026-11-12",
              # 9B.1 : étiquettes CVE de produit retirées des règles génériques.
              "mcp_auth_absente.yml": "2026-11-13", "mcp_confused_deputy.yml": "2026-11-13",
@@ -115,6 +117,33 @@ REGLES = [
      "alerte_client", ["USAGE_MCP_EXTERNE"], None, ["attack.exfiltration", "attack.t1567"],
      "low", ["Service MCP externe autorisé mais pas encore listé dans la politique"],
      "experimental"),
+    ("mcp_tentative_evasion.yml", "0d7b3c52-6f1e-4a88-b9d4-72c5e1f08a36",
+     "Échange MCP écrit pour échapper à la surveillance (poste à vérifier)",
+     "Alerte CLIENT : jeu de caractères inhabituel, segments TCP contradictoires, données "
+     "après une coupure, nom d'outil illisible, lot excessif ou fragments perdus. La "
+     "justification dit lequel. Une perturbation du réseau peut produire le même signe.",
+     "alerte_client", ["TENTATIVE_EVASION"], None, ["attack.stealth", "attack.t1027"], "medium",
+     ["Client ou équipement réseau défectueux"], "experimental"),
+    ("mcp_surveillance_interrompue.yml", "5f2a9c81-0e7d-4b46-a3c9-86d1f4b7e290",
+     "Période de trafic que la sonde MCP-RachiDAR n'a pas pu analyser",
+     "Constat : une fenêtre de capture a été abandonnée (trop de trafic). Surcharge "
+     "ordinaire, ou volontaire pour cacher une attaque.",
+     "constat", ["SURVEILLANCE_INTERROMPUE"], None, ["attack.impact", "attack.t1499"], "high",
+     ["Pic de trafic légitime, sonde sous-dimensionnée"], "experimental"),
+    ("mcp_autorisation_partagee.yml", "c1d7e5a2-94b3-4f08-8e6d-2a5b7c90f314",
+     "Une même autorisation MCP couvre plusieurs serveurs",
+     "Constat : une entrée de la politique sans port, ou reconnue par un nom que le client "
+     "écrit, correspond à plusieurs serveurs. Le second hérite de la confiance du premier.",
+     "constat", ["AUTORISATION_PARTAGEE"], None, ["attack.stealth", "attack.t1036"], "medium",
+     ["Serveur qui a changé d'adresse", "Machine qui héberge volontairement plusieurs serveurs"],
+     "experimental"),
+    ("mcp_acces_resultat_non_vu.yml", "b4e8d1f7-25a9-4c3b-8f60-19d7a2c4e5b8",
+     "Requête MCP sans jeton dont la réponse n'a pas été vue",
+     "Constat : un tools/list ou tools/call sans jeton est parti vers le serveur, mais la "
+     "réponse manque dans la capture (routage asymétrique, miroir partiel). Angle mort "
+     "de la surveillance à corriger, accès peut-être ouvert.",
+     "constat", ["ACCES_RESULTAT_NON_VU"], None, ["attack.initial-access", "attack.t1190"], "medium",
+     ["Capture commencée ou arrêtée au milieu d'un échange"], "experimental"),
     ("mcp_version_vulnerable.yml", "6e2c9a41-3b7d-4f58-a0c2-9d14e8b6f357",
      "Version annoncée d'un serveur MCP affectée par une vulnérabilité publique",
      "Constat : le nom et la version ANNONCÉS par le serveur identifient sans "

@@ -50,7 +50,13 @@ def test_gravite_pire_preuve():
 
 def test_inconnu_inventaire_info():
     res = k.construire([ev("AUTH_ABSENTE", "INCONNU")])
-    assert [(c["categorie"], c["severite"]) for c in res] == [("inventaire", "INFO")]
+    # Pentest L12 (2026-12-16) : une réponse NON VUE à tools/list n'est pas une bonne
+    # nouvelle ; avant, ce cas était rangé dans l'inventaire, invisible en ligne de commande.
+    assert [(c["categorie"], c["probleme"], c["severite"]) for c in res] == [
+        ("constat", "ACCES_RESULTAT_NON_VU", "MOYENNE")]
+    # Un accès PROUVÉ sur le même serveur absorbe le doute.
+    res = k.construire([ev("AUTH_ABSENTE", "INCONNU"), ev("AUTH_ABSENTE", "ACCEPTE")])
+    assert [c["probleme"] for c in res] == ["ACCES_SANS_AUTH"]
 
 
 def test_erreur_cas_par_cas():

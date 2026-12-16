@@ -349,10 +349,27 @@ preuve. Un changement donne l'entrée d'inventaire SERVEUR_REMPLACE (INFO).
   Wazuh `rules/wazuh/mcp_rachidar_rules.xml` (niveau 12 CRITIQUE, 10 HAUTE,
   7 MOYENNE, 4 BASSE, 3 clôture). L'instantané `logs/mcp-rachidar-constats.log`
   reste un état réécrit, à ne pas faire suivre par un SIEM.
-- **Sigma** : 13 règles, dont 12 générées par `scripts/generer_regles_constats.py`
+- **Sigma** : 18 règles, dont 17 générées par `scripts/generer_regles_constats.py`
   sur la source `mcp-constat` (champs `categorie`, `probleme`, `severite`) ;
   `mcp_hotes_multiples` est DÉPRÉCIÉE (l'indice est devenu une preuve) ;
   `mcp_tls_observe` inchangée. Le pipeline écrit `logs/mcp-rachidar-constats.log`.
 
 Ces sévérités restent des CHOIX de conception, non validés par des analystes :
 validation humaine prévue en M13.7.
+
+## Ajouts du 2026-12-16 (après les essais d'évasion)
+
+Principe : la sonde ne se tait jamais. Si quelque chose l'empêche de lire, elle le dit.
+
+| Constat | Sévérité | Quand |
+|---|---|---|
+| TENTATIVE_EVASION (poste) | MOYENNE | jeu de caractères inhabituel, deux versions des mêmes octets TCP, données après une fausse coupure, nom d'outil illisible, lot trop gros, fragments perdus |
+| ACCES_RESULTAT_NON_VU (serveur) | MOYENNE | requête sans jeton dont la réponse n'est pas dans la capture |
+| SURVEILLANCE_INTERROMPUE | HAUTE | une période n'a pas été analysée (surcharge) |
+| AUTORISATION_PARTAGEE | MOYENNE | une ligne de politique sans port, ou reconnue par un nom, couvre plusieurs serveurs |
+| SERVEUR_REMPLACE, serveur déclaré | MOYENNE | un autre logiciel répond à une adresse à laquelle la politique fait confiance (INFO pour un serveur non déclaré) |
+| SORTIE_NON_DECLAREE sans réponse vue | MOYENNE au lieu de HAUTE | un seul paquet forgé suffisait à accuser un serveur |
+| OUTIL_INTERDIT_EXECUTE sans réponse vue | MOYENNE | on ne sait pas si l'outil a été exécuté |
+
+Une décision humaine (« normal chez nous », « réglé ») change ce que le tableau de bord met en avant. Elle
+ne change ni les événements bruts, ni la sévérité, ni ce qui part vers le SIEM.

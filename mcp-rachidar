@@ -6,15 +6,21 @@ Premiers pas :
   ./mcp-rachidar installer                 prépare tout (une seule fois)
   ./mcp-rachidar demo                      montre l'outil sur une capture d'exemple
   ./mcp-rachidar tableau                   ouvre le tableau de bord
+  ./mcp-rachidar icone                     met une icône dans vos applications : ensuite,
+                                           un double-clic suffit (plus besoin de commandes)
 
 Tous les jours :
   ./mcp-rachidar analyser capture.pcap     analyse une capture réseau
   ./mcp-rachidar surveiller eth0           surveille une carte réseau en direct
   ./mcp-rachidar politique creer           crée votre politique (ce qui est autorisé)
   ./mcp-rachidar politique verifier        cherche les erreurs dans votre politique
+  ./mcp-rachidar purger                    efface les anciens résultats (demande avant)
 
 En cas de problème :
   ./mcp-rachidar docteur                   vérifie tout et dit comment réparer
+  ./mcp-rachidar arreter                   arrête le tableau de bord lancé par l'icône
+  ./mcp-rachidar journal [verifier]        qui a fait quoi (connexions, comptes, analyses)
+  ./mcp-rachidar mot-de-passe              mot de passe oublié : en choisir un autre
   ./mcp-rachidar compte ajouter NOM ROLE   crée un compte (lecteur, analyste, administrateur)
   ./mcp-rachidar siem                      prépare les constats pour un SIEM (docs/WAZUH.md)
   ./mcp-rachidar base demarrer|remplir|arreter   base Neo4j (facultative : inventaire et graphe)
@@ -100,9 +106,13 @@ def cmd_installer(_a):
                      "Internet, puis relancez la même commande : elle reprend où elle en était.")
     dire("[2/4] Réglages et mots de passe internes (.env)")
     dire("      créés, tirés au hasard" if preparer_env() else "      déjà présents, laissés tels quels")
-    dire("[3/4] Compte pour le tableau de bord")
+    dire("[3/4] Icône et compte")
     if comptes():
         dire("      déjà présent : " + ", ".join(comptes()))
+    elif sys.stdin.isatty() and sys.platform == "linux" and os.environ.get("XDG_CURRENT_DESKTOP"):
+        # Ordinateur avec un bureau : l'icône suffit, et le compte se crée dans la page.
+        cmd_icone(argparse.Namespace(action="installer"))
+        dire("      Votre compte se créera dans la page, au premier double-clic sur l'icône.")
     elif sys.stdin.isatty():
         nom = input("      Choisissez un nom d'utilisateur : ").strip() or "admin"
         dire("      Choisissez un mot de passe (12 caractères au moins ; rien ne s'affiche, c'est normal).")
@@ -117,9 +127,13 @@ def cmd_installer(_a):
     return 0
 
 
+def _fichier_comptes():
+    return os.environ.get("MCP_RACHIDAR_COMPTES", os.path.join(RACINE, "secrets", "comptes.json"))
+
+
 def comptes():
     import json
-    f = os.environ.get("MCP_RACHIDAR_COMPTES", os.path.join(RACINE, "secrets", "comptes.json"))
+    f = _fichier_comptes()
     try:
         with open(f, encoding="utf-8") as h:
             return sorted(json.load(h))
@@ -137,6 +151,27 @@ def _repond(hote, port):
         return False
 
 
+def versions_hors_verrou():
+    """Paquets dont la version installée diffère de requirements.lock (« nom installé != verrou »)."""
+    import re
+    from importlib import metadata
+    ecarts = []
+    try:
+        with open(os.path.join(RACINE, "requirements.lock"), encoding="utf-8") as f:
+            attendus = re.findall(r"^([A-Za-z0-9_.-]+)==([^\s\\;]+)", f.read(), re.M)
+    except OSError:
+        return ["requirements.lock introuvable"]
+    for nom, version in attendus:
+        try:
+            installee = metadata.version(nom)
+        except metadata.PackageNotFoundError:
+            ecarts.append(f"{nom} absent")
+            continue
+        if installee != version:
+            ecarts.append(f"{nom} {installee} au lieu de {version}")
+    return ecarts
+
+
 def diagnostics():
     """Liste de (état, constat, remède). État : OK, CONSEIL (facultatif), ERREUR."""
     d = []
@@ -148,6 +183,13 @@ def diagnostics():
     manquants = [m for m in ("scapy", "flask", "neo4j", "yaml") if importlib.util.find_spec(m) is None]
     noter(not manquants, "bibliothèques Python" + (f" (manquent : {', '.join(manquants)})" if manquants else ""),
           "./mcp-rachidar installer")
+    # Pentest W8 : hors de son environnement (.venv), l'outil tournait sur des
+    # bibliothèques plus anciennes que celles vérifiées (Flask, Werkzeug, urllib3 avec
+    # des failles connues). On compare les versions installées au verrou.
+    ecarts = versions_hors_verrou()
+    noter(not ecarts, "versions des bibliothèques conformes au verrou" +
+          (f" (écarts : {', '.join(ecarts[:4])}{'...' if len(ecarts) > 4 else ''})" if ecarts else ""),
+          "./mcp-rachidar installer   (crée l'environnement .venv avec les versions vérifiées)")
     noter(os.path.exists(ENV), "fichier de réglages .env", "./mcp-rachidar installer")
     if os.path.exists(ENV):
         noter(not os.stat(ENV).st_mode & 0o077, ".env lisible par vous seul", "chmod 600 .env")
@@ -168,6 +210,15 @@ def diagnostics():
     else:
         noter(os.path.exists(MA_POLITIQUE), "votre politique (ce qui est autorisé chez vous)",
               "./mcp-rachidar politique creer", True)
+    # H18 : qui peut écrire dans ces dossiers fait exécuter SON code au prochain double-clic.
+    ouverts = [os.path.relpath(x, RACINE) for x in (RACINE, os.path.join(RACINE, "analyzer"), os.path.join(
+        RACINE, "dashboard"), os.path.join(RACINE, "secrets"), os.path.realpath(__file__))
+        if os.path.exists(x) and (os.stat(x).st_mode & 0o002 or os.stat(x).st_uid not in (os.getuid(), 0))]
+    noter(not ouverts, "dossier de l'outil protégé" + (f" (à revoir : {', '.join(ouverts)})" if ouverts else ""),
+          f"chmod -R o-w '{RACINE}'   (et vérifiez à qui appartient le dossier)")
+    vieux = len(archives_perimees(jours_de_conservation()))
+    noter(not vieux, "durée de conservation respectée" + (f" ({vieux} dossier(s) trop anciens)" if vieux else ""),
+          "./mcp-rachidar purger", True)
     noter(bool(shutil.which("tcpdump")), "tcpdump (pour « surveiller »)", "sudo apt install tcpdump", True)
     noter(bool(shutil.which("docker")), "Docker (pour la base Neo4j)", "https://docs.docker.com/engine/install/", True)
     noter(_repond("127.0.0.1", 7687), "base Neo4j démarrée (onglets Inventaire et Graphe)",
@@ -185,7 +236,102 @@ def cmd_docteur(_a):
     return 1 if nb else 0
 
 
+# --- Journal de sécurité (rapport « humain » du 2026-12-15, H1 et H7) -------------------
+# Les actions sensibles faites en ligne de commande (comptes, analyses qui remplacent les
+# résultats, envoi au SIEM) sont notées dans le MÊME journal scellé que le tableau de bord.
+
+JOURNAL_SECURITE = os.path.join(LOGS, "securite.jsonl")
+
+
+def tracer(evenement, **details):
+    import getpass
+    import env_local
+    env_local.charger()
+    sys.path.insert(0, os.path.join(RACINE, "dashboard"))
+    import journal_securite
+    try:
+        qui = getpass.getuser()
+    except Exception:                      # noqa: BLE001 (aucun nom de session : rare)
+        qui = "?"
+    journal_securite.JournalSecurite(os.environ.get("MCP_RACHIDAR_JOURNAL_SECURITE", JOURNAL_SECURITE),
+                                     os.environ.get("FLASK_SECRET_KEY", "")).ecrire(
+        evenement, compte_systeme=qui, origine="ligne de commande", **details)
+
+
+def cmd_journal(a):
+    import env_local
+    env_local.charger()
+    sys.path.insert(0, os.path.join(RACINE, "dashboard"))
+    import journal_securite
+    chemin = os.environ.get("MCP_RACHIDAR_JOURNAL_SECURITE", JOURNAL_SECURITE)
+    if a.action == "verifier":
+        if not os.environ.get("FLASK_SECRET_KEY"):
+            # Sans la clé, tout sceau paraîtrait faux : ne pas accuser quelqu'un à tort.
+            return echec("la clé du journal (FLASK_SECRET_KEY dans .env) est absente : impossible de vérifier.")
+        n, casse = journal_securite.verifier(chemin, os.environ.get("FLASK_SECRET_KEY", ""))
+        if casse:
+            return echec(f"journal ALTÉRÉ à la ligne {casse} ({n} ligne(s) intactes avant). "
+                         "Quelqu'un a modifié, supprimé ou inséré une ligne : prévenez votre responsable.")
+        dire(f"Journal intact : {n} événement(s), aucune modification détectée.")
+        return 0
+    try:
+        with open(chemin, encoding="utf-8") as f:
+            lignes = f.readlines()[-(a.nombre or 20):]
+    except FileNotFoundError:
+        lignes = []
+    import json
+    for l in lignes:
+        e = json.loads(l)
+        qui = e.get("utilisateur") or e.get("compte_systeme") or "?"
+        reste = {k: v for k, v in e.items() if k not in ("date", "evenement", "sceau", "utilisateur",
+                                                          "compte_systeme", "role", "origine")}
+        dire(f"{e.get('date')}  {qui:<14} {e.get('evenement'):<22} {reste}")
+    return 0
+
+
 # --- Analyse --------------------------------------------------------------------------
+
+ORIGINE = os.path.join(LOGS, "origine.json")
+LOGS_DEMO = os.path.join(LOGS, "demo")
+
+
+def noter_origine(source, fichier, politique_texte):
+    """Dit d'où viennent les résultats affichés (démonstration ou vraie analyse, quel fichier,
+    quelle politique) : le tableau de bord l'affiche en bandeau (rapport humain, H21 et H22)."""
+    import json
+    os.makedirs(LOGS, exist_ok=True)
+    chemin = politique_texte if os.path.isfile(politique_texte) else None
+    attentions, changements = [], []
+    if chemin:
+        import suivi_politique as sp
+        import verifier_politique as vp
+        from politique import charger_yaml
+        with open(chemin, encoding="utf-8") as f:
+            donnees = charger_yaml(f)
+        attentions = [t for n, t in vp.verifier(donnees) if n == "ATTENTION"]
+        if source != "demonstration":
+            # H2 : un serveur fantôme « blanchi » dans la politique doit se voir.
+            changements = sp.comparer_a_la_precedente(donnees, os.path.join(LOGS, "politique_vue.json"))
+            for c in changements[:20]:
+                tracer("politique_changee_depuis_la_derniere_analyse", changement=c)
+        empreinte = sp.empreinte(chemin)
+    with os.fdopen(os.open(ORIGINE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+        json.dump({"source": source, "fichier": os.path.basename(fichier),
+                   "politique": os.path.relpath(chemin, RACINE) if chemin else None,
+                   "empreinte_politique": empreinte if chemin else None,
+                   "attentions": attentions, "changements": changements[:20],
+                   "date": datetime.now().astimezone().isoformat(timespec="seconds"),
+                   "identifiant": secrets.token_hex(8)}, f, ensure_ascii=False)
+
+
+def lire_origine():
+    import json
+    try:
+        with open(ORIGINE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
 
 def archiver():
     """Range les résultats précédents au lieu de les effacer."""
@@ -217,7 +363,11 @@ def afficher_constats(constats):
     import que_faire
     vus = [c for c in constats if c["categorie"] != "inventaire"]
     if not vus:
-        dire("\nAucun problème trouvé.")
+        # Rapport humain, H20 : « rien trouvé » ne veut pas dire « rien à trouver ».
+        dire("\nAucun problème trouvé dans le trafic que l'outil a pu lire.\n"
+             "Ce qu'il ne voit pas : le trafic chiffré (HTTPS) qui n'est pas déchiffré avant lui, "
+             "les serveurs MCP locaux (stdio, sans réseau), et les parties du réseau dont le trafic "
+             "n'arrive pas jusqu'à ce capteur.")
     for i, c in enumerate(vus, 1):
         dire(f"\n{i}. [{c['severite']}] {c['libelle']}")
         qui = "Serveur" if c["rattachement"] == "serveur" else "Poste"
@@ -236,16 +386,27 @@ def analyser(pcap, politique, garder=False):
     import constats as cst
     import mcp_fingerprint as mf
     from mcp_common import charger_json
-    if not garder:
-        d = archiver()
-        if d:
-            dire(f"Résultats précédents rangés dans {os.path.relpath(d, RACINE)}")
     os.makedirs(LOGS, exist_ok=True)
+    # On écrit à côté, puis on remplace : une capture abîmée ne doit pas faire disparaître
+    # les résultats précédents de l'écran (avant, ils étaient rangés AVANT l'analyse).
+    cibles = (ALERTES, GRAPHE) if garder else tuple(f"{f}.{secrets.token_hex(4)}.en-cours" for f in (ALERTES, GRAPHE))
     # Les journaux existent même sans alerte : « rien trouvé » n'est pas « jamais lancé ».
-    for f in (ALERTES, GRAPHE):
+    for f in cibles:
         os.close(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600))
-    with contextlib.redirect_stdout(io.StringIO()):
-        rapport = mf.analyser_pcap(pcap, chemin_log=ALERTES, chemin_graphlog=GRAPHE, politique=politique)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            rapport = mf.analyser_pcap(pcap, chemin_log=cibles[0], chemin_graphlog=cibles[1], politique=politique)
+        if not garder:
+            d = archiver()
+            if d:
+                dire(f"Résultats précédents rangés dans {os.path.relpath(d, RACINE)}")
+            for f, definitif in zip(cibles, (ALERTES, GRAPHE)):
+                os.replace(f, definitif)
+    finally:
+        if not garder:
+            for f in cibles:
+                with contextlib.suppress(FileNotFoundError):
+                    os.remove(f)           # brouillons de CETTE analyse, seulement si elle a échoué
     with open(GRAPHE, encoding="utf-8") as f:
         graphe = [g for g in map(charger_json, f) if isinstance(g, dict)]
     with open(ALERTES, encoding="utf-8") as f:
@@ -258,29 +419,180 @@ def analyser(pcap, politique, garder=False):
 def cmd_analyser(a):
     if not os.path.isfile(a.fichier):
         return echec(f"fichier introuvable : {a.fichier}")
+    import surveillance as sv
+    direct = sv.etat(LOGS)
+    if direct["active"]:
+        return echec(f"une surveillance en direct tourne sur {direct['interface']} : ses résultats et ceux de ce "
+                     "fichier se mélangeraient. Arrêtez-la d'abord.")
     politique, texte = choisir_politique(a.politique)
     dire(f"Politique : {texte}")
-    analyser(a.fichier, politique, a.ajouter)
+    nom = a.nom or a.fichier          # --nom : vrai nom d'une capture déposée dans la page
+    try:
+        analyser(a.fichier, politique, a.ajouter)
+    except Exception as e:             # noqa: BLE001 (capture abîmée : message, pas de trace)
+        if type(e).__name__ != "Scapy_Exception" and not isinstance(e, (OSError, EOFError, MemoryError)):
+            raise
+        return echec("cette capture n'a pas pu être lue" + (" : elle est trop grosse pour la mémoire de cette "
+                     "machine" if isinstance(e, MemoryError) else " : fichier abîmé ou format inconnu")
+                     + ". Vos résultats précédents sont intacts.")
+    noter_origine("analyse", nom, texte)
+    tracer("analyse", fichier=os.path.basename(nom), politique=texte,
+           mode="ajout" if a.ajouter else "remplacement")
     return 0
 
 
 def cmd_demo(_a):
+    global ALERTES, GRAPHE
     dire("Démonstration sur une capture d'exemple fournie avec l'outil (trafic de laboratoire).")
-    politique, _t = choisir_politique(os.path.join(RACINE, "policy", "mcp_autorises.yml"))
+    politique, texte = choisir_politique(os.path.join(RACINE, "policy", "mcp_autorises.yml"))
+    if lire_origine().get("source") in ("analyse", "direct"):
+        # Rapport humain, H5 : la démonstration rangeait les VRAIS résultats dans
+        # logs/archives/, et l'envoi suivant au SIEM les déclarait « disparus ». Elle
+        # écrit désormais à part et ne touche jamais une vraie analyse.
+        ALERTES, GRAPHE = os.path.join(LOGS_DEMO, "mcp-rachidar.log"), os.path.join(LOGS_DEMO, "mcp-graph.log")
+        os.makedirs(LOGS_DEMO, exist_ok=True)
+        for f in (ALERTES, GRAPHE):
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(f)               # fichiers de démonstration seulement, régénérés
+        dire("Vos vrais résultats ne sont pas touchés : la démonstration écrit dans logs/demo/.")
+        analyser(EXEMPLE, politique, garder=True)
+        return 0
     analyser(EXEMPLE, politique)
+    noter_origine("demonstration", EXEMPLE, texte)
+    return 0
+
+
+# --- Accord et conservation (rapport humain, H23) ---------------------------------------
+
+ACCORD = os.path.join(LOGS, "accord_surveillance.json")
+QUESTIONS_ACCORD = (
+    "Avez-vous l'accord ÉCRIT du propriétaire de ce réseau ?",
+    "Les personnes qui l'utilisent ont-elles été informées ?",
+    "Savez-vous combien de temps vous garderez les résultats (90 jours conseillés) ?",
+)
+
+
+def accord_donne(interface, deja=False):
+    """Trois questions, UNE fois par carte réseau. La réponse est datée et journalisée."""
+    import json
+    try:
+        with open(ACCORD, encoding="utf-8") as f:
+            connus = json.load(f)
+    except (OSError, ValueError):
+        connus = {}
+    if interface in connus:
+        return True
+    if not deja:
+        if not sys.stdin.isatty():
+            dire("[ERREUR] première surveillance de cette carte : répondez aux questions dans un terminal, "
+                 "ou ajoutez --j-ai-l-accord si tout est en règle.")
+            return False
+        dire("Surveiller un réseau, c'est voir qui utilise quoi. Trois questions, une seule fois :")
+        for q in QUESTIONS_ACCORD:
+            if input(f"  {q} (oui/non) ").strip().lower() not in ("o", "oui"):
+                dire("\nAlors ne lancez pas encore la surveillance. docs/DONNEES_PERSONNELLES.md explique quoi faire.")
+                tracer("surveillance_refusee", interface=interface, question=q)
+                return False
+    connus[interface] = datetime.now().astimezone().isoformat(timespec="seconds")
+    os.makedirs(LOGS, exist_ok=True)
+    with os.fdopen(os.open(ACCORD, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+        json.dump(connus, f)
+    tracer("accord_surveillance", interface=interface, moyen="option" if deja else "questions")
+    return True
+
+
+def jours_de_conservation():
+    """Durée choisie dans la politique (conservation: archives_jours), 90 jours par défaut."""
+    from politique import charger_yaml
+    try:
+        with open(MA_POLITIQUE, encoding="utf-8") as f:
+            return max(1, int((charger_yaml(f).get("conservation") or {}).get("archives_jours", 90)))
+    except Exception:                      # noqa: BLE001 (pas de politique, ou illisible)
+        return 90
+
+
+def archives_perimees(jours):
+    """Dossiers de logs/archives/ dont le NOM (date de rangement) dépasse la durée."""
+    import re
+    base, vieux = os.path.join(LOGS, "archives"), []
+    for nom in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        m = re.match(r"(\d{4}-\d{2}-\d{2})", nom)
+        chemin = os.path.join(base, nom)
+        if m and os.path.isdir(chemin) and not os.path.islink(chemin):
+            with contextlib.suppress(ValueError):
+                if (datetime.now() - datetime.strptime(m[1], "%Y-%m-%d")).days > jours:
+                    vieux.append(chemin)
+    return vieux
+
+
+def cmd_purger(a):
+    jours = a.jours or jours_de_conservation()
+    vieux = archives_perimees(jours)
+    if not vieux:
+        dire(f"Rien à effacer : aucun résultat rangé depuis plus de {jours} jours.")
+        return 0
+    dire(f"Résultats rangés depuis plus de {jours} jours :")
+    for v in vieux:
+        dire(f"  - {os.path.relpath(v, RACINE)}")
+    if not sys.stdin.isatty() or input("Les effacer définitivement ? Tapez OUI : ").strip() != "OUI":
+        dire("Rien n'a été effacé.")
+        return 0
+    for v in vieux:
+        shutil.rmtree(v)
+        tracer("archive_effacee", dossier=os.path.basename(v), jours=jours)
+    dire(f"{len(vieux)} dossier(s) effacé(s). C'est noté dans le journal.")
     return 0
 
 
 def cmd_surveiller(a):
+    if not accord_donne(a.interface, a.accord):
+        return 1
     cmd = [sys.executable, os.path.join(RACINE, "analyzer", "rachidar_live.py"), "--iface", a.interface,
            "--rotate", str(a.toutes_les), "--purge"]
-    choisir_politique(a.politique)               # une politique fausse se voit MAINTENANT
+    _p, texte = choisir_politique(a.politique)   # une politique fausse se voit MAINTENANT
+    import surveillance as sv
+    deja = sv.etat(LOGS)
+    if deja["active"]:
+        return echec(f"une surveillance tourne déjà sur {deja['interface']}. Arrêtez-la d'abord.")
+    if a.pkexec:
+        cmd.append("--pkexec")
     chemin = a.politique or (MA_POLITIQUE if os.path.exists(MA_POLITIQUE) else None)
     if chemin:
         cmd += ["--politique", chemin]
     dire(f"Surveillance de {a.interface}. Votre mot de passe peut être demandé : il sert à tcpdump seulement.")
     dire("Dans un autre terminal :  ./mcp-rachidar tableau      Pour arrêter : Ctrl-C")
-    return subprocess.call(cmd)
+    import signal
+    import time
+    sv.noter(LOGS, a.interface)
+    debut, commencee = time.time(), False
+    proc = subprocess.Popen(cmd)
+    try:
+        while proc.poll() is None:
+            # On ne range les résultats précédents que lorsque la capture a VRAIMENT commencé :
+            # un mot de passe annulé ne doit pas vider l'écran. La première écriture n'arrive
+            # qu'à la fin du premier fichier, donc bien après.
+            if not commencee and sv.capture_commencee(debut):
+                commencee = True
+                avant = lire_origine()
+                if (avant.get("source"), avant.get("fichier")) != ("direct", a.interface):
+                    archiver()           # ne pas mélanger un fichier analysé et le direct
+                noter_origine("direct", a.interface, texte)
+                tracer("surveillance", interface=a.interface, politique=texte)
+            time.sleep(0.3)
+    except KeyboardInterrupt:
+        with contextlib.suppress(OSError):
+            proc.send_signal(signal.SIGINT)
+        while True:                      # laisser analyser les derniers fichiers
+            try:
+                proc.wait()
+                break
+            except KeyboardInterrupt:
+                continue
+    finally:
+        sv.oublier(LOGS)
+        if commencee:
+            tracer("surveillance_arretee", interface=a.interface)
+    return proc.returncode
 
 
 def cmd_siem(_a):
@@ -292,15 +604,37 @@ def cmd_siem(_a):
     py = os.path.join(RACINE, "analyzer")
     r = subprocess.call([sys.executable, os.path.join(py, "constats.py"), ALERTES, *g, "-o", sortie],
                         stdout=subprocess.DEVNULL)
-    return r or subprocess.call([
+    if r:
+        return r
+    # Rapport humain, H5 : si les résultats ont été REMPLACÉS depuis le dernier envoi
+    # (nouvelle analyse d'un autre fichier), un constat absent n'a pas « disparu » : il
+    # n'a simplement pas été regardé cette fois. On ne le déclare donc pas clos.
+    origine = lire_origine().get("identifiant", "")
+    memo = os.path.join(LOGS, "mcp-rachidar-constats-origine.txt")
+    try:
+        with open(memo, encoding="utf-8") as f:
+            precedente = f.read().strip()
+    except FileNotFoundError:
+        precedente = origine
+    options = [] if origine == precedente else ["--sans-cloture-disparu"]
+    if options:
+        dire("Les résultats ont changé de source depuis le dernier envoi : aucun constat "
+             "n'est déclaré clos pour cette seule raison.")
+    r = subprocess.call([
         sys.executable, os.path.join(py, "transitions_constats.py"), sortie,
         "--etat", os.path.join(LOGS, "mcp-rachidar-constats-etat.json"),
-        "--sortie", os.path.join(LOGS, "mcp-rachidar-constats-evenements.log")])
+        "--sortie", os.path.join(LOGS, "mcp-rachidar-constats-evenements.log"), *options])
+    if r == 0:
+        with open(memo, "w", encoding="utf-8") as f:
+            f.write(origine)
+        tracer("envoi_siem", source_changee=bool(options))
+    return r
 
 
 def cmd_tableau(_a):
+    preparer_env()
     if not comptes():
-        return echec("aucun compte pour s'y connecter. Créez-en un :  ./mcp-rachidar compte ajouter NOM administrateur")
+        return echec("aucun compte pour s'y connecter. Le plus simple :  ./mcp-rachidar lancer   (le compte se crée dans la page)")
     import env_local
     env_local.charger()
     port = os.environ.get("FLASK_PORT", "5000")
@@ -309,7 +643,8 @@ def cmd_tableau(_a):
                      f"(http://127.0.0.1:{port}). Sinon :  FLASK_PORT=5001 ./mcp-rachidar tableau")
     dire(f"Tableau de bord :  http://127.0.0.1:{port}      Pour arrêter : Ctrl-C")
     try:
-        return subprocess.call([sys.executable, os.path.join(RACINE, "dashboard", "app.py")])
+        return subprocess.call([sys.executable, os.path.join(RACINE, "dashboard", "app.py")],
+                               env={**os.environ, "MCP_RACHIDAR_BUREAU": "oui"})
     except KeyboardInterrupt:
         return 0
 
@@ -339,8 +674,11 @@ def cmd_compte(a):
         return echec("exemples :  ./mcp-rachidar compte ajouter alice analyste    "
                      "./mcp-rachidar compte supprimer alice")
     suite = [a.nom, a.role] if a.action == "ajouter" else [a.nom]
-    return subprocess.call([sys.executable, os.path.join(RACINE, "scripts", "gerer_utilisateurs.py"),
-                            a.action, *suite])
+    r = subprocess.call([sys.executable, os.path.join(RACINE, "scripts", "gerer_utilisateurs.py"),
+                         a.action, *suite])
+    if r == 0:
+        tracer(f"compte_{a.action}", compte=a.nom, role_donne=a.role)
+    return r
 
 
 def cmd_base(a):
@@ -368,6 +706,18 @@ def cmd_base_remplir():
 
 def cmd_mettre_a_jour(_a):
     dire("Vos réglages (.env), comptes et politique ne sont pas touchés.")
+    # Pentest L19 : montrer ce qui va changer et demander, avant d'exécuter du code venu du
+    # réseau. Limite écrite au JOURNAL : l'origine n'est pas encore vérifiée par signature.
+    if subprocess.call(["git", "fetch"], cwd=RACINE) == 0:
+        r = subprocess.run(["git", "log", "--oneline", "--no-decorate", "-n", "30", "HEAD..@{u}"], cwd=RACINE,
+                           capture_output=True, text=True)
+        if r.returncode == 0 and not r.stdout.strip():
+            dire("Vous avez déjà la dernière version.")
+            return 0
+        dire("Changements proposés :\n" + (r.stdout or r.stderr))
+        if input("Installer cette mise à jour ? (o/N) ").strip().lower() not in ("o", "oui"):
+            dire("Rien n'a été changé.")
+            return 0
     if subprocess.call(["git", "pull", "--ff-only"], cwd=RACINE) != 0:
         return echec("la mise à jour n'a pas pu être téléchargée. Des fichiers de l'outil ont-ils été "
                      "modifiés ? Voir :  git status")
@@ -380,7 +730,274 @@ def cmd_desinstaller(_a):
          "     (ajoutez « -v » pour EFFACER aussi son contenu, sans retour possible)\n"
          "  2. garder vos résultats, si utile :  copiez logs/ et policy/ma_politique.yml ailleurs\n"
          f"  3. supprimer le dossier :            {RACINE}\n"
-         "L'outil n'installe rien ailleurs : ni service, ni fichier système.")
+         "  4. si vous aviez installé l'icône :   ./mcp-rachidar icone retirer\n"
+         "L'outil n'installe rien d'autre ailleurs : ni service, ni fichier système.")
+    return 0
+
+
+# --- Lancement par double-clic (icône du bureau) -------------------------------------
+# Pourquoi : un utilisateur qui n'est pas informaticien ne doit avoir AUCUNE commande à
+# retenir. L'icône appelle « lancer », qui fait tout : démarre le tableau de bord en
+# arrière-plan s'il ne tourne pas, attend qu'il réponde, puis ouvre le navigateur.
+
+PID_TABLEAU = os.path.join(LOGS, "tableau.pid")
+JOURNAL_TABLEAU = os.path.join(LOGS, "tableau.log")
+NOM_ICONE = "mcp-rachidar.desktop"
+
+
+def _saisir_dans_une_fenetre(nom):
+    """Nouveau mot de passe tapé deux fois dans une fenêtre, ou None si abandon."""
+    import html
+    texte = f"Nouveau mot de passe pour « {html.escape(nom)} »\\n(12 caractères au moins)"
+    while True:
+        r = subprocess.run(["zenity", "--forms", "--title=MCP-RachiDAR", f"--text={texte}",
+                            "--add-password=Nouveau mot de passe", "--add-password=Encore une fois",
+                            "--separator=\n"], capture_output=True, text=True)
+        if r.returncode != 0:
+            return None
+        a, _, b = r.stdout.rstrip("\n").partition("\n")
+        if a != b:
+            texte = "Les deux saisies sont différentes. Recommencez."
+        elif len(a) < 12:
+            texte = "Trop court : il faut 12 caractères au moins. Recommencez."
+        else:
+            return a
+
+
+def cmd_mot_de_passe(a):
+    """Mot de passe oublié, depuis l'ordinateur où l'outil est installé.
+
+    Pourquoi c'est sûr : il faut déjà la session de la personne qui a installé l'outil. Elle
+    possède le fichier des comptes : cette commande ne lui donne aucun pouvoir de plus."""
+    global FENETRES
+    FENETRES = bool(getattr(a, "fenetre", False))
+    sys.path.insert(0, os.path.join(RACINE, "dashboard"))
+    import securite
+    noms = comptes()
+    if not noms:
+        return _prevenir("Aucun compte pour l'instant : cliquez sur l'icône pour créer le premier.",
+                         erreur=True) or 1
+    nom = a.nom or (noms[0] if len(noms) == 1 else None)
+    en_fenetre = FENETRES and shutil.which("zenity")
+    if nom is None and en_fenetre:
+        r = subprocess.run(["zenity", "--list", "--title=MCP-RachiDAR", "--text=Quel compte ?",
+                            "--column=Compte", *noms], capture_output=True, text=True)
+        nom = r.stdout.strip()
+        if not nom:
+            return 1
+    if nom not in noms:
+        return echec("précisez le compte :  ./mcp-rachidar mot-de-passe NOM    (comptes : "
+                     + ", ".join(noms) + ")")
+    if en_fenetre:
+        mdp = _saisir_dans_une_fenetre(nom)
+        if mdp is None:
+            return 1
+    else:
+        import getpass
+        mdp = getpass.getpass(f"Nouveau mot de passe pour {nom} (12 caractères au moins) : ")
+        if mdp != getpass.getpass("Encore une fois : "):
+            return echec("les deux saisies sont différentes ; rien n'a été changé.")
+    try:
+        code = securite.Comptes(_fichier_comptes()).changer_mot_de_passe(nom, mdp)
+    except ValueError as e:
+        return echec(str(e))
+    tracer("mot_de_passe_change_sur_la_machine", compte=nom)
+    return _prevenir(f"C'est fait. Connectez-vous avec le nom « {nom} » et votre nouveau mot de "
+                     f"passe.\n\nVotre code de secours :  {code}\nNotez-le en lieu sûr : il ne sera "
+                     "plus jamais affiché.") or 0
+
+
+def _adresse_tableau():
+    import env_local
+    env_local.charger()
+    port = os.environ.get("FLASK_PORT", "5000")
+    # Avec un certificat configuré, le tableau de bord parle HTTPS : l'adresse doit suivre.
+    schema = "https" if os.environ.get("FLASK_TLS_CERT") else "http"
+    return f"{schema}://127.0.0.1:{port}", int(port) if port.isdigit() else 5000
+
+
+FENETRES = False   # vrai seulement quand l'action vient de l'icône (option --fenetre)
+
+
+def _prevenir(texte, erreur=False):
+    """Message visible même sans terminal (double-clic) : fenêtre si possible, sinon texte.
+
+    Pourquoi une option explicite et non « pas de terminal » : les tests automatiques et
+    les scripts n'ont pas de terminal non plus, et ouvraient des fenêtres sur l'écran de
+    l'utilisateur (signalé par AGRO le 2026-12-15)."""
+    dire(texte)
+    if FENETRES and shutil.which("zenity"):
+        # --no-markup : sans lui, un « & » ou un « < » dans un chemin casse le message (W18).
+        subprocess.call(["zenity", "--error" if erreur else "--info", "--no-wrap", "--no-markup",
+                         "--title=MCP-RachiDAR", f"--text={texte}"], stderr=subprocess.DEVNULL)
+
+
+def cmd_lancer(a):
+    import time
+    global FENETRES
+    FENETRES = bool(getattr(a, "fenetre", False))
+    # Sans .env, la clé du journal et des sessions changerait à chaque démarrage : on le crée.
+    if preparer_env():
+        dire("Réglages internes créés (.env).")
+    adresse, port = _adresse_tableau()
+    # Premier lancement : le compte se crée DANS LA PAGE. Une clé tirée au hasard, connue du
+    # seul tableau de bord qu'on démarre et de l'adresse qu'on ouvre, empêche un autre compte
+    # de la machine de se déclarer administrateur avant la bonne personne.
+    cle = secrets.token_urlsafe(24) if not comptes() else None
+    if cle and _repond("127.0.0.1", port):
+        if _pid_du_tableau() is None:
+            return _prevenir(f"Le port {port} est déjà occupé et aucun compte n'existe encore. Fermez l'autre "
+                             "programme, puis recommencez.", erreur=True) or 1
+        cmd_arreter(argparse.Namespace(fenetre=False))   # le nôtre, sans compte : on repart avec une clé neuve
+        FENETRES = bool(getattr(a, "fenetre", False))
+        for _ in range(20):
+            if not _repond("127.0.0.1", port):
+                break
+            time.sleep(0.25)
+    if not _repond("127.0.0.1", port):
+        os.makedirs(LOGS, exist_ok=True)
+        # Arrière-plan détaché (start_new_session) : fermer la fenêtre ne coupe pas l'outil.
+        # Ses messages vont dans logs/tableau.log, utile en cas de panne.
+        # Droits 0600 : ce journal peut contenir des détails internes (pentest W9).
+        fd = os.open(JOURNAL_TABLEAU, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
+        os.fchmod(fd, 0o600)             # O_NOFOLLOW : jamais à travers un lien piégé (W18)
+        with os.fdopen(fd, "ab") as journal:
+            proc = subprocess.Popen([sys.executable, os.path.join(RACINE, "dashboard", "app.py")],
+                                    cwd=RACINE, stdout=journal, stderr=subprocess.STDOUT,
+                                    stdin=subprocess.DEVNULL, start_new_session=True,
+                                    # « Mot de passe oublié » peut montrer un code à l'écran.
+                                    env={**os.environ, **({"MCP_RACHIDAR_BUREAU": "oui"} if FENETRES else {}),
+                                         **({"MCP_RACHIDAR_CLE_ACCUEIL": cle} if cle else {})})
+        fd = os.open(PID_TABLEAU, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(str(proc.pid))
+        for _ in range(60):                       # 30 secondes au plus
+            if _repond("127.0.0.1", port):
+                break
+            if proc.poll() is not None:           # il s'est arrêté tout seul : inutile d'attendre
+                break
+            time.sleep(0.5)
+        if not _repond("127.0.0.1", port):
+            return _prevenir("Le tableau de bord n'a pas démarré. Le détail est dans :\n"
+                             f"{JOURNAL_TABLEAU}\nPour un diagnostic :  ./mcp-rachidar docteur",
+                             erreur=True) or 1
+    # Pentest W6 : un autre compte de la machine pourrait occuper ce port avec une FAUSSE
+    # page de connexion et récolter le mot de passe. On n'ouvre le navigateur que si le
+    # port est tenu par nous-mêmes.
+    import ports_locaux
+    if ports_locaux.port_sur(port, {ports_locaux.moi()}) is False:
+        return _prevenir(f"Le port {port} est occupé par un AUTRE compte de cet ordinateur. "
+                         "Par prudence, le navigateur n'est pas ouvert : prévenez votre "
+                         "administrateur, ou changez FLASK_PORT dans .env.", erreur=True) or 1
+    if cle:
+        adresse += f"/bienvenue?cle={cle}"
+    dire(f"Tableau de bord : {adresse}")
+    ouvrir = shutil.which("xdg-open") or shutil.which("open")
+    if ouvrir:
+        subprocess.Popen([ouvrir, adresse], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    else:
+        _prevenir(f"Ouvrez cette adresse dans votre navigateur :  {adresse}")
+    return 0
+
+
+def _pid_du_tableau():
+    """Le PID enregistré, SEULEMENT s'il désigne encore notre tableau de bord.
+
+    Pourquoi vérifier : après un redémarrage, le même numéro peut appartenir à un autre
+    programme ; on ne doit jamais arrêter autre chose que ce que l'outil a lancé."""
+    try:
+        with open(PID_TABLEAU) as f:
+            pid = int(f.read().strip())
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            ligne = f.read().split(b"\0")
+    except (OSError, ValueError):
+        return None
+    attendu = os.path.join(RACINE, "dashboard", "app.py").encode()
+    return pid if attendu in ligne else None
+
+
+def cmd_arreter(a):
+    import signal
+    global FENETRES
+    FENETRES = bool(getattr(a, "fenetre", False))
+    # « Arrêter » veut dire TOUT arrêter : une capture oubliée continuerait d'écouter le réseau.
+    import surveillance as sv
+    if sv.arreter(LOGS):
+        dire("Surveillance en direct arrêtée.")
+    pid = _pid_du_tableau()
+    if pid is None:
+        return _prevenir("Le tableau de bord n'était pas lancé par l'icône : rien à arrêter.") or 0
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass                              # arrêté entre-temps : c'est ce qu'on voulait
+    except PermissionError:
+        return _prevenir("Le tableau de bord a été lancé par un autre compte de cet ordinateur : "
+                         "lui seul peut l'arrêter.", erreur=True) or 1
+    with contextlib.suppress(OSError):
+        os.remove(PID_TABLEAU)
+    return _prevenir("MCP-RachiDAR est arrêté.") or 0
+
+
+def contenu_icone():
+    """Fichier .desktop (norme freedesktop) : chemins ABSOLUS, car un double-clic ne passe
+    pas par votre terminal (pas de conda, pas de dossier courant)."""
+    py, cmd = sys.executable, os.path.realpath(__file__)
+    icone = os.path.join(RACINE, "dashboard", "static", "mcp-rachidar.svg")
+    # Pentest W12 : un saut de ligne dans un chemin ajoutait une ligne « Exec= »
+    # arbitraire. On refuse tout caractère de contrôle, puis on échappe selon la norme
+    # freedesktop (\\, ", `, $ entre guillemets).
+    for chemin in (py, cmd, icone):
+        if any(ord(c) < 32 or ord(c) == 127 for c in chemin):
+            raise ValueError(f"chemin d'installation inutilisable pour une icône : {chemin!r}")
+    def q(x):
+        return '"' + "".join("\\" + c if c in '\\"`$' else c for c in x) + '"'
+    py, cmd = q(py), q(cmd)
+    return ("[Desktop Entry]\nType=Application\nVersion=1.0\nName=MCP-RachiDAR\n"
+            "Comment=Repérer les serveurs MCP de votre réseau\n"
+            f'Exec={py} {cmd} lancer --fenetre\nIcon={icone}\nTerminal=false\n'
+            "Categories=Network;Security;\nActions=motdepasse;arreter;\n\n"
+            "[Desktop Action motdepasse]\nName=Mot de passe oublié\n"
+            f'Exec={py} {cmd} mot-de-passe --fenetre\n\n'
+            "[Desktop Action arreter]\nName=Arrêter MCP-RachiDAR\n"
+            f'Exec={py} {cmd} arreter --fenetre\n')
+
+
+def _emplacements_icone():
+    """Menu des applications, plus le Bureau s'il existe et n'est pas le dossier personnel."""
+    maison = os.path.expanduser("~")
+    donnees = os.environ.get("XDG_DATA_HOME") or os.path.join(maison, ".local", "share")
+    lieux = [os.path.join(donnees, "applications", NOM_ICONE)]
+    try:
+        bureau = subprocess.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True).stdout.strip()
+    except OSError:
+        bureau = ""
+    if bureau and os.path.isdir(bureau) and os.path.realpath(bureau) != os.path.realpath(maison):
+        lieux.append(os.path.join(bureau, NOM_ICONE))
+    return lieux
+
+
+def cmd_icone(a):
+    lieux = _emplacements_icone()
+    if a.action == "retirer":
+        for chemin in lieux:
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(chemin)
+                dire(f"retiré : {chemin}")
+        return 0
+    for chemin in lieux:
+        os.makedirs(os.path.dirname(chemin), exist_ok=True)
+        with open(chemin, "w", encoding="utf-8") as f:
+            f.write(contenu_icone())
+        os.chmod(chemin, 0o755)
+        if shutil.which("gio") and not chemin.endswith(os.path.join("applications", NOM_ICONE)):
+            # GNOME n'exécute une icône posée sur le Bureau que si elle est marquée « de confiance ».
+            subprocess.call(["gio", "set", chemin, "metadata::trusted", "true"], stderr=subprocess.DEVNULL)
+        dire(f"icône installée : {chemin}")
+    dire("Cherchez « MCP-RachiDAR » dans vos applications. Astuce : clic droit puis "
+         "« Ajouter aux favoris » pour l'avoir toujours dans la barre.\n"
+         "Pour la retirer :  ./mcp-rachidar icone retirer")
     return 0
 
 
@@ -398,13 +1015,20 @@ def main():
     p = s.add_parser("analyser")
     p.add_argument("fichier", help="capture réseau (.pcap ou .pcapng)")
     p.add_argument("-p", "--politique", help="politique à appliquer (défaut : policy/ma_politique.yml)")
+    p.add_argument("--nom", help=argparse.SUPPRESS)
     p.add_argument("--ajouter", action="store_true", help="ajouter aux résultats précédents au lieu de les ranger")
     p.set_defaults(f=cmd_analyser)
     p = s.add_parser("surveiller")
     p.add_argument("interface", help="carte réseau (liste : ip -br link)")
+    p.add_argument("--j-ai-l-accord", dest="accord", action="store_true",
+                   help="vous avez l'accord écrit, les personnes sont informées")
+    p.add_argument("--pkexec", action="store_true", help=argparse.SUPPRESS)   # lancé par la page
     p.add_argument("--toutes-les", type=int, default=30, metavar="SECONDES", help="délai entre deux analyses (défaut 30)")
     p.add_argument("-p", "--politique")
     p.set_defaults(f=cmd_surveiller)
+    p = s.add_parser("purger")
+    p.add_argument("--jours", type=int, help="âge au-delà duquel effacer (défaut : votre politique, sinon 90)")
+    p.set_defaults(f=cmd_purger)
     p = s.add_parser("politique")
     p.add_argument("action", choices=["creer", "verifier"])
     p.add_argument("fichier", nargs="?")
@@ -414,6 +1038,23 @@ def main():
     p.add_argument("nom", nargs="?")
     p.add_argument("role", nargs="?", choices=["lecteur", "analyste", "administrateur"])
     p.set_defaults(f=cmd_compte)
+    p = s.add_parser("lancer")
+    p.add_argument("--fenetre", action="store_true", help=argparse.SUPPRESS)
+    p.set_defaults(f=cmd_lancer)
+    p = s.add_parser("mot-de-passe")
+    p.add_argument("nom", nargs="?")
+    p.add_argument("--fenetre", action="store_true")
+    p.set_defaults(f=cmd_mot_de_passe)
+    p = s.add_parser("arreter")
+    p.add_argument("--fenetre", action="store_true", help=argparse.SUPPRESS)
+    p.set_defaults(f=cmd_arreter)
+    p = s.add_parser("icone")
+    p.add_argument("action", nargs="?", default="installer", choices=["installer", "retirer"])
+    p.set_defaults(f=cmd_icone)
+    p = s.add_parser("journal")
+    p.add_argument("action", nargs="?", default="voir", choices=["voir", "verifier"])
+    p.add_argument("-n", "--nombre", type=int, default=20)
+    p.set_defaults(f=cmd_journal)
     p = s.add_parser("base")
     p.add_argument("action", choices=["demarrer", "arreter", "remplir"])
     p.set_defaults(f=lambda a: cmd_base_remplir() if a.action == "remplir" else cmd_base(a))
@@ -424,6 +1065,8 @@ def main():
                      + (f" Vouliez-vous dire « {proche[0]} » ?" if proche else "")
                      + "\nToutes les commandes :  ./mcp-rachidar")
     a = ap.parse_args()
+    if a.commande not in ("installer", "mettre-a-jour"):
+        os.umask(0o077)          # résultats et réglages lisibles par leur seul propriétaire (L18)
     try:
         return a.f(a)
     except ModuleNotFoundError as e:

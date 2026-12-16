@@ -168,3 +168,31 @@ le reste est dans le journal brut, `/api/alertes`). Principe : docs/SEVERITE.md.
   HAUSSE (la sévérité a monté : relire en priorité), CLOTURE (plus de nouvelle preuve
   depuis 24 h ; ne signifie pas « corrigé »).
 - Niveaux : 12 CRITIQUE, 10 HAUTE, 7 MOYENNE, 4 BASSE, 3 clôture.
+
+## Ajouts du 2026-12-16
+
+### Alerte client TENTATIVE_EVASION
+
+- **Sens** : un échange est écrit d'une façon qui peut servir à se cacher. La justification dit laquelle.
+- **Vérifier** : le logiciel du poste à cette heure ; les autres points du même serveur ; les journaux DU
+  SERVEUR, seuls à dire ce qu'il a exécuté.
+- **Ne pas conclure** : un réseau perturbé ou un logiciel défectueux produit aussi ce constat.
+- **Escalader** : si le poste n'a aucune raison de parler à ce serveur.
+
+### Constats ACCES_RESULTAT_NON_VU et SURVEILLANCE_INTERROMPUE
+
+- **Sens** : l'outil parle de son propre angle mort, pas d'une attaque. Réponse absente de la capture, ou
+  période trop chargée pour être analysée.
+- **Vérifier** : le port miroir (les deux sens du trafic) ; le poste qui a produit la surcharge.
+
+### Constat AUTORISATION_PARTAGEE
+
+- **Sens** : une même ligne de la politique couvre plusieurs serveurs (pas de port, ou reconnue par un nom).
+- **Vérifier** : le responsable de la ligne connaît-il chacun d'eux ?
+- **Corriger** : une ligne par serveur, avec adresse et port.
+- **Ne pas conclure** : un serveur qui a changé d'adresse produit aussi ce constat.
+
+### Un nom d'outil qui imite un autre
+
+Si la justification commence par « ATTENTION, l'outil », le nom affiché n'est PAS celui que vous croyez lire.
+Ne le copiez pas dans la politique. Demandez au responsable du serveur la liste réelle de ses outils.

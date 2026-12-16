@@ -414,3 +414,14 @@ def test_chemin_sans_preuve_ne_fait_pas_conclure(serveur, tmp_path):
 def test_non_mcp_seulement_apres_tous_les_chemins(serveur, tmp_path):
     r, _ = lancer(serveur, "non_mcp", tmp_path, g=garde(chemins=["/", "/mcp"]))
     assert r["classe"] == "NON_MCP" and r["chemins_essayes"] == ["/", "/mcp"]
+
+
+def test_h4_echanges_ecartes_visibles_dans_le_graphe(tmp_path):
+    # Un journal de sonde falsifié rendait du trafic invisible SANS que rien ne le dise.
+    import zeek_parser as z
+    g = tmp_path / "g.log"
+    z.analyser_zeek_http(_http_log(tmp_path, SONDE), politique=_politique(tmp_path, [SONDE]),
+                         chemin_graphlog=str(g))
+    e = [json.loads(x) for x in g.read_text().splitlines()]
+    e = [x for x in e if x["evenement"] == "ECHANGES_ECARTES"]
+    assert len(e) == 1 and e[0]["nombre"] == 1 and SONDE in e[0]["adresses"]

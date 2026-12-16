@@ -31,10 +31,12 @@ def main():
         if mdp != getpass.getpass("Confirmation : "):
             sys.exit("[ERREUR] les deux saisies diffèrent")
         try:
-            sec.Comptes(FICHIER).ajouter(sys.argv[2], mdp, sys.argv[3])
+            code = sec.Comptes(FICHIER).ajouter(sys.argv[2], mdp, sys.argv[3])
         except ValueError as e:
             sys.exit(f"[ERREUR] {e}")
         print(f"compte {sys.argv[2]} ({sys.argv[3]}) enregistré dans {FICHIER}")
+        print(f"\nCode de secours, si le mot de passe est oublié :  {code}\n"
+              "Notez-le en lieu sûr : il ne sera plus jamais affiché.")
     elif len(sys.argv) == 3 and sys.argv[1] == "supprimer":
         try:
             sec.Comptes(FICHIER).supprimer(sys.argv[2])

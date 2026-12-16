@@ -12,8 +12,9 @@ l'analyse de tout le reste, y compris de l'attaque qui le suit.
 ## Méthode
 
 - Outil : Hypothesis 6.170.14 (tests par propriétés), intégré à pytest.
-- 21 cibles (18 en M10.4, puis 3 : PCAP de bout en bout, HTTP assemblé, constats sur
-  journaux altérés) (tests/test_fuzz_parseurs.py) : couche commune (JSON-RPC, HTTP,
+- 26 cibles (18 en M10.4 ; 3 le 2026-12-11 : PCAP de bout en bout, HTTP assemblé, constats sur
+  journaux altérés ; 5 le 2026-12-16 : lectures TCP contradictoires, jeux de caractères, noms
+  trompeurs, décisions, vérificateur de politique) (tests/test_fuzz_parseurs.py) : couche commune (JSON-RPC, HTTP,
   réassemblage TCP, découpage HTTP, SNI, en-têtes encodés) ; lecteur PCAP maison et
   ClientHello (tls_metadata) ; Zeek (JSON, TSV, règles) ; proxy ; osquery (journal,
   événements, lignes de commande) ; sonde active (réponse JSON ou SSE, preuves de
@@ -152,6 +153,15 @@ les plus longues : PCAP de bout en bout (2 289 s), journal osquery (1 823 s), pr
 
 F15 aurait échappé à M10.4, où la même cible avait passé 10 000 cas : un tirage au
 hasard ne prouve pas l'absence de défaut.
+
+### Cinq cibles de plus (2026-12-16)
+
+Passe CIBLÉE de 5 000 cas sur chacune des cinq nouvelles cibles, pas une campagne complète : les 21
+autres n'ont pas été rejouées sur le code de la mission 11, au-delà du profil `ci`. Deux défauts
+trouvés et corrigés : un fichier de décisions abîmé arrêtait la construction des constats ; une
+valeur non liste dans la politique arrêtait son vérificateur. Les deux supposent d'altérer un
+fichier local. Après correction : 25 000 cas sans défaut. Une campagne complète reste à faire
+avant toute version citée dans l'article.
 
 ## Limites
 

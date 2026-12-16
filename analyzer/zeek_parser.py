@@ -49,12 +49,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mcp_common import (                      # noqa: E402
     charger_json,
     MCP_METHODS, META_VERSION, ecrire_jsonl, evaluer_requete,
+    sortie_udp_a_signaler, alerte_evasion, charset_suspect, MOTIFS_EVASION, _texte_borne,
     verifier_incoherence_host,
     detecter_version_protocole, verifier_desync,
     resultat_reponse, severite_selon_resultat, resultat_serveur,
     motif_rebinding, alertes_frequence, FREQUENCE_FENETRE_DEFAUT,
     FREQUENCE_SEUIL_DEFAUT, alertes_connectivite_sortante, alertes_sni_rebinding,
-    alertes_hotes_multiples, evenement_serveur_observe,
+    alertes_hotes_multiples, evenement_ecartes, evenement_serveur_observe,
 )
 from politique import (                       # noqa: E402
     Politique, alertes_politique_requete, alertes_serveurs_non_declares,
@@ -262,6 +263,45 @@ def _en_tetes_mcp(enreg):
     return en_tetes
 
 
+def _appels_du_lot(enreg):
+    """Une ligne par appel d'un lot JSON-RPC (champ mcp_lot du paquet), ou la ligne seule.
+
+    Pentest L5 : le serveur exécute TOUS les appels du lot. JSON : liste ; TSV : texte aux
+    éléments séparés par des virgules (celles d'un nom sont écrites \\x2c par Zeek)."""
+    lot = _val(enreg, "mcp_lot", liste_ok=True)
+    if isinstance(lot, str):
+        lot = [x.replace("\\x2c", ",") for x in lot.split(",")] if lot else []
+    if not isinstance(lot, list) or not lot:
+        return [enreg]
+    lignes = []
+    for appel in lot[:1000]:
+        methode, _, nom = str(appel).partition(" ")
+        e = dict(enreg, mcp_method_body=methode, mcp_tool_name_body=nom or None)
+        if methode == "tools/call" and not nom:
+            e["mcp_nom_illisible"] = True
+        lignes.append(e)
+    return lignes
+
+
+def _evasions(enreg, mcp):
+    """[(motif, précision)] : ce que le paquet a signalé comme illisible ou contradictoire."""
+    trouves = []
+    charset = _val(enreg, "mcp_charset")
+    suspect = charset_suspect({"content-type": f"charset={charset}"}) if charset else None
+    if suspect and (mcp or "utf-7" in suspect or "utf7" in suspect):
+        trouves.append(("charset", f"charset={suspect}"))
+    anomalie = _val(enreg, "mcp_anomalie_tcp")
+    if mcp and anomalie in MOTIFS_EVASION:
+        trouves.append((anomalie, ""))
+    if _booleen(enreg.get("mcp_nom_illisible")):
+        entete = _val(enreg, "mcp_name_header")
+        trouves.append(("nom_outil_illisible",
+                        f"l'en-tête annonce « {_texte_borne(entete, 80)} », non vérifié" if entete else ""))
+    if _booleen(enreg.get("mcp_lot_excessif")):
+        trouves.append(("lot_excessif", ""))
+    return trouves
+
+
 def evaluer_enregistrement(enreg, hotes_declares=None, politique=None):
     """Applique les règles de mcp_common à une ligne de http.log.
 
@@ -310,8 +350,11 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
     resultats_serveur = {}
     frequence_par_couple = {}
 
-    for enreg in enregistrements:
-        if not _est_mcp(enreg):
+    deja = set()          # évasions déjà signalées (une par motif, poste, port et serveur)
+    for enreg in (e for ligne in enregistrements for e in _appels_du_lot(ligne)):
+        mcp = _est_mcp(enreg)
+        evasions = _evasions(enreg, mcp)
+        if not mcp and not evasions:
             continue
 
         ip_serveur = _val(enreg, "id.resp_h") or _val(enreg, "id_resp_h")
@@ -320,10 +363,20 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
                    else port_serveur)
         client = (_val(enreg, "id.orig_h") or _val(enreg, "id_orig_h"),
                   _val(enreg, "id.orig_p") or _val(enreg, "id_orig_p"))
-        hosts_par_serveur.setdefault(serveur, set()).add(_val(enreg, "host"))
         methode = _val(enreg, CHAMP_METHODE_CORPS)
         code = _val(enreg, "status_code")
         ts = _iso(ts_epoch(enreg))
+        for motif, precision in evasions:
+            if (motif, precision, client, serveur) in deja:
+                continue
+            deja.add((motif, precision, client, serveur))
+            alertes.append({**alerte_evasion(ts, motif, serveur, client, methode or None, precision),
+                            "code_http": int(code) if str(code).isdigit() else code,
+                            "resultat": resultat_reponse(code), "uid_zeek": _val(enreg, "uid"),
+                            "origine": origine})
+        if not mcp:
+            continue
+        hosts_par_serveur.setdefault(serveur, set()).add(_val(enreg, "host"))
 
         # Version : Zeek voit l'en-tête MCP-Protocol-Version, la méthode, et
         # (via le paquet) la version portée par le corps, qu'elle vienne d'un
@@ -441,7 +494,7 @@ def analyser_enregistrements(enregistrements, chemin_log=None,
     return alertes, set(hosts_par_serveur)
 
 
-def flux_sortants_conn(chemin_http):
+def flux_sortants_conn(chemin_http, confirmes=None):
     """Flux (orig_h, resp_h, resp_p) depuis le conn.log voisin du http.log.
 
     conn.log donne l'initiateur (id.orig_h) de chaque connexion TCP : c'est ce
@@ -455,8 +508,12 @@ def flux_sortants_conn(chemin_http):
         orig = _val(e, "id.orig_h") or _val(e, "id_orig_h")
         resp = _val(e, "id.resp_h") or _val(e, "id_resp_h")
         port = _val(e, "id.resp_p") or _val(e, "id_resp_p")
-        if _val(e, "proto", "tcp") == "tcp" and orig and resp:
+        proto = _val(e, "proto", "tcp")
+        if orig and resp and (proto == "tcp" or (proto == "udp" and sortie_udp_a_signaler(resp, port))):
             flux.append((orig, resp, port))
+            # L8 : S0 et SH = aucune réponse de la destination. Le paquet a pu être forgé.
+            if confirmes is not None and _val(e, "conn_state") not in ("S0", "SH"):
+                confirmes.add((orig, resp, port))
     return flux
 
 
@@ -530,8 +587,7 @@ def evenements_observation(enregistrements, source, politique=None):
     return [evenement_serveur_observe(
                 ip, port, min(i["ts"]), max(i["ts"]), len(i["ts"]), source,
                 i["v"], i["ep"],
-                declare=(politique.entree_pour(ip, port, i["hosts"]) is not None)
-                if politique else None)
+                **(politique.reconnaitre(ip, port, i["hosts"]) if politique else {}))
             for (ip, port), i in par_serveur.items()]
 
 
@@ -566,20 +622,24 @@ def analyser_zeek_http(chemin, chemin_log=None, politique=None,
         for evt in identites_certificat(f):          # 9B.5, ssl.log voisin
             ecrire_jsonl(evt, chemin_graphlog)
         tous.extend(enregs)
+    if ecartes_sonde:
+        ecrire_jsonl(evenement_ecartes(ecartes_sonde, politique.sources_sonde_active), chemin_graphlog)
     tous.sort(key=lambda e: ts_epoch(e) or 0)
     alertes, serveurs_vus = analyser_enregistrements(
         tous, chemin_log, politique=politique)
     # Connectivité sortante (M4.9) : via conn.log (un seul fichier) ou la
     # liste fournie. serveurs_vus est un ensemble de (ip, port).
+    confirmes = None
     if flux_sortants is None and not os.path.isdir(chemin):
-        flux_sortants = flux_sortants_conn(chemin)
+        confirmes = set()
+        flux_sortants = flux_sortants_conn(chemin, confirmes)
     if flux_sortants:
         ip_serveurs = {ip for ip, _p in serveurs_vus}
         if politique:
             ip_serveurs |= {s["ip"] for s in politique.serveurs if s["ip"]}
         sortantes = alertes_connectivite_sortante(
             flux_sortants, ip_serveurs, politique,
-            datetime.now(timezone.utc).isoformat())
+            datetime.now(timezone.utc).isoformat(), confirmes=confirmes)
         for a in sortantes:
             ecrire_jsonl(a, chemin_log)
         alertes = alertes + sortantes

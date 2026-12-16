@@ -16,7 +16,7 @@ async function envoyer(url,corps){
   return(await fetch(url,{method:"POST",credentials:"same-origin",
     headers:{"Content-Type":"application/json","X-CSRF-Token":JETON_CSRF},body:JSON.stringify(corps)})).json();
 }
-let filtreActif="",pendingAction=null,networkVis=null;
+let filtreActif="",toutVoir=false,networkVis=null;
 let alertesOk=false,grapheOk=false,soarOk=false,aproposOk=false;
 document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
   document.querySelectorAll(".tab").forEach(x=>{x.classList.remove("active");x.setAttribute("aria-selected","false");});
@@ -24,6 +24,9 @@ document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
   t.classList.add("active");t.setAttribute("aria-selected","true");
   const s=t.dataset.s;
   document.getElementById("section-"+s).classList.add("active");
+  // gestion.js : accueil, politique, réglages, comptes (relus à chaque ouverture).
+  if(chargeurs[s])chargeurs[s]();
+  if(s==="inventaire")chargerInventaire();
   if(s==="alertes"&&!alertesOk)chargerAlertes();
   if(s==="graphe"&&!grapheOk)chargerGraphe();
   if(s==="soar"&&!soarOk)chargerSOAR();
@@ -59,8 +62,8 @@ async function chargerInventaire(){
     if(!d.serveurs.length){tb.innerHTML='<tr><td colspan="14" class="empty">Aucun serveur d&#233;tect&#233;.</td></tr>';return;}
     const sc={actif:"var(--moyenne)",surveille:"var(--haute)",isole:"var(--critique)"};
     tb.innerHTML=d.serveurs.map(s=>{
-      const authB=s.authentifie?'<span class="badge b-vert">&#10003; Oui</span>':'<span class="badge b-rouge">&#10007; Non</span>';
-      const invB=s.inventorie?'<span class="badge b-vert">&#10003; Oui</span>':'<span class="badge b-orange">Shadow</span>';
+      const authB=s.authentifie==null?'<span class="badge">Inconnu</span>':s.authentifie?'<span class="badge b-vert">&#10003; Oui</span>':'<span class="badge b-rouge">&#10007; Non</span>';
+      const invB=s.inventorie?'<span class="badge b-vert">&#10003; Oui</span>':'<span class="badge b-orange">Pas encore</span>';
       const cveBadges=(s.cves||[]).map(c=>'<a href="https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(c)+'" target="_blank" rel="noopener" style="text-decoration:none"><span class="badge b-rouge">'+esc(c.replace("CVE-",""))+'</span></a>').join(" ")||"\u2014";
       const outils=(s.outils||[]).map(o=>'<span class="badge b-violet">'+esc(o)+'</span>').join(" ")||"\u2014";
       const agents=(s.agents||[]).map(esc).join(", ")||"\u2014";
@@ -73,7 +76,8 @@ async function chargerInventaire(){
 // « Que faire ? » : texte FIXE du dépôt (analyzer/que_faire.py), échappé quand même.
 function blocAide(a){
   if(!a)return"";
-  return'<details class="aide"><summary>Que faire ?</summary><p>'+esc(a.sens)+'</p><ol>'+a.etapes.map(e=>"<li>"+esc(e)+"</li>").join("")+'</ol><p><strong>Attention :</strong> '+esc(a.attention)+'</p></details>';
+  const signes=(a.signes||[]).length?'<p><strong>Signes qui doivent vous alerter :</strong></p><ul>'+a.signes.map(e=>"<li>"+esc(e)+"</li>").join("")+"</ul>":"";
+  return'<details class="aide"><summary>Que faire ?</summary><p>'+esc(a.sens)+'</p><ol>'+a.etapes.map(e=>"<li>"+esc(e)+"</li>").join("")+'</ol><p><strong>Attention :</strong> '+esc(a.attention)+'</p>'+signes+'</details>';
 }
 async function chargerAlertes(filtre){
   if(filtre!==undefined)filtreActif=filtre;
@@ -83,9 +87,11 @@ async function chargerAlertes(filtre){
   try{
     // M9.7 : on affiche les CONSTATS (un par serveur et problème) et les
     // ALERTES CLIENT ; les événements bruts restent sur /api/alertes.
-    const url=filtreActif?"/api/constats?severite="+filtreActif:"/api/constats";
+    const url="/api/constats?severite="+encodeURIComponent(filtreActif)+(toutVoir?"&tout=1":"");
     const d=await(await fetch(url)).json();
-    if(!d.constats.length){c.innerHTML='<div class="empty">'+(d.evenements_bruts?"Aucun constat pour ce filtre.":"Aucune analyse pour l'instant, ou rien trouv\u00e9. Pour analyser une capture : <code>./mcp-rachidar analyser capture.pcap</code>")+'</div>';return;}
+    document.getElementById("nb-acceptes").textContent=d.acceptes?"("+d.acceptes+")":"";
+    document.getElementById("alertes-avis").innerHTML=avisConstats(d);
+    if(!d.constats.length){c.innerHTML='<div class="empty">'+(d.evenements_bruts?"Rien dans cette cat\u00e9gorie.":"Rien \u00e0 montrer pour l'instant. Pour commencer : Accueil, puis \u00ab Analyser une capture \u00bb.")+'</div>';return;}
     const col={CRITIQUE:"var(--critique)",HAUTE:"var(--haute)",MOYENNE:"var(--moyenne)",BASSE:"var(--text-dim)"};
     c.innerHTML=d.constats.map(k=>{
       const ts=dateCourte(k.derniere);
@@ -96,7 +102,7 @@ async function chargerAlertes(filtre){
       const cveLink=k.cve?String(k.cve).split(", ").map(c=>'<a href="https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(c)+'" target="_blank" rel="noopener" style="color:'+cl+';font-family:monospace;font-size:.78rem">'+esc(c)+' &#8599;</a>').join("<br>"):(k.exemple_de_la_classe?'<span style="font-size:.72rem;color:var(--text-dim)">exemple de la classe : '+esc(k.exemple_de_la_classe)+'</span>':"&#8212;");
       const nature=k.categorie==="alerte_client"?'<span class="badge b-orange">poste client</span>':'<span class="badge b-rouge">serveur</span>';
       const outils=(k.outils_appeles.length?" &middot; appel\u00e9s : "+esc(k.outils_appeles.join(", ")):"")+(k.outils_listes.length?" &middot; list\u00e9s : "+esc(String(k.outils_listes.length)):"");
-      return'<div class="alerte-row"><div class="ts">'+ts+'</div><div>'+nature+' <strong style="color:var(--text)">'+esc(k.libelle)+'</strong><span style="font-size:.76rem;color:var(--text-dim);margin-left:7px">'+esc(k.cible)+' &middot; '+esc(String(k.nb_evenements))+' \u00e9v\u00e9nement(s) &middot; appelants : '+esc(k.appelants.join(", ")||"\u2014")+outils+'</span><br><span style="font-size:.76rem;color:var(--text-dim)">'+esc(k.justification.join(" ; "))+'</span>'+blocAide(k.aide)+'</div><div>'+cveLink+'</div><div><span class="badge" style="color:'+cl+';border:1px solid '+cl+';background:rgba(0,0,0,.2)">'+sev+'</span></div></div>';
+      return'<div class="alerte-row"><div class="ts">'+ts+'</div><div>'+nature+' <strong style="color:var(--text)">'+esc(k.libelle)+'</strong><span style="font-size:.76rem;color:var(--text-dim);margin-left:7px">'+esc(k.cible)+' &middot; '+esc(String(k.nb_evenements))+' \u00e9v\u00e9nement(s) &middot; appelants : '+esc(k.appelants.join(", ")||"\u2014")+outils+'</span><br><span style="font-size:.76rem;color:var(--text-dim)">'+esc(k.justification.join(" ; "))+'</span>'+(k.aide&&k.aide.rappel?'<br><span class="rappel">'+esc(k.aide.rappel)+'</span>':"")+blocDecision(k)+blocAide(k.aide)+'</div><div>'+cveLink+'</div><div><span class="badge sev-'+(col[sev]?sev:"BASSE")+'">'+sev+'</span></div></div>';
     }).join("");
   }catch(e){c.innerHTML='<div class="empty">Erreur : '+esc(e.message)+'</div>';}
 }
@@ -122,7 +128,7 @@ async function chargerSOAR(){
     if(!d.serveurs?.length){g.innerHTML='<div class="empty">Aucun serveur dans l\'inventaire.</div>';return;}
     g.innerHTML=d.serveurs.map((s,i)=>{
       const iso=s.statut==="isole";
-      return'<div class="soar-card'+(iso?" isole":"")+'" id="sc-'+i+'"><div class="soar-title">'+esc(s.ip)+':'+esc(s.port)+'</div><div class="soar-meta">Auth : <strong style="color:'+(s.authentifie?"var(--moyenne)":"var(--critique)")+'">'+(s.authentifie?"Oui":"Non")+'</strong> &nbsp;|&nbsp; Inventori&#233; : <strong>'+(s.inventorie?"Oui":"Non")+'</strong> &nbsp;|&nbsp; Statut : <strong>'+esc(s.statut)+'</strong><br>CVE : <span style="font-family:monospace;font-size:.76rem">'+(esc((s.cves||[]).join(", "))||"&#8212;")+'</span></div><div class="soar-actions"><button class="btn btn-auto" data-action="soarSurveiller" data-ip="'+esc(s.ip)+'" data-port="'+esc(s.port)+'" data-idx="'+i+'" '+(iso?"disabled":"")+'>&#128994; Surveiller (auto)</button><button class="btn btn-danger" data-action="demander" data-type="isoler" data-ip="'+esc(s.ip)+'" data-port="'+esc(s.port)+'" data-idx="'+i+'" '+(iso?"disabled":"")+'>&#128308; Isoler</button><button class="btn btn-info" data-action="demander" data-type="inventorier" data-ip="'+esc(s.ip)+'" data-port="'+esc(s.port)+'" data-idx="'+i+'" '+(s.inventorie?"disabled":"")+'>&#128309; Inventorier</button></div><div class="soar-result" id="sr-'+i+'"></div></div>';
+      return'<div class="soar-card'+(iso?" isole":"")+'" id="sc-'+i+'"><div class="soar-title">'+esc(s.ip)+':'+esc(s.port)+'</div><div class="soar-meta">Auth : <strong style="color:'+(s.authentifie==null?"var(--texte-doux)":s.authentifie?"var(--ok)":"var(--critique)")+'">'+(s.authentifie==null?"Inconnu":s.authentifie?"Oui":"Non")+'</strong> &nbsp;|&nbsp; Vu par l\'&#233;quipe : <strong>'+(s.inventorie?"Oui":"Non")+'</strong> &nbsp;|&nbsp; Statut : <strong>'+esc(s.statut)+'</strong><br>CVE : <span style="font-family:monospace;font-size:.76rem">'+(esc((s.cves||[]).join(", "))||"&#8212;")+'</span></div><div class="soar-actions"><button class="btn btn-auto" data-action="soarSurveiller" data-ip="'+esc(s.ip)+'" data-port="'+esc(s.port)+'" data-idx="'+i+'" '+(iso?"disabled":"")+'>&#128994; Surveiller (auto)</button><button class="btn btn-danger" data-action="demander" data-type="isoler" data-ip="'+esc(s.ip)+'" data-port="'+esc(s.port)+'" data-idx="'+i+'" '+(iso?"disabled":"")+'>&#128308; Isoler</button><button class="btn btn-info" data-action="demander" data-type="inventorier" data-ip="'+esc(s.ip)+'" data-port="'+esc(s.port)+'" data-idx="'+i+'" '+(s.inventorie?"disabled":"")+'>&#128309; Marquer comme vu</button></div><div class="soar-result" id="sr-'+i+'"></div></div>';
     }).join("");
   }catch(e){g.innerHTML='<div class="empty">Erreur : '+esc(e.message)+'</div>';}
 }
@@ -135,27 +141,19 @@ async function soarSurveiller(ip,port,idx){
     if(d.succes){chargerStats();setTimeout(chargerSOAR,700);}
   }catch(e){el.className="soar-result err";el.textContent="Erreur : "+e.message;}
 }
-function demander(type,ip,port,idx){
-  const msgs={isoler:{titre:"Confirmer l'isolation",texte:"Arr\u00eat du conteneur Docker pour "+ip+":"+port+". \u00c9quivalent production : r\u00e8gle pare-feu ou API r\u00e9seau."},inventorier:{titre:"Confirmer l'inventaire",texte:"Marquer "+ip+":"+port+" comme officiellement r\u00e9f\u00e9renc\u00e9 dans l'annuaire SOC. Supprime la marque shadow."}};
-  pendingAction={type,ip,port,idx};
-  document.getElementById("m-titre").textContent=msgs[type].titre;
-  document.getElementById("m-texte").textContent=msgs[type].texte;
-  const b=document.getElementById("m-btn");b.textContent=type==="isoler"?"Confirmer l'isolation":"Confirmer l'inventaire";b.className="btn "+(type==="isoler"?"btn-danger":"btn-info");
-  document.getElementById("modal").classList.add("visible");
+async function demander(type,ip,port,idx){
+  const isoler=type==="isoler",el=document.getElementById("sr-"+idx);
+  const d=await poserQuestion(isoler?{
+    titre:"Isoler "+ip+":"+port+" ?",texte:"Le serveur sera arr\u00eat\u00e9 tout de suite : les personnes qui l'utilisent seront coup\u00e9es.",
+    champs:[{nom:"motif",libelle:"Pourquoi ?",requis:true}],bouton:"Isoler",danger:true,
+    envoi:v=>agir("/api/soar/isoler",{ip,port,motif:v.motif}),confirmation:true
+  }:{
+    titre:"Marquer "+ip+":"+port+" comme vu ?",texte:"Vos coll\u00e8gues sauront que quelqu'un s'en occupe. Cela n'autorise pas le serveur.",
+    champs:[],bouton:"Marquer comme vu",envoi:()=>agir("/api/soar/inventorier",{ip,port})});
+  if(!d)return;
+  el.style.display="block";el.className="soar-result ok";el.textContent=d.message;
+  chargerStats();setTimeout(chargerSOAR,900);
 }
-async function executerConfirmee(){
-  if(!pendingAction)return;fermerModal();
-  const{type,ip,port,idx}=pendingAction;
-  const el=document.getElementById("sr-"+idx);el.style.display="block";el.className="soar-result";el.innerHTML='<span class="spinner"></span> En cours&#8230;';
-  try{
-    const d=await envoyer("/api/soar/"+type,{ip,port});
-    el.className="soar-result "+(d.succes?"ok":"err");el.textContent=d.message;
-    if(d.succes){chargerStats();setTimeout(chargerSOAR,700);}
-  }catch(e){el.className="soar-result err";el.textContent="Erreur : "+e.message;}
-  pendingAction=null;
-}
-function fermerModal(){document.getElementById("modal").classList.remove("visible");}
-document.getElementById("modal").addEventListener("click",e=>{if(e.target===e.currentTarget)fermerModal();});
 async function chargerAPropos(){
   aproposOk=true;
   try{
@@ -173,7 +171,7 @@ async function chargerAPropos(){
     try{
       const d=await(await fetch("/api/cve/"+id)).json();
       const cl=d.cvss>=10?"cvss-10":d.cvss>=9?"cvss-9":"cvss-8";
-      return'<tr><td style="font-family:monospace;font-weight:700">'+d.cve_id+'</td><td><span class="badge b-rouge">'+d.classe+'</span></td><td style="font-size:.8rem;color:var(--text-dim)">'+d.titre+'</td><td class="'+cl+'">'+d.cvss+'</td><td><a href="'+d.nvd_url+'" target="_blank">NVD &#8599;</a></td></tr>';
+      return'<tr><td style="font-family:monospace;font-weight:700">'+esc(d.cve_id)+'</td><td><span class="badge b-rouge">'+esc(d.classe)+'</span></td><td style="font-size:.8rem;color:var(--text-dim)">'+esc(d.titre)+'</td><td class="'+cl+'">'+esc(d.cvss)+'</td><td><a href="'+esc(d.nvd_url)+'" target="_blank">NVD &#8599;</a></td></tr>';
     }catch(e){return'<tr><td colspan="5" style="color:var(--text-dim)">'+id+'</td></tr>';}
   }));
   tbody.innerHTML=rows.join("");
@@ -188,23 +186,55 @@ async function chargerHealth(){
     g.innerHTML=items.map(i=>'<div class="health-item '+(i.ok?"health-ok":"health-err")+'"><span style="font-size:1.1rem">'+(i.ok?"\u2705":"\u274c")+'</span><div><div style="font-weight:600;font-size:.82rem">'+i.label+'</div><div style="font-size:.74rem;color:var(--text-dim)">'+i.desc+'</div></div></div>').join("");
   }catch(e){g.innerHTML='<div class="health-item health-err">&#10060; Impossible de v&#233;rifier</div>';}
 }
-chargerStats();chargerVersion();chargerInventaire();
-setInterval(()=>{chargerStats();const a=document.querySelector(".tab.active")?.dataset.s;if(a==="inventaire")chargerInventaire();if(a==="alertes"&&!document.querySelector("details.aide[open]"))chargerAlertes();if(a==="soar")chargerSOAR();},60000);
+chargerStats();chargerVersion();chargeurs.accueil();chargerOrigine();
+setInterval(()=>{chargerStats();const a=document.querySelector(".tab.active")?.dataset.s;if(a==="inventaire")chargerInventaire();if(a==="alertes"&&!document.querySelector("details.aide[open],.modal-overlay.visible"))chargerAlertes();if(a==="soar")chargerSOAR();},60000);
 // Écouteur UNIQUE des actions (remplace les gestionnaires en ligne).
 document.addEventListener("click",e=>{
   const el=e.target.closest("[data-action]");if(!el||el.disabled)return;
   const d=el.dataset;
+  if(actionsGestion[d.action]){actionsGestion[d.action](d,el);return;}
   switch(d.action){
     case "chargerInventaire":chargerInventaire();break;
     case "chargerAlertes":chargerAlertes();break;
     case "chargerGraphe":chargerGraphe();break;
     case "chargerSOAR":chargerSOAR();break;
     case "chargerHealth":chargerHealth();break;
-    case "filtrer":filtrer(el,d.arg||"");break;
+    case "filtrer":toutVoir=false;filtrer(el,d.arg||"");break;
+    case "toutVoir":toutVoir=true;chargerAlertes();break;
     case "soarSurveiller":soarSurveiller(d.ip,d.port,d.idx);break;
     case "demander":demander(d.type,d.ip,d.port,d.idx);break;
-    case "fermerModal":fermerModal();break;
-    case "executerConfirmee":executerConfirmee();break;
+    case "ouvrirApparence":ouvrirApparence();break;
+    case "fermerApparence":fermerApparence();break;
+    case "choisirAccent":changerApparence({accent:d.couleur||""});break;
   }
 });
+// --- Apparence (thème, couleur, taille du texte), réglée par chaque utilisateur. ---
+// theme.js vérifie chaque valeur ; ici on ne fait que relayer les choix de la fenêtre.
+const fenApp=document.getElementById("fenetre-apparence");
+let dernierFocus=null;
+function majFenetreApparence(){
+  const c=window.RachidarApparence.lire();
+  fenApp.querySelectorAll('input[name="theme"]').forEach(i=>{i.checked=i.value===c.theme;});
+  fenApp.querySelectorAll('input[name="taille"]').forEach(i=>{i.checked=i.value===c.taille;});
+  fenApp.querySelectorAll(".pastille-couleur").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.couleur||"").toLowerCase()===c.accent.toLowerCase())));
+  if(c.accent)document.getElementById("accent-libre").value=c.accent;
+}
+function changerApparence(modif){
+  window.RachidarApparence.enregistrer(Object.assign(window.RachidarApparence.lire(),modif));
+  majFenetreApparence();
+}
+function ouvrirApparence(){
+  dernierFocus=document.activeElement;majFenetreApparence();fenApp.classList.add("visible");
+  (fenApp.querySelector('input[name="theme"]:checked')||fenApp.querySelector("input")).focus();
+}
+function fermerApparence(){fenApp.classList.remove("visible");if(dernierFocus)dernierFocus.focus();}
+fenApp.addEventListener("change",e=>{
+  const i=e.target;
+  if(i.name==="theme")changerApparence({theme:i.value});
+  else if(i.name==="taille")changerApparence({taille:i.value});
+  else if(i.id==="accent-libre")changerApparence({accent:i.value});
+});
+// Échap ferme la fenêtre ; un clic sur le voile aussi (accessibilité au clavier).
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fenApp.classList.contains("visible"))fermerApparence();});
+fenApp.addEventListener("click",e=>{if(e.target===fenApp)fermerApparence();});
 

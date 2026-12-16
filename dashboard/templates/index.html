@@ -3,108 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MCP-RachiDAR : Dashboard SOC</title>
+  <title>MCP-RachiDAR : tableau de bord</title>
   <meta name="csrf-token" content="{{ jeton_csrf }}">
   <script src="{{ url_for('static', filename='vendor/vis-4.21.0/vis.min.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/vis-4.21.0/vis.min.css') }}">
-  <style>
-    :root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;--text:#c9d1d9;--text-dim:#8b949e;--accent:#58a6ff;--critique:#f85149;--haute:#e3b341;--moyenne:#3fb950;--cyan:#00bcd4;--violet:#7c4dff;--rose:#e91e8c;--olive:#c6c642}
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
-    header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
-    .logo-bloc{display:flex;align-items:center;gap:12px}
-    .logo{font-size:1.15rem;font-weight:700;color:var(--cyan);letter-spacing:1px}
-    .version-badge{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:2px 10px;font-size:.73rem;color:var(--text-dim)}
-    .stats-bar{display:flex;gap:14px;align-items:center}
-    .stat-chip{background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:.8rem;display:flex;align-items:center;gap:5px}
-    .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
-    .dot-red{background:var(--critique)}.dot-orange{background:var(--haute)}.dot-cyan{background:var(--cyan)}
-    .neo4j-badge{font-size:.76rem;padding:3px 10px;border-radius:12px;border:1px solid}
-    .neo4j-ok{color:var(--moyenne);border-color:var(--moyenne)}.neo4j-err{color:var(--critique);border-color:var(--critique)}
-    nav{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;display:flex;gap:2px;overflow-x:auto}
-    .tab{background:none;border:0;font-family:inherit;padding:11px 18px;cursor:pointer;font-size:.86rem;color:var(--text-dim);border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;user-select:none}
-    :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-    details.aide{margin-top:6px;font-size:.82rem;line-height:1.55}
-    details.aide summary{cursor:pointer;color:var(--accent);width:max-content}
-    details.aide p{margin:6px 0;color:var(--text)}details.aide ol{padding-left:20px}
-    .tab:hover{color:var(--text)}.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
-    main{padding:22px;max-width:1400px;margin:0 auto}
-    .section{display:none}.section.active{display:block}
-    h2{font-size:.88rem;color:var(--text-dim);font-weight:600;margin-bottom:14px;text-transform:uppercase;letter-spacing:.5px}
-    .refresh-bar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
-    .refresh-btn{padding:3px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text-dim);cursor:pointer;font-size:.78rem}
-    .refresh-btn:hover{border-color:var(--accent);color:var(--accent)}
-    .export-btn{padding:3px 12px;background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.4);border-radius:6px;color:var(--moyenne);cursor:pointer;font-size:.78rem;text-decoration:none;display:inline-block}
-    .badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:.73rem;font-weight:600;margin:0 2px}
-    .b-rouge{background:rgba(248,81,73,.15);color:var(--critique);border:1px solid rgba(248,81,73,.4)}
-    .b-orange{background:rgba(227,179,65,.15);color:var(--haute);border:1px solid rgba(227,179,65,.4)}
-    .b-vert{background:rgba(63,185,80,.15);color:var(--moyenne);border:1px solid rgba(63,185,80,.4)}
-    .b-grey{background:var(--bg3);color:var(--text-dim);border:1px solid var(--border)}
-    .b-violet{background:rgba(124,77,255,.15);color:var(--violet);border:1px solid rgba(124,77,255,.4)}
-    .card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:12px}
-    table{width:100%;border-collapse:collapse;font-size:.85rem}
-    thead th{background:var(--bg3);color:var(--text-dim);padding:9px 13px;text-align:left;font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap}
-    tbody tr{border-bottom:1px solid var(--border)}
-    tbody tr:hover{background:rgba(88,166,255,.04)}
-    tbody td{padding:9px 13px;vertical-align:middle}
-    .server-id{font-family:monospace;font-weight:700;color:var(--cyan);font-size:.95rem}
-    .dot-status{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px}
-    .filtre-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
-    .filtre-btn{padding:4px 14px;border-radius:20px;border:1px solid var(--border);background:var(--bg3);color:var(--text-dim);cursor:pointer;font-size:.8rem;transition:all .15s}
-    .filtre-btn.active,.filtre-btn:hover{border-color:var(--accent);color:var(--accent)}
-    .alerte-header{display:grid;grid-template-columns:130px 1fr 165px 95px;gap:10px;padding:7px 13px;border-bottom:1px solid var(--border);font-size:.76rem;color:var(--text-dim);font-weight:600;text-transform:uppercase}
-    .alerte-row{display:grid;grid-template-columns:130px 1fr 165px 95px;gap:10px;padding:9px 13px;border-bottom:1px solid var(--border);align-items:center;font-size:.83rem}
-    .alerte-row:hover{background:rgba(88,166,255,.04)}
-    .ts{color:var(--text-dim);font-size:.75rem;font-family:monospace}
-    #graphe-container{background:var(--bg2);border:1px solid var(--border);border-radius:8px;height:500px}
-    #graphe{width:100%;height:100%}
-    .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:.8rem;color:var(--text-dim)}
-    .legend-item{display:flex;align-items:center;gap:5px}
-    .legend-dot{width:11px;height:11px;border-radius:50%}
-    .soar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
-    .soar-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:15px}
-    .soar-card.isole{border-color:rgba(248,81,73,.4);opacity:.6}
-    .soar-title{font-family:monospace;font-size:.95rem;font-weight:700;color:var(--cyan);margin-bottom:3px}
-    .soar-meta{font-size:.78rem;color:var(--text-dim);margin-bottom:12px;line-height:1.6}
-    .soar-actions{display:flex;gap:7px;flex-wrap:wrap}
-    .btn{padding:5px 14px;border-radius:6px;border:none;cursor:pointer;font-size:.8rem;font-weight:600;transition:opacity .15s}
-    .btn:hover{opacity:.85}.btn:disabled{opacity:.35;cursor:not-allowed}
-    .btn-auto{background:rgba(63,185,80,.2);color:var(--moyenne);border:1px solid rgba(63,185,80,.5)}
-    .btn-danger{background:rgba(248,81,73,.2);color:var(--critique);border:1px solid rgba(248,81,73,.5)}
-    .btn-info{background:rgba(0,188,212,.2);color:var(--cyan);border:1px solid rgba(0,188,212,.5)}
-    .soar-result{margin-top:8px;padding:7px 11px;border-radius:6px;font-size:.8rem;display:none}
-    .soar-result.ok{background:rgba(63,185,80,.1);color:var(--moyenne);border:1px solid rgba(63,185,80,.3)}
-    .soar-result.err{background:rgba(248,81,73,.1);color:var(--critique);border:1px solid rgba(248,81,73,.3)}
-    .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-    @media(max-width:700px){.about-grid{grid-template-columns:1fr}}
-    .about-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:18px}
-    .about-card h3{font-size:.88rem;color:var(--accent);font-weight:600;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
-    .about-card p,.about-card li{font-size:.85rem;color:var(--text-dim);line-height:1.65;margin-bottom:5px}
-    .about-card ul,.about-card ol{padding-left:16px}
-    .cve-table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:6px}
-    .cve-table th{background:var(--bg3);padding:7px 10px;text-align:left;font-size:.76rem;color:var(--text-dim);font-weight:600;border-bottom:1px solid var(--border)}
-    .cve-table td{padding:7px 10px;border-bottom:1px solid var(--border)}
-    .cvss-10{color:var(--critique);font-weight:700}.cvss-9{color:#ff7043;font-weight:700}.cvss-8{color:var(--haute);font-weight:700}
-    .health-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-    .health-item{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:10px;display:flex;align-items:center;gap:8px;font-size:.82rem}
-    .health-ok{border-left:3px solid var(--moyenne)}.health-err{border-left:3px solid var(--critique)}
-    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:999;align-items:center;justify-content:center}
-    .modal-overlay.visible{display:flex}
-    .modal{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:26px;max-width:450px;width:90%}
-    .modal h3{font-size:.95rem;margin-bottom:8px}.modal p{color:var(--text-dim);font-size:.85rem;margin-bottom:18px;line-height:1.55}
-    .modal-actions{display:flex;gap:9px;justify-content:flex-end}
-    .btn-cancel{background:var(--bg3);color:var(--text-dim);border:1px solid var(--border)}
-    .spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:5px}
-    @keyframes spin{to{transform:rotate(360deg)}}
-    .empty{text-align:center;color:var(--text-dim);padding:44px;font-size:.88rem}
-    a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-    code{background:var(--bg3);padding:1px 5px;border-radius:3px;font-size:.8rem;color:var(--cyan)}
-  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <link rel="icon" href="{{ url_for('static', filename='mcp-rachidar.svg') }}" type="image/svg+xml">
 </head>
-<body>
+<body data-role="{{ role }}" data-utilisateur="{{ utilisateur }}">
 <header>
   <div class="logo-bloc">
-    <span class="logo">&#128737; MCP-RachiDAR</span>
+    <img class="logo-icone" src="{{ url_for('static', filename='mcp-rachidar.svg') }}" alt="">
+    <div><div class="logo">MCP-RachiDAR</div><div class="logo-sous">Le radar des serveurs MCP de votre r&#233;seau</div></div>
     <span class="version-badge" id="version-badge">v&#8230;</span>
   </div>
   <div class="stats-bar">
@@ -112,34 +23,97 @@
     <div class="stat-chip"><span class="dot dot-orange"></span><span id="s-haute">&#8212;</span>&nbsp;haute(s)</div>
     <div class="stat-chip"><span class="dot dot-cyan"></span><span id="s-serveurs">&#8212;</span>&nbsp;serveur(s)</div>
     <span id="neo4j-badge" class="neo4j-badge neo4j-err">Neo4j &#8230;</span>
+    <button type="button" class="btn-sec" data-action="ouvrirApparence" aria-haspopup="dialog">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"></path></svg>Apparence</button>
     <!-- M10.2 : utilisateur connecté (échappé par Jinja) et déconnexion protégée par CSRF. -->
-    <form method="post" action="/deconnexion" class="stat-chip" style="margin:0">
+    <form method="post" action="/deconnexion" class="stat-chip">
       <span>{{ utilisateur }} ({{ role }})</span>
       <input type="hidden" name="jeton_csrf" value="{{ jeton_csrf }}">
-      <button type="submit" class="btn btn-info" style="margin-left:8px">D&#233;connexion</button>
+      <button type="submit" class="btn-sec">Se d&#233;connecter</button>
     </form>
   </div>
 </header>
+<div class="bandeau" id="bandeau-origine" hidden></div>
 <nav role="tablist" aria-label="Sections">
-  <button type="button" role="tab" class="tab active" aria-selected="true" aria-controls="section-inventaire" data-s="inventaire">&#128203; Inventaire</button>
-  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-alertes" data-s="alertes">&#128276; Constats</button>
-  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-graphe" data-s="graphe">&#128376; Graphe</button>
-  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-soar" data-s="soar">&#9889; Actions SOAR</button>
-  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-apropos" data-s="apropos">&#8505;&#65039; &#192; propos</button>
+  <button type="button" role="tab" class="tab active" aria-selected="true" aria-controls="section-accueil" data-s="accueil">Accueil</button>
+  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-alertes" data-s="alertes">Points à regarder</button>
+  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-politique" data-s="politique">Ce qui est autorisé</button>
+  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-inventaire" data-s="inventaire">Inventaire</button>
+  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-graphe" data-s="graphe">Graphe</button>
+  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-soar" data-s="soar">Actions</button>
+  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-reglages" data-s="reglages">Réglages</button>
+  {% if role == "administrateur" %}<button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-comptes" data-s="comptes">Comptes</button>{% endif %}
+  <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="section-apropos" data-s="apropos">À propos</button>
 </nav>
 <main>
-  <div class="section active" id="section-inventaire">
+  <div class="section active" id="section-accueil">
+    <div class="card etat" id="etat-general" aria-live="polite"><span class="spinner"></span> Chargement…</div>
+    <div class="progression" id="progression" role="status" hidden></div>
+    <div class="progression" id="direct" role="status" hidden></div>
+    <div class="grandes-actions">
+      {% if role != "lecteur" %}
+      <label class="grande-action" id="zone-depot">
+        <input type="file" id="fichier-capture" accept=".pcap,.pcapng,.cap">
+        <strong>Analyser une capture</strong>
+        <span>Cliquez, ou glissez ici un fichier .pcap ou .pcapng.</span>
+      </label>
+      {% if role == "administrateur" %}<button type="button" class="grande-action" data-action="surveiller">
+        <strong>Surveiller en direct</strong><span>Écoute une carte réseau de cet ordinateur, en continu.</span></button>{% endif %}
+      <button type="button" class="grande-action" data-action="lancerDemo">
+        <strong>Voir une démonstration</strong><span>Un exemple fourni avec l'outil. Vos résultats ne bougent pas.</span></button>
+      {% endif %}
+      <button type="button" class="grande-action" data-action="aller" data-vers="alertes">
+        <strong>Points à regarder</strong><span>Ce que l'outil a trouvé, et quoi faire pour chacun.</span></button>
+      <button type="button" class="grande-action" data-action="aller" data-vers="politique">
+        <strong>Ce qui est autorisé</strong><span>La liste de vos serveurs MCP légitimes.</span></button>
+    </div>
+    <div class="card" id="prochaine-etape"></div>
+    <details class="card"><summary>Ce que l'outil ne voit pas</summary>
+      <p>Un écran vide ne prouve pas qu'il n'y a rien. L'outil ne lit pas le trafic chiffré (HTTPS) qui n'a pas
+        été déchiffré avant lui, ni les serveurs MCP qui tournent dans un seul ordinateur sans passer par le
+        réseau, ni les parties du réseau dont le trafic n'arrive pas jusqu'à lui.</p></details>
+  </div>
+  <div class="section" id="section-politique">
+    <div class="refresh-bar"><h2>Ce qui est autorisé chez vous</h2>
+      {% if role == "administrateur" %}<button type="button" class="btn btn-principal" data-action="nouveauServeur">Ajouter un serveur</button>{% endif %}</div>
+    <p class="explication">Tout serveur MCP vu sur le réseau et absent de cette liste est signalé. N'ajoutez un serveur
+      qu'après avoir parlé à son responsable.</p>
+    <div id="politique-messages"></div>
+    <div id="politique-liste"><div class="empty"><span class="spinner"></span></div></div>
+    <h2 class="sous-titre">Points déclarés « normaux » ou « réglés »</h2>
+    <p class="explication">Ces accords expirent tout seuls. Relisez-les une fois par mois.</p>
+    <div id="decisions-liste"></div>
+  </div>
+  <div class="section" id="section-reglages">
+    <div class="refresh-bar"><h2>Réglages</h2></div>
+    <p class="explication">Les valeurs de départ conviennent à la plupart des réseaux. Changez-en une à la fois, et
+      regardez l'effet sur la prochaine analyse.{% if role != "administrateur" %} Seul un administrateur peut les modifier.{% endif %}</p>
+    <div id="reglages-liste"><div class="empty"><span class="spinner"></span></div></div>
+    <div class="card"><h3>Apparence</h3><p>Thème, couleur et taille du texte, pour vous seulement.</p>
+      <button type="button" class="btn-sec" data-action="ouvrirApparence">Changer l'apparence</button></div>
+  </div>
+  {% if role == "administrateur" %}
+  <div class="section" id="section-comptes">
+    <div class="refresh-bar"><h2>Comptes</h2>
+      <button type="button" class="btn btn-principal" data-action="nouveauCompte">Ajouter une personne</button></div>
+    <p class="explication"><strong>Lecteur</strong> : voit les résultats, sans l'adresse des postes.
+      <strong>Analyste</strong> : analyse, décide, exporte. <strong>Administrateur</strong> : change aussi la
+      politique et les comptes. Donnez le plus petit rôle qui suffit.</p>
+    <div id="comptes-liste"><div class="empty"><span class="spinner"></span></div></div>
+  </div>
+  {% endif %}
+  <div class="section" id="section-inventaire">
     <div class="refresh-bar"><h2>Inventaire des serveurs MCP</h2><button class="refresh-btn" data-action="chargerInventaire">&#8635; Actualiser</button></div>
-    <div class="card" style="padding:0;overflow:hidden">
-      <table><thead><tr><th>Serveur MCP</th><th>H&#244;te</th><th>Auth</th><th>Inventori&#233;</th><th>D&#233;clar&#233;</th><th>CVE (produit identifi&#233;)</th><th>Agents</th><th>Outils</th><th>Premi&#232;re vue</th><th>Derni&#232;re vue</th><th>Dur&#233;e de vie</th><th>Obs.</th><th>Alertes</th><th>Statut</th></tr></thead>
+    <div class="card card-flush">
+      <table><thead><tr><th>Serveur MCP</th><th>H&#244;te</th><th>Auth</th><th>Vu par l'&#233;quipe</th><th>D&#233;clar&#233;</th><th>CVE (produit identifi&#233;)</th><th>Agents</th><th>Outils</th><th>Premi&#232;re vue</th><th>Derni&#232;re vue</th><th>Dur&#233;e de vie</th><th>Obs.</th><th>Alertes</th><th>Statut</th></tr></thead>
       <tbody id="inv-body"><tr><td colspan="14" class="empty"><span class="spinner"></span> Chargement&#8230;</td></tr></tbody></table>
     </div>
   </div>
   <div class="section" id="section-alertes">
     <div class="refresh-bar">
-      <h2>Constats</h2>
+      <h2>Points à regarder</h2>
       <button class="refresh-btn" data-action="chargerAlertes">&#8635; Actualiser</button>
-      <a class="export-btn" href="/api/export/alertes.csv" download>&#8595; Exporter CSV</a>
+      {% if role != "lecteur" %}<button type="button" class="export-btn" data-action="exporter">&#8595; Exporter (CSV)</button>{% endif %}
     </div>
     <div class="filtre-bar">
       <button class="filtre-btn active" data-action="filtrer" data-arg="">Toutes</button>
@@ -147,8 +121,10 @@
       <button class="filtre-btn" data-action="filtrer" data-arg="HAUTE">&#128992; Haute</button>
       <button class="filtre-btn" data-action="filtrer" data-arg="MOYENNE">&#128993; Moyenne</button>
       <button class="filtre-btn" data-action="filtrer" data-arg="BASSE">&#9898; Basse</button>
+      <button class="filtre-btn" data-action="filtrer" data-arg="ACCEPTES">Déjà traités <span id="nb-acceptes"></span></button>
     </div>
-    <div class="card" style="padding:0;overflow:hidden">
+    <div id="alertes-avis"></div>
+    <div class="card card-flush">
       <div class="alerte-header"><div>Derni&#232;re vue (UTC)</div><div>D&#233;tail</div><div>CVE (lien NVD)</div><div>S&#233;v&#233;rit&#233;</div></div>
       <div id="alertes-body" aria-live="polite"><div class="empty"><span class="spinner"></span> Chargement&#8230;</div></div>
     </div>
@@ -157,21 +133,21 @@
     <div class="refresh-bar"><h2>Graphe de relations</h2><button class="refresh-btn" data-action="chargerGraphe">&#8635; Actualiser</button></div>
     <div id="graphe-container"><div id="graphe"></div></div>
     <div class="legend">
-      <div class="legend-item"><div class="legend-dot" style="background:#e91e8c"></div>H&#244;te</div>
-      <div class="legend-item"><div class="legend-dot" style="background:#00bcd4"></div>MCPServer (s&#233;curis&#233;)</div>
-      <div class="legend-item"><div class="legend-dot" style="background:#f85149"></div>MCPServer (vuln&#233;rable)</div>
-      <div class="legend-item"><div class="legend-dot" style="background:#7c4dff"></div>Outil</div>
-      <div class="legend-item"><div class="legend-dot" style="background:#c6c642"></div>Agent IA</div>
+      <div class="legend-item"><div class="legend-dot lg-hote"></div>H&#244;te</div>
+      <div class="legend-item"><div class="legend-dot lg-ok"></div>MCPServer (s&#233;curis&#233;)</div>
+      <div class="legend-item"><div class="legend-dot lg-vuln"></div>MCPServer (vuln&#233;rable)</div>
+      <div class="legend-item"><div class="legend-dot lg-outil"></div>Outil</div>
+      <div class="legend-item"><div class="legend-dot lg-agent"></div>Agent IA</div>
     </div>
   </div>
   <div class="section" id="section-soar">
-    <div class="refresh-bar"><h2>Playbook de rem&#233;diation : actions SOAR</h2><button class="refresh-btn" data-action="chargerSOAR">&#8635; Actualiser</button></div>
-    <div class="card" style="background:rgba(227,179,65,.06);border-color:rgba(227,179,65,.3);margin-bottom:18px">
-      <p style="font-size:.83rem;line-height:1.7"><strong style="color:var(--haute)">Guide des actions :</strong><br>
-      <span style="color:var(--text-dim)">
+    <div class="refresh-bar"><h2>Actions sur les serveurs</h2><button class="refresh-btn" data-action="chargerSOAR">&#8635; Actualiser</button></div>
+    <div class="card guide-soar">
+      <p><strong class="titre">Guide des actions :</strong><br>
+      <span>
         &#128994; <strong>Surveiller</strong> : imm&#233;diat, sans confirmation. Marque le serveur en surveillance renforc&#233;e dans Neo4j, aucun impact r&#233;seau.<br>
-        &#128308; <strong>Isoler</strong> : confirmation requise. Arr&#234;t du conteneur Docker (&#233;quivalent prod : r&#232;gle pare-feu ou API contr&#244;leur r&#233;seau).<br>
-        &#128309; <strong>Inventorier</strong> : confirmation requise. Enregistrement officiel dans l'annuaire SOC, suppression de la marque shadow.
+        &#128308; <strong>Isoler</strong> : mot de passe et motif demand&#233;s. Arr&#234;t du conteneur Docker (&#233;quivalent prod : r&#232;gle pare-feu ou API contr&#244;leur r&#233;seau).<br>
+        &#128309; <strong>Marquer comme vu</strong> : dit &#224; vos coll&#232;gues que quelqu'un s'en occupe. N'autorise rien : seule la page &#171; Ce qui est autoris&#233; &#187; le fait.
       </span></p>
     </div>
     <div class="soar-grid" id="soar-grid"><div class="empty"><span class="spinner"></span> Chargement&#8230;</div></div>
@@ -182,17 +158,17 @@
       <div class="about-card">
         <h3>Pr&#233;sentation</h3>
         <p id="about-desc">Chargement&#8230;</p><br>
-        <p><strong style="color:var(--text)">Auteur :</strong> <span id="about-auteur">&#8212;</span></p>
-        <p><strong style="color:var(--text)">Institution :</strong> <span id="about-institution">&#8212;</span></p>
-        <p><strong style="color:var(--text)">Version :</strong> <span id="about-version">&#8212;</span></p>
-        <p><strong style="color:var(--text)">Build :</strong> <span id="about-date">&#8212;</span></p>
+        <p><strong>Auteur :</strong> <span id="about-auteur">&#8212;</span></p>
+        <p><strong>Institution :</strong> <span id="about-institution">&#8212;</span></p>
+        <p><strong>Version :</strong> <span id="about-version">&#8212;</span></p>
+        <p><strong>Build :</strong> <span id="about-date">&#8212;</span></p>
         <p style="margin-top:8px"><a id="about-depot" href="#" target="_blank">&#8594; D&#233;p&#244;t GitHub</a></p>
       </div>
       <div class="about-card">
         <h3>Sant&#233; du syst&#232;me</h3>
         <div class="health-grid" id="health-grid"><div class="health-item"><span class="spinner"></span> V&#233;rification&#8230;</div></div>
       </div>
-      <div class="about-card" style="grid-column:1/-1">
+      <div class="about-card large">
         <h3>CVE cit&#233;es comme exemples de classes</h3>
         <table class="cve-table">
           <thead><tr><th>Identifiant</th><th>Classe d'attaque</th><th>Description</th><th>CVSS</th><th>R&#233;f&#233;rence</th></tr></thead>
@@ -214,7 +190,7 @@
         <ol style="line-height:2.1">
           <li>Voir une d&#233;monstration : <code>./mcp-rachidar demo</code></li>
           <li>Analyser une capture : <code>./mcp-rachidar analyser capture.pcap</code></li>
-          <li>Surveiller en direct : <code>./mcp-rachidar surveiller eth0</code></li>
+          <li>Surveiller en direct : bouton de l'accueil, ou <code>./mcp-rachidar surveiller eth0</code></li>
           <li>Dire ce qui est autoris&#233; : <code>./mcp-rachidar politique creer</code></li>
           <li>Un probl&#232;me ? <code>./mcp-rachidar docteur</code></li>
         </ol>
@@ -222,15 +198,59 @@
     </div>
   </div>
 </main>
+<!-- Fenêtre UNIQUE pour toutes les questions ; remplie par gestion.js, sans HTML venu des données. -->
 <div class="modal-overlay" id="modal">
-  <div class="modal">
-    <h3 id="m-titre">Confirmer</h3><p id="m-texte"></p>
+  <form class="modal" id="m-form" role="dialog" aria-modal="true" aria-labelledby="m-titre" autocomplete="off">
+    <h3 id="m-titre"></h3><p id="m-texte"></p>
+    <div id="m-champs"></div>
+    <div class="erreur-champ" id="m-erreur" role="alert" hidden></div>
     <div class="modal-actions">
-      <button class="btn btn-cancel" data-action="fermerModal">Annuler</button>
-      <button class="btn" id="m-btn" data-action="executerConfirmee">Confirmer</button>
+      <button type="button" class="btn btn-cancel" data-action="fermerModal">Annuler</button>
+      <button type="submit" class="btn btn-principal" id="m-btn">Confirmer</button>
     </div>
+  </form>
+</div>
+<div class="modal-overlay" id="fenetre-apparence">
+  <div class="modal apparence" role="dialog" aria-modal="true" aria-labelledby="titre-apparence">
+    <h3 id="titre-apparence">Apparence</h3>
+    <p class="note-apparence">Votre choix est gard&#233; dans ce navigateur seulement. Il ne change rien pour vos coll&#232;gues.</p>
+    <fieldset>
+      <legend>Th&#232;me</legend>
+      <div class="choix-themes">
+        <label class="choix-theme"><input type="radio" name="theme" value="auto"><span class="apercu ap-auto"><span></span></span>Automatique</label>
+        <label class="choix-theme"><input type="radio" name="theme" value="clair"><span class="apercu ap-clair"><span></span></span>Clair</label>
+        <label class="choix-theme"><input type="radio" name="theme" value="sombre"><span class="apercu ap-sombre"><span></span></span>Sombre</label>
+        <label class="choix-theme"><input type="radio" name="theme" value="nuit"><span class="apercu ap-nuit"><span></span></span>Nuit bleue</label>
+        <label class="choix-theme"><input type="radio" name="theme" value="sable"><span class="apercu ap-sable"><span></span></span>Sable</label>
+        <label class="choix-theme"><input type="radio" name="theme" value="contraste"><span class="apercu ap-contraste"><span></span></span>Contraste &#233;lev&#233;</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Couleur principale</legend>
+      <div class="nuancier">
+        <button type="button" class="pastille-couleur" data-action="choisirAccent" data-couleur="" aria-label="Couleur du th&#232;me" aria-pressed="false">&#8634;</button>
+        <button type="button" class="pastille-couleur pc-bleu" data-action="choisirAccent" data-couleur="#1D4ED8" aria-label="Bleu" aria-pressed="false"></button>
+        <button type="button" class="pastille-couleur pc-indigo" data-action="choisirAccent" data-couleur="#4F46E5" aria-label="Indigo" aria-pressed="false"></button>
+        <button type="button" class="pastille-couleur pc-cyan" data-action="choisirAccent" data-couleur="#0891B2" aria-label="Cyan" aria-pressed="false"></button>
+        <button type="button" class="pastille-couleur pc-vert" data-action="choisirAccent" data-couleur="#047857" aria-label="Vert" aria-pressed="false"></button>
+        <button type="button" class="pastille-couleur pc-orange" data-action="choisirAccent" data-couleur="#C2410C" aria-label="Orange" aria-pressed="false"></button>
+        <button type="button" class="pastille-couleur pc-violet" data-action="choisirAccent" data-couleur="#7C3AED" aria-label="Violet" aria-pressed="false"></button>
+        <button type="button" class="pastille-couleur pc-rose" data-action="choisirAccent" data-couleur="#BE185D" aria-label="Rose" aria-pressed="false"></button>
+        <label class="couleur-libre">Autre :<input type="color" id="accent-libre" value="#1D4ED8"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Taille du texte</legend>
+      <div class="choix-taille">
+        <label><input type="radio" name="taille" value="normal">Normale</label>
+        <label><input type="radio" name="taille" value="grand">Grande</label>
+        <label><input type="radio" name="taille" value="tres-grand">Tr&#232;s grande</label>
+      </div>
+    </fieldset>
+    <div class="modal-actions"><button type="button" class="btn btn-principal" data-action="fermerApparence">Terminer</button></div>
   </div>
 </div>
+<script src="{{ url_for('static', filename='gestion.js') }}"></script>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

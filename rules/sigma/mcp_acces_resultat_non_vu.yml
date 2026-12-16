@@ -1,0 +1,37 @@
+title: Requête MCP sans jeton dont la réponse n'a pas été vue
+id: b4e8d1f7-25a9-4c3b-8f60-19d7a2c4e5b8
+status: experimental
+description: >
+    Constat : un tools/list ou tools/call sans jeton est parti vers le serveur,
+    mais la réponse manque dans la capture (routage asymétrique, miroir partiel).
+    Angle mort de la surveillance à corriger, accès peut-être ouvert.
+references:
+    - https://github.com/AGRO-Rachidi/MCP-RachiDAR/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-RachiDAR)
+date: 2026-12-16
+modified: 2026-12-16
+tags:
+    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    product: mcp-rachidar
+    category: mcp-constat
+detection:
+    selection:
+        source: mcp-rachidar
+        categorie: constat
+        probleme: ACCES_RESULTAT_NON_VU
+    condition: selection
+fields:
+    - derniere
+    - cible
+    - severite
+    - libelle
+    - appelants
+    - outils_appeles
+    - nb_evenements
+    - justification
+falsepositives:
+    - Capture commencée ou arrêtée au milieu d'un échange
+level: medium

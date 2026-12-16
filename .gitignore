@@ -54,3 +54,10 @@ run/
 # Politique de l'utilisateur (./mcp-rachidar politique creer) et résultats rangés
 policy/ma_politique.yml
 logs/archives/
+# Écrits par le tableau de bord : décisions, anciennes politiques, captures déposées, PID
+policy/decisions.json
+policy/historique/
+logs/depots/
+logs/demo/
+logs/tableau.pid
+logs/*.txt

@@ -36,6 +36,7 @@ import sys
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import noms_suspects
 from mcp_common import ecrire_jsonl  # noqa: E402
 
 RANG = {"INFO": 0, "BASSE": 1, "MOYENNE": 2, "HAUTE": 3, "CRITIQUE": 4}
@@ -63,6 +64,16 @@ PROBLEMES = {
                             "Tentative de rebinding DNS (Host usurpé) refusée", None),
     "TENTATIVE_DESYNC": ("alerte_client", "client",
                          "Tentative de désynchronisation en-tête / corps refusée", None),
+    "TENTATIVE_EVASION": ("alerte_client", "client",
+                          "Échange qui cherche peut-être à échapper à la surveillance", None),
+    "SURVEILLANCE_INTERROMPUE": ("constat", "serveur",
+                                 "Période de trafic que la sonde n'a pas pu analyser", None),
+    # L12 : seul un côté de l'échange est visible (routage asymétrique, miroir partiel).
+    "ACCES_RESULTAT_NON_VU": ("constat", "serveur",
+                              "Requête sans jeton dont la réponse n'a pas été vue", None),
+    # H9 : une autorisation trop large couvre un second serveur, peut-être celui d'un autre.
+    "AUTORISATION_PARTAGEE": ("constat", "serveur",
+                              "Une même autorisation couvre plusieurs serveurs", None),
     "TENTATIVE_OUTIL_INTERDIT": ("alerte_client", "client",
                                  "Appel d'un outil hors politique refusé", None),
     "FREQUENCE_ANORMALE": ("alerte_client", "client",
@@ -168,6 +179,11 @@ def classer(e):
         if r == "ERREUR" and _apres_barrieres(e):
             return "ACCES_SANS_AUTH", "BASSE", ("400 sans jeton : refus du CONTENU, après l'étape "
                                                "d'authentification (vérifié : SDK Python et TypeScript, 9B.4)")
+        if r == "INCONNU" and e.get("methode") in ("tools/call", "tools/list"):
+            # Pentest L12 : ne pas avoir VU la réponse n'est pas une bonne nouvelle. Avant,
+            # ce cas était rangé dans l'inventaire, que la ligne de commande ne montre pas.
+            return "ACCES_RESULTAT_NON_VU", "MOYENNE", ("réponse absente de la capture : le serveur "
+                                                        "a peut-être répondu sans jeton")
         # 404, 405, 500... : aucune preuve que la couche MCP a été atteinte.
         return "AUTH_NON_CONCLUSIVE", "INFO", f"résultat {r} : ni succès ni refus d'authentification"
     if t == "REBINDING_DNS":
@@ -202,6 +218,9 @@ def classer(e):
             return "OUTIL_INTERDIT_EXECUTE", "HAUTE", "outil hors politique exécuté"
         # Appeler un outil non déclaré n'est pas en soi malveillant (politique
         # incomplète, client mal configuré) : alerte basse sur le client.
+        if r == "INCONNU":                                  # L12
+            return "TENTATIVE_OUTIL_INTERDIT", "MOYENNE", ("outil hors politique demandé, réponse non "
+                                                           "vue : il a peut-être été exécuté")
         return "TENTATIVE_OUTIL_INTERDIT", "BASSE", "outil hors politique refusé"
     if t == "SERVEUR_NON_DECLARE":
         return ("SERVEUR_NON_DECLARE", "HAUTE" if r == "ACCEPTE" else "MOYENNE",
@@ -210,6 +229,10 @@ def classer(e):
         if r == "ACCEPTE":
             return "VERSION_OBSOLETE_ACCEPTEE", "MOYENNE", "version hors politique servie"
         return "VERSION_OBSOLETE_REFUSEE", "INFO", "version hors politique refusée : serveur sain"
+    if t == "FENETRE_NON_ANALYSEE":
+        return "SURVEILLANCE_INTERROMPUE", "HAUTE", str(e.get("detail") or "")[:300]
+    if t == "EVASION_SUSPECTE":
+        return "TENTATIVE_EVASION", "MOYENNE", str(e.get("detail") or "échange illisible")[:300]
     if t == "FREQUENCE_ANORMALE":
         return "FREQUENCE_ANORMALE", "MOYENNE", "comportement du poste client"
     if t == "HOTES_MULTIPLES":
@@ -392,6 +415,8 @@ def construire(evenements, graphe=(), base_vuln="defaut"):
         g["nb_evenements"] += 1
         g["types_bruts"][e.get("type")] += 1
         g["justifications"].add(pourquoi)
+        if e.get("imite_outil") and len(g["justifications"]) < 30:
+            g["justifications"].add(noms_suspects.remarque(str(e.get("outil"))[:200], str(e["imite_outil"])[:200]))
         if serveur:
             g["serveurs"].add(serveur)
         if client:
@@ -433,6 +458,12 @@ def construire(evenements, graphe=(), base_vuln="defaut"):
         a["types_bruts"].update(g["types_bruts"])
         a["nb_evenements"] += g["nb_evenements"]
 
+    # L12 : l'accès sans jeton est PROUVÉ par une autre requête : le doute n'apporte rien.
+    for cle in [k for k in groupes if k[1] == "ACCES_RESULTAT_NON_VU" and (k[2], k[3]) in acces]:
+        g, a = groupes.pop(cle), acces[(cle[2], cle[3])]
+        a["types_bruts"].update(g["types_bruts"])
+        a["nb_evenements"] += g["nb_evenements"]
+
     # 9B.1 : version vulnérable CONNUE. Pour chaque époque d'identité d'un
     # serveur où un nom ET une version sont annoncés : produit identifié de façon
     # générique (aucune règle propre à un produit), puis fiches OSV qui touchent
@@ -469,15 +500,50 @@ def construire(evenements, graphe=(), base_vuln="defaut"):
                         f"déclarative, non vérifiée par le protocole) affectée par {', '.join(ids)}"
                         + (" ; comparaison de versions APPROCHÉE" if approche else "")}}
 
+    # H9 : une entrée sans port (ou reconnue par un nom, que le client écrit) peut abriter le
+    # serveur d'un autre : il hérite de la confiance ET de la liste d'outils autorisés.
+    couverts = {}
+    for g in graphe:
+        if g.get("evenement") == "SERVEUR_OBSERVE" and g.get("reconnu_par") in ("nom", "adresse seule"):
+            c = couverts.setdefault((str(g.get("entree"))[:200], g["reconnu_par"]), {})
+            ts = str(g.get("timestamp") or "")
+            avant = c.get(_serveur(g), (ts, ts))
+            c[_serveur(g)] = (min(avant[0], ts), max(avant[1], ts))
+    for (entree, par), serveurs in couverts.items():
+        if len(serveurs) < 2:
+            continue
+        categorie, rattachement, libelle, cve = PROBLEMES["AUTORISATION_PARTAGEE"]
+        for srv, (debut, fin) in serveurs.items():
+            autres = sorted(str(s) for s in serveurs if s != srv)
+            raison = ("l'entrée n'a pas de port" if par == "adresse seule"
+                      else "l'entrée n'a pas d'adresse, et un nom s'imite")
+            groupes[(categorie, "AUTORISATION_PARTAGEE", srv, entree)] = {
+                "categorie": categorie, "probleme": "AUTORISATION_PARTAGEE", "libelle": libelle,
+                "cve": cve, "rattachement": rattachement, "cible": srv, "epoque": None,
+                "serveurs": {srv}, "appelants": set(), "methodes": Counter(),
+                "types_bruts": Counter(), "severite": "MOYENNE", "premiere": debut, "derniere": fin,
+                "nb_evenements": 0, "preuves": [],
+                "justifications": {f"reconnu comme « {entree} » par {par} ({raison}) ; cette "
+                                   f"autorisation couvre aussi {', '.join(autres[:5])}"
+                                   + (f" et {len(autres) - 5} autre(s)" if len(autres) > 5 else "")}}
+
     # 9B.5 : une entrée d'inventaire par changement d'identité à une adresse.
+    # Pentest L11 : sur un serveur DÉCLARÉ, c'est un constat affiché. La politique fait
+    # confiance à une ADRESSE ; si un autre logiciel y répond, cette confiance est à revoir.
+    declares = {_serveur(g) for g in graphe
+                if g.get("evenement") == "SERVEUR_OBSERVE" and g.get("declare") is True}
     for srv, (epoques, _c) in ep.items():
         for i in range(1, len(epoques)):
             categorie, rattachement, libelle, cve = PROBLEMES["SERVEUR_REMPLACE"]
-            groupes[("inventaire", "SERVEUR_REMPLACE", srv, i)] = {
+            declare = srv in declares
+            if declare:
+                categorie = "constat"
+            groupes[(categorie, "SERVEUR_REMPLACE", srv, i)] = {
                 "categorie": categorie, "probleme": "SERVEUR_REMPLACE", "libelle": libelle,
                 "cve": cve, "rattachement": rattachement, "cible": srv, "epoque": i,
                 "serveurs": {srv}, "appelants": set(), "methodes": Counter(),
-                "types_bruts": Counter(), "severite": "INFO", "premiere": epoques[i]["debut"],
+                "types_bruts": Counter(), "severite": "MOYENNE" if declare else "INFO",
+                "premiere": epoques[i]["debut"],
                 "derniere": epoques[i]["debut"], "nb_evenements": 0, "preuves": [],
                 "justifications": {f"identité « {_decrire(epoques[i - 1]['valeurs'])} » puis "
                                    f"« {_decrire(epoques[i]['valeurs'])} »"}}
@@ -496,8 +562,19 @@ def construire(evenements, graphe=(), base_vuln="defaut"):
         identite = None
         if g["rattachement"] == "serveur" and cible in ep:
             identite = ep[cible][0][epo if epo is not None else 0]["valeurs"]
+        # H11 : caractères trompeurs dans un nom d'outil (alphabets mélangés, invisibles).
+        imites = {j for j in g["justifications"] if j.startswith("ATTENTION, l'outil")}
+        for nom in sorted(x for x in o["listes"] | o["appeles"] if x)[:200]:
+            r = noms_suspects.remarque(nom)
+            if r and g["categorie"] != "inventaire" and not any(f"« {nom} »" in j for j in imites):
+                g["justifications"].add(r)
         sortie.append({
-            "id": ident, "source": "mcp-rachidar", "categorie": g["categorie"],
+            "id": ident,
+            # L11 : même identifiant quelle que soit l'identité annoncée. Sert au SIEM : une
+            # identité est déclarative, la changer ne doit pas CLORE un constat ouvert.
+            "id_stable": hashlib.sha256(
+                f"{g['categorie']}|{g['probleme']}|{cible}".encode()).hexdigest()[:16],
+            "source": "mcp-rachidar", "categorie": g["categorie"],
             "probleme": g["probleme"], "libelle": g["libelle"], "cve": g["cve"],
             "severite": g["severite"], "rattachement": g["rattachement"], "cible": cible,
             "serveurs": sorted(g["serveurs"]), "appelants": sorted(g["appelants"]),

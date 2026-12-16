@@ -34,6 +34,9 @@ export {
 	## Désactivable : redef MCPRachiDAR::log_tool_name = F;
 	const log_tool_name: bool = T &redef;
 
+	## Nombre d'appels DIFFÉRENTS journalisés pour un même lot JSON-RPC.
+	const lot_max: count = 100 &redef;
+
 	const entetes_auth: set[string] = {
 		"AUTHORIZATION", "X-API-KEY", "X-AUTH-TOKEN", "X-MCP-TOKEN",
 	} &redef;
@@ -79,10 +82,36 @@ redef record HTTP::Info += {
 	## tentative d'évasion (les serveurs retiennent la DERNIÈRE clé, d'où le
 	## choix de mcp_method_body). Ajouté en mission 7-bis.
 	mcp_methode_dupliquee: bool &log &optional;
+	## Lot JSON-RPC : TOUS les appels du lot, « méthode nom_d_outil », sans doublon.
+	## Le serveur les exécute tous ; n'en garder qu'un en cachait (pentest L5).
+	mcp_lot: vector of string &log &optional;
+	## Vrai si le lot contient plus de lot_max appels différents (la liste est coupée).
+	mcp_lot_excessif: bool &log &optional;
+	## Vrai si un tools/call n'a pas livré le nom de son outil (pentest L6) : se taire
+	## laissait passer un appel interdit.
+	mcp_nom_illisible: bool &log &optional;
+	## Jeu de caractères déclaré par la requête quand ce n'est pas UTF-8 (pentest L1).
+	mcp_charset: string &log &optional;
+	## Anomalie TCP pouvant cacher un échange : « segments_contradictoires » (L2, L4) ou
+	## « donnees_apres_rst » (L3).
+	mcp_anomalie_tcp: string &log &optional;
 
 	## Tampon interne (non journalisé : pas de &log) des premiers octets du
 	## corps, vidé dès que tout le nécessaire est extrait.
 	mcp_tampon: string &default="";
+};
+
+# Anomalie TCP vue sur une connexion, recopiée dans http.log à l'écriture de la ligne.
+redef record connection += {
+	mcp_anomalie: string &optional;
+};
+
+# Un message JSON-RPC : sa méthode, le nom d'outil (params.name), et le nombre de clés
+# « method » à sa racine.
+type Membre: record {
+	methode: string &default="";
+	nom: string &default="";
+	nb_methodes: count &default=0;
 };
 
 # Vrai quand tout le nécessaire a été extrait du corps : la méthode, et selon
@@ -125,6 +154,13 @@ event http_header(c: connection, is_orig: bool, original_name: string,
 
 	switch ( name )
 		{
+		case "CONTENT-TYPE":
+			# Seulement s'il n'est pas UTF-8 : le jugement (dangereux ou non) est fait une
+			# seule fois, dans analyzer/mcp_common.py (charset_suspect).
+			local cs = find_first(to_lower(value), /charset[[:space:]]*=[[:space:]]*[\"\']?[^[:space:];\"\',]+/);
+			if ( cs != "" && /utf-?8$/ !in cs )
+				c$http$mcp_charset = sub(cs, /^charset[[:space:]]*=[[:space:]]*[\"\']?/, "")[0:40];
+			break;
 		case "MCP-METHOD":
 			c$http$mcp_method_header = value;
 			break;
@@ -184,24 +220,28 @@ function extraire_nom_outil(tampon: string): string
 	return decoder_echappements(parties[|parties| - 2]);
 	}
 
-# Valeurs des clés "method" du NIVEAU RACINE du message, dans l'ordre :
-# profondeur 1 pour un objet, 2 pour un lot JSON-RPC (tableau). Parcours
-# caractère par caractère qui suit les chaînes et l'imbrication : une clé
-# "method" imbriquée dans params est ignorée. Coûteux en langage Zeek : il n'est
-# appelé que si le corps contient au moins deux clés "method" (http_end_entity).
-function methodes_racine(s: string): vector of string
+# Messages JSON-RPC d'un corps : un pour un objet, plusieurs pour un lot (tableau).
+# Parcours caractère par caractère qui suit les chaînes et l'imbrication, et lit deux
+# emplacements SEULEMENT : « method » à la racine du message, « name » à la racine de
+# « params ». Comme les analyseurs JSON des serveurs, la DERNIÈRE clé d'un doublon gagne.
+# Pentest L6 : l'ancienne recherche de texte exigeait « name » en première clé de params, et
+# gardait la première occurrence ; trois écritures légales du même JSON la trompaient.
+# Coûteux en langage Zeek : appelé seulement quand le chemin rapide ne suffit pas.
+function membres_rpc(s: string): vector of Membre
 	{
-	local res: vector of string = vector();
+	local res: vector of Membre = vector();
+	local m = Membre();
 	local prof: int = 0;
-	local dans_chaine = F;
-	local echappe = F;
-	local debut = 0;
-	local cle = "";
-	local attend_valeur = F;
 	local niveau: int = 1;
 	local tete = strip(s);
 	if ( |tete| > 0 && tete[0] == "[" )
 		niveau = 2;
+	local dans_chaine = F;
+	local echappe = F;
+	local dans_params = F;
+	local debut = 0;
+	local cle = "";            # dernière chaîne lue, peut-être une clé
+	local attendue = "";       # clé dont on attend la valeur
 	local i = 0;
 	while ( i < |s| )
 		{
@@ -215,15 +255,18 @@ function methodes_racine(s: string): vector of string
 			else if ( ch == "\"" )
 				{
 				dans_chaine = F;
-				if ( prof == niveau )
+				if ( prof == niveau || ( dans_params && prof == niveau + 1 ) )
 					{
-					if ( attend_valeur )
+					local txt = decoder_echappements(s[debut:i]);
+					if ( attendue == "" )
+						cle = txt;
+					else if ( prof == niveau && attendue == "method" )
 						{
-						res[|res|] = decoder_echappements(s[debut:i]);
-						attend_valeur = F;
+						m$methode = txt;
+						++m$nb_methodes;
 						}
-					else
-						cle = s[debut:i];
+					else if ( dans_params && prof == niveau + 1 && attendue == "name" )
+						m$nom = txt;
 					}
 				}
 			}
@@ -233,21 +276,44 @@ function methodes_racine(s: string): vector of string
 			debut = i + 1;
 			}
 		else if ( ch == "{" || ch == "[" )
-			++prof;
-		else if ( ch == "}" || ch == "]" )
-			--prof;
-		else if ( ch == ":" && prof == niveau )
 			{
-			attend_valeur = ( decoder_echappements(cle) == "method" );
+			if ( prof == niveau && attendue == "params" )
+				{
+				dans_params = ( ch == "{" );
+				m$nom = "";            # « params » répété : le dernier gagne
+				}
+			++prof;
+			cle = "";
+			attendue = "";
+			}
+		else if ( ch == "}" || ch == "]" )
+			{
+			--prof;
+			if ( prof <= niveau )
+				dans_params = F;
+			if ( prof == niveau - 1 && ch == "}" )
+				{
+				res += m;
+				m = Membre();
+				}
+			cle = "";
+			attendue = "";
+			}
+		else if ( ch == ":" )
+			{
+			attendue = cle;
 			cle = "";
 			}
-		else if ( ch == "," && prof == niveau )
+		else if ( ch == "," )
 			{
-			attend_valeur = F;
 			cle = "";
+			attendue = "";
 			}
 		++i;
 		}
+	# Corps coupé à la borne : le message commencé compte quand même.
+	if ( m$methode != "" )
+		res += m;
 	return res;
 	}
 
@@ -341,14 +407,10 @@ event http_entity_data(c: connection, is_orig: bool, length: count, data: string
 	# plus haut pourquoi on le garde jusque-là.
 	}
 
-# Fin du corps de la requête : on tranche les cas où la première clé "method"
-# trouvée n'est pas celle que le serveur exécute, puis on vide le tampon.
-# - objet avec plusieurs clés "method" au niveau racine : la DERNIÈRE (les
-#   parseurs JSON des serveurs gardent la dernière ; en 7B.2, Zeek lisait la
-#   première et croyait voir un tools/list anodin pendant que le serveur
-#   exécutait un tools/call) ;
-# - lot JSON-RPC : la première méthode notable (tools/list, tools/call),
-#   sinon la première ; même choix que la sonde PCAP (extraire_json_rpc).
+# Fin du corps de la requête : lecture définitive, puis on vide le tampon.
+# - objet : la dernière clé « method » et le dernier « name » gagnent, comme au serveur ;
+# - lot : mcp_method_body garde la première méthode notable (tools/list, tools/call), et
+#   mcp_lot donne TOUS les appels, que l'analyse traite un par un.
 event http_end_entity(c: connection, is_orig: bool)
 	{
 	if ( ! is_orig || ! c?$http )
@@ -357,34 +419,90 @@ event http_end_entity(c: connection, is_orig: bool)
 	c$http$mcp_tampon = "";
 	if ( ! c$http?$mcp_method_body )
 		return;
-	# Chemin rapide : une seule clé "method", la valeur déjà lue est la bonne.
-	if ( |find_all_ordered(tampon, /\"method\"[[:space:]]*:/)| < 2 )
+	local tete = strip(tampon);
+	local lot = |tete| > 0 && tete[0] == "[";
+	# Chemin rapide : forme des SDK officiels, où la lecture au fil de l'eau est sûre.
+	local simple = ! lot && |find_all_ordered(tampon, /\"method\"[[:space:]]*:/)| < 2;
+	if ( simple && ( c$http$mcp_method_body != "tools/call" || ! log_tool_name ) )
 		return;
-	local v = methodes_racine(tampon);
+	if ( simple && c$http?$mcp_tool_name_body && |tampon| < corps_max_octets &&
+	     |find_all_ordered(tampon, /\"name\"[[:space:]]*:/)| == 1 &&
+	     |find_all_ordered(tampon, /\"params\"[[:space:]]*:/)| == 1 )
+		return;
+
+	local v = membres_rpc(tampon);
 	if ( |v| == 0 )
 		return;
-	local tete = strip(tampon);
-	local choix = v[|v| - 1];
-	if ( |tete| > 0 && tete[0] == "[" )
+	local choix = v[0];
+	if ( lot )
 		{
-		choix = v[0];
+		local vus: set[string] = set();
+		local appels: vector of string = vector();
+		local trouve = F;
 		for ( i in v )
-			if ( v[i] == "tools/list" || v[i] == "tools/call" )
+			{
+			if ( v[i]$methode == "" )
+				next;
+			if ( ! trouve && ( v[i]$methode == "tools/list" || v[i]$methode == "tools/call" ) )
 				{
 				choix = v[i];
+				trouve = T;
+				}
+			local appel = v[i]$methode;
+			if ( log_tool_name && v[i]$methode == "tools/call" )
+				appel = fmt("%s %s", v[i]$methode, v[i]$nom);
+			if ( appel in vus )
+				next;
+			if ( |appels| >= lot_max )
+				{
+				c$http$mcp_lot_excessif = T;
 				break;
 				}
+			add vus[appel];
+			appels += appel;
+			}
+		c$http$mcp_lot = appels;
 		}
-	else if ( |v| >= 2 )
+	else if ( choix$nb_methodes >= 2 )
 		c$http$mcp_methode_dupliquee = T;
-	if ( choix == c$http$mcp_method_body )
+	if ( choix$methode == "" )
 		return;
-	c$http$mcp_method_body = choix;
-	# La méthode a changé : le nom d'outil n'avait pas été cherché.
-	if ( log_tool_name && choix == "tools/call" && ! c$http?$mcp_tool_name_body )
+	c$http$mcp_method_body = choix$methode;
+	delete c$http$mcp_tool_name_body;
+	if ( log_tool_name && choix$methode == "tools/call" )
 		{
-		local nom = extraire_nom_outil(tampon);
-		if ( nom != "" )
-			c$http$mcp_tool_name_body = nom;
+		if ( choix$nom != "" )
+			c$http$mcp_tool_name_body = choix$nom;
+		else if ( ! lot )
+			c$http$mcp_nom_illisible = T;
 		}
+	}
+
+# Pentest L2 et L4 : une retransmission dont le contenu DIFFÈRE de l'original. Zeek garde la
+# première version ; le destinataire a pu garder l'autre.
+event rexmit_inconsistency(c: connection, t1: string, t2: string, tcp_flags: string)
+	{
+	# Une sonde de maintien TCP renvoie UN octet quelconque (RFC 9293, 3.8.4).
+	if ( |t1| > 1 || |t2| > 1 )
+		c$mcp_anomalie = "segments_contradictoires";
+	}
+
+# Pentest L3 : des données après une coupure (RST). Zeek ne lit plus la suite, alors qu'un
+# destinataire ignore un RST au mauvais numéro (RFC 5961, 3.2).
+event conn_weird(name: string, c: connection, addl: string)
+	{
+	if ( name == "data_after_reset" )
+		c$mcp_anomalie = "donnees_apres_rst";
+	}
+
+# Dernier moment avant l'écriture de la ligne : l'anomalie a pu arriver après les en-têtes.
+event http_message_done(c: connection, is_orig: bool, stat: http_message_stat) &priority=-1
+	{
+	if ( c?$http && c?$mcp_anomalie )
+		c$http$mcp_anomalie_tcp = c$mcp_anomalie;
+	}
+event connection_state_remove(c: connection) &priority=10
+	{
+	if ( c?$http && c?$mcp_anomalie )
+		c$http$mcp_anomalie_tcp = c$mcp_anomalie;
 	}

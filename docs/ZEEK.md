@@ -89,6 +89,9 @@ Zeek atteint 48/48 flux conformes avec ET sans politique, comme la sonde PCAP.
 
 ## Limites connues
 
+- Option `-C` : à réserver aux captures faites sur la machine émettrice (docs/BANC_EVASION.md, essais du
+  2026-12-15).
+
 - Trafic chiffré (HTTPS) : Zeek ne voit ni en-têtes ni corps sans
   déchiffrement ; seules les métadonnées TLS restent (voir
   `analyzer/tls_metadata.py`).
@@ -97,3 +100,11 @@ Zeek atteint 48/48 flux conformes avec ET sans politique, comme la sonde PCAP.
   officiels placent `method` avant `params`).
 - Validé sur une seule capture de laboratoire (16 transactions HTTP) ; pas
   encore sur trafic tiers.
+
+## L'option `-C` : pour les essais, pas par habitude
+
+`-C` dit à Zeek d'ignorer les sommes de contrôle des paquets. Nos captures de laboratoire en ont besoin :
+la carte les calcule après la capture, elles y paraissent donc fausses. En production, un attaquant peut
+profiter de `-C` : un paquet à somme fausse est rejeté par le vrai serveur, mais cru par Zeek. Essayez
+d'abord SANS `-C`. Si Zeek se plaint de sommes invalides, désactivez le calcul différé de la carte de
+capture (`ethtool -K <carte> rx off tx off`, droits d'administration) plutôt que de garder `-C`.

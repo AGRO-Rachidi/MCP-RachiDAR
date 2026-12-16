@@ -1690,3 +1690,110 @@ en M10.6 ; délais (60 s, 24 h) configurables dans la politique, validés en M13
 - Contrôles : 489 tests, corpus 48/48, journaux Zeek identiques sur 8 captures (ancien et
   nouveau paquet). Règles Wazuh renommées, rejouées ensuite avec wazuh-logtest
   dans un manager jetable : 16 sur 16 (docs/wazuh_m10/). Aucun agent réel essayé.
+
+## 2026-12-15 : lancement par une icône, et démarrage du tableau de bord trop lent
+
+Demande d'AGRO : plus aucune commande à retenir. Ajout de `./mcp-rachidar icone` (installe un
+lanceur dans le menu des applications, norme freedesktop), `lancer` (ce que fait le
+double-clic : démarre le tableau de bord en arrière-plan s'il ne tourne pas, puis ouvre le
+navigateur ; au tout premier lancement, ouvre un terminal pour créer le compte
+administrateur, seule étape où un mot de passe est tapé) et `arreter` (n'arrête que le
+processus lancé par l'icône : le PID enregistré est vérifié dans /proc avant tout signal).
+
+Défaut découvert en essayant pour de vrai : le tableau de bord mettait environ 50 s à
+répondre. Mesure `python -X importtime` : l'importation de la bibliothèque neo4j coûtait
+27 s sur 36 s (machine du laboratoire, mémoire chargée ; durée variable selon le cache
+disque, non remesurée à froid). Correction : la bibliothèque n'est importée que si la base
+répond (test réseau d'une demi-seconde). Importation de app.py après correction : 0,45 s
+(cache chaud, une seule mesure). Les tests unitaires ne pouvaient pas voir ce défaut : ils
+remplacent neo4j_driver. Leçon : toute fonction destinée à un débutant s'essaie en vrai.
+
+Limite : l'icône n'est testée que sur Ubuntu avec GNOME (Wayland). Rien pour Windows ou
+macOS. Le dossier « Bureau » de cette machine est le dossier personnel : l'icône va donc
+dans le menu des applications (à épingler dans la barre), pas sur le bureau.
+
+## Mission 11 : utilisable sans commande, et attaqué de trois côtés (2026-12-15 et 2026-12-16)
+
+### Pourquoi
+L'auteur n'avait jamais vu l'interface et ne l'a pas aimée : trop de commandes, un refus de
+connexion affiché en JSON brut sur fond noir, rien pour un mot de passe oublié. Il a demandé que
+tout se fasse par clic et que l'outil résiste à des attaques web, réseau et HUMAINES. Trois
+essais d'intrusion ont été menés sur l'outil lui-même, par des agents d'IA, contre le laboratoire
+seulement. Chaque constat retenu a été revérifié avant correction.
+
+### Ce qui a changé
+- **Interface** : neuf onglets, tout par boutons (analyser une capture déposée, voir l'exemple,
+  écrire la politique par formulaire, régler, gérer les comptes), six thèmes.
+- **Connexion** : erreur sous le champ, volontairement vague ; « Mot de passe oublié ? » avec code
+  affiché sur l'écran de la machine, ou code de secours. La page de connexion était inutilisable
+  dans un vrai navigateur : `Referrer-Policy: no-referrer` faisait envoyer `Origin: null`, que
+  notre propre contrôle refusait. Les tests ne pouvaient pas le voir.
+- **Web (W1 à W18)** : essais ralentis et non bloqués, sessions côté serveur, journal de sécurité
+  scellé, cellules de tableur neutralisées, port vérifié avant d'ouvrir le navigateur. W10 : le
+  serveur fourni avec Flask gardait sans limite un visiteur muet ; `dashboard/serveur.py` pose un
+  délai, un plafond de 64 connexions et sort la poignée de main TLS du guichet d'entrée.
+  waitress écarté : une dépendance de plus, sans TLS.
+- **Réseau (L1 à L20)** : docs/BANC_EVASION.md. Principe : la sonde ne se tait jamais ; si quelque
+  chose l'empêche de lire, elle le dit (TENTATIVE_EVASION, ACCES_RESULTAT_NON_VU,
+  SURVEILLANCE_INTERROMPUE).
+- **Humain (H1 à H25)** : docs/MODELE_DE_MENACE_OUTIL.md. Changements de politique affichés,
+  décisions « normal chez nous » limitées dans le temps et relues par une seconde personne si elles
+  sont graves, pseudonymes pour le rôle lecteur, motif et mot de passe pour les gestes lourds.
+
+### Cinq défauts trouvés en corrigeant
+1. **Capture en direct (H8)** : chaque fichier de 30 s était analysé seul. Une rafale coupée en
+   deux passait sous le seuil, et une réponse arrivée dans le fichier suivant laissait la requête
+   « sans réponse ». Chaque fichier est désormais relu avec le précédent, et seul le nouveau est
+   écrit. Prix : chaque paquet est analysé deux fois. Essayé avec un faux tcpdump, PAS encore sur
+   une vraie carte réseau.
+2. **Faux positif créé par une correction de la veille** : la règle « TCP sans SYN » accusait une
+   machine qui se parle à elle-même. Corrigé.
+3. **Nos tests écrivaient dans les vrais dossiers** (`policy/`, `logs/`) : une politique d'essai
+   et des dépôts d'essai y sont restés. Contenu vérifié, déplacé sans rien effacer dans
+   `mesures/m11/debris_tests_2026-12-16/`. Un garde-fou fait maintenant échouer la suite si un
+   test touche ces dossiers.
+4. **Quatre fausses alertes sur du trafic TIERS** (CTU-Normal-32), causées par la correction L2 :
+   un poste Windows répète un octet nul déjà reçu pour garder sa connexion ouverte ; la règle n'en
+   tolérait qu'un. Seule la remesure sur une capture tierce l'a montré, pas nos tests. Règle
+   redéfinie (octet nul, dernière position, répétition permise) ; elle signale en plus un cas qui
+   passait en silence, le remplacement du seul dernier octet d'une requête.
+5. **Premier lancement sur une installation neuve** : sans dossier `logs/`, la page plantait APRÈS
+   avoir créé le compte, sans montrer le code de secours. Trouvé par l'essai complet dans une copie.
+
+### Nouveau constat (H9)
+AUTORISATION_PARTAGEE (MOYENNE) : une ligne de politique sans port, ou reconnue par un nom, couvre
+plusieurs serveurs. Le second profitait en silence de la confiance accordée au premier.
+
+### Surveillance en direct par un bouton
+Avant, il fallait un terminal et `sudo`. La page lance maintenant la même commande, et c'est la
+fenêtre du système (`pkexec`) qui demande le mot de passe : l'outil ne le voit jamais, et seul tcpdump
+reçoit des droits, rendus aussitôt (`-Z`). Écarté : donner une fois pour toutes le droit de capture à
+tcpdump (`setcap`), car tous les comptes de la machine pourraient alors écouter. Deux défauts corrigés
+au passage : un Ctrl-C pendant une analyse perdait le fichier en cours sans le dire ; annuler le mot
+de passe aurait vidé les résultats précédents.
+
+### Choix : journal de la sonde active non signé (H4)
+Le rapport proposait de le signer. Écarté : la personne visée (un administrateur malveillant) peut
+lire la clé. Le nombre d'échanges écartés s'affiche donc dans le bandeau, avec les adresses.
+
+### Limites
+- Aucun VRAI navigateur lancé par l'assistant (arrêt brutal de la machine le 2026-11-02) : l'interface
+  est essayée dans un navigateur simulé (jsdom), sans rendu visuel. Fenêtre du code à l'écran
+  (zenity) non essayée de bout en bout.
+- Zeek avec `-C` ignore les sommes de contrôle : une fausse réponse à somme fausse est crue. En
+  production, retirer `-C` si la carte fournit des sommes justes.
+- Une réponse forgée COMPLÈTE et bien numérotée reste indiscernable d'une vraie, pour toute sonde
+  passive. Zeek ne lit que les 4 096 premiers octets d'un corps ; la sonde PCAP garde 16 Mo par sens.
+- Trafic UDP interne ignoré ; initiateur d'une connexion sans SYN deviné.
+- Une lenteur étalée sur plus de deux fichiers échappe à la fenêtre glissante. Les seuils sont publics :
+  un agent qui reste juste en dessous ne lève pas FREQUENCE_ANORMALE.
+- Un visiteur qui envoie le corps de sa demande octet par octet garde une des 64 places.
+- La clé d'accueil du premier lancement est visible un instant dans la liste des processus.
+- Table d'homoglyphes courte (grec, cyrillique, quelques signes) ; pas de table Unicode complète.
+- Décisions humaines sans effet sur le SIEM (voulu) ; fichier modifiable par le compte système de
+  l'outil ; avec un seul compte, il n'y a pas de seconde personne.
+- Un octet nul isolé, à la dernière position, est pris pour un maintien TCP. Dans un corps UTF-16 il
+  pourrait être un vrai octet ; ce jeu de caractères est déjà signalé comme inhabituel.
+- Mises à jour de l'outil non signées.
+- Surveillance en direct : les journaux grossissent sans limite ; pour une surveillance permanente, Zeek
+  reste conseillé. Une machine ordinaire ne voit que son propre trafic.

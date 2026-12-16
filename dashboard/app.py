@@ -17,12 +17,17 @@ Accès : http://localhost:5000
 """
 
 import json
+import os
 import csv
 import io
+import shutil
+import subprocess
 import ipaddress
 from pathlib import Path
-from flask import Flask, render_template, jsonify, request, Response, redirect, session
-from neo4j import GraphDatabase
+from collections import Counter
+import hmac
+import re
+from flask import Flask, has_request_context, render_template, jsonify, request, Response, redirect, session
 # M10.2 : PLUS d'import de la bibliothèque Docker ici. Le tableau de bord passe
 # par un intermédiaire limité (dashboard/intermediaire_docker.py).
 
@@ -34,7 +39,7 @@ from config import (
     NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD,
     FLASK_HOST, FLASK_PORT, FLASK_DEBUG, FLASK_HOTES, FLASK_TLS_CERT, FLASK_TLS_CLE,
     FICHIER_COMPTES,
-    LOG_ALERTES, LOG_GRAPHE, MAPPING_CONTENEURS,
+    LOG_ALERTES, LOG_GRAPHE, MAPPING_CONTENEURS, MA_POLITIQUE, FICHIER_DECISIONS,
     VERSION, NOM, DESCRIPTION, AUTEUR, INSTITUTION,
     DEPOT_GITHUB, DATE_BUILD, CVE_REFERENCES
 )
@@ -46,13 +51,31 @@ import agregation as ag
 import constats as cst
 from mcp_common import charger_json
 import que_faire
+import decisions as dcs
 
 import securite as sec                  # M10.2 : authentification, CSRF, Host, en-têtes
+import gestion                          # dépôt de capture, politique, comptes, accueil
 import intermediaire_docker as inter    # M10.2 : seul accès (limité) à Docker
+
+import journal_securite                 # 2026-12-15 : qui a fait quoi (pentest W7, H1)
+import ports_locaux                     # 2026-12-15 : qui écoute la base (pentest W5)
 
 app = Flask(__name__)
 sec.installer(app, FLASK_HOTES, tls=bool(FLASK_TLS_CERT and FLASK_TLS_CLE), comptes=lambda: comptes)
 comptes = sec.Comptes(FICHIER_COMPTES)
+JOURNAL_SECURITE = journal_securite.JournalSecurite(
+    os.environ.get("MCP_RACHIDAR_JOURNAL_SECURITE", str(Path(LOG_ALERTES).parent / "securite.jsonl")),
+    app.secret_key)
+
+
+def tracer(evenement, **details):
+    """Écrit dans le journal de sécurité, avec l'utilisateur connecté s'il y en a un."""
+    JOURNAL_SECURITE.ecrire(evenement, utilisateur=session.get("utilisateur"),
+                            role=session.get("role"),
+                            adresse=sec.adresse_normalisee(request.remote_addr or "?"), **details)
+
+decisions = dcs.Decisions(FICHIER_DECISIONS)
+INONDATION = 20                  # serveurs non déclarés sur UNE machine : anormal en soi
 
 ORDRE_SEVERITE = {"CRITIQUE": 0, "HAUTE": 1, "MOYENNE": 2, "BASSE": 3}
 
@@ -61,10 +84,39 @@ ORDRE_SEVERITE = {"CRITIQUE": 0, "HAUTE": 1, "MOYENNE": 2, "BASSE": 3}
 # Helpers
 # ---------------------------------------------------------------------------
 
+from urllib.parse import urlsplit
+
+
+def _base_joignable(uri, delai=0.5):
+    """Vrai si quelque chose écoute à l'adresse de la base (test réseau d'une demi-seconde)."""
+    from urllib.parse import urlsplit
+    import socket
+    try:
+        morceaux = urlsplit(uri)
+        with socket.create_connection((morceaux.hostname or "localhost", morceaux.port or 7687), timeout=delai):
+            return True
+    except (OSError, ValueError):
+        return False
+
+
 def neo4j_driver():
     if not NEO4J_PASSWORD:          # M10.3 : aucun mot de passe de repli
         return None
+    # La base est FACULTATIVE. Charger la bibliothèque neo4j a pris 27 s sur la machine du
+    # laboratoire (mesure -X importtime, 2026-12-15) : on ne la charge que si la base répond,
+    # sinon le tableau de bord démarrerait en près d'une minute pour rien.
+    if not _base_joignable(NEO4J_URI):
+        return None
+    # Pentest W5 : un autre compte de la machine pouvait occuper le port de la base
+    # arrêtée et recevoir le mot de passe. On n'envoie rien si le port est tenu par un
+    # compte autre que root (Docker) ou nous.
+    port_base = urlsplit(NEO4J_URI).port or 7687
+    if urlsplit(NEO4J_URI).hostname in ("localhost", "127.0.0.1", "::1") and \
+            ports_locaux.port_sur(port_base, {0, ports_locaux.moi()}) is False:
+        app.logger.error("port %s de la base tenu par un autre compte : connexion refusée", port_base)
+        return None
     try:
+        from neo4j import GraphDatabase
         d = GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD))
         d.verify_connectivity()
         return d
@@ -85,12 +137,55 @@ def cible_valide(data):
     return (ip, port) if 1 <= port <= 65535 else None
 
 
+DOSSIER_LOGS = Path(LOG_ALERTES).parent
+DOSSIER_DEMO = DOSSIER_LOGS / "demo"
+
+
+def vue_demo():
+    """Vrai si la personne regarde la démonstration rangée À PART de ses vrais résultats."""
+    return bool(has_request_context() and session.get("vue") == "demo"
+                and (DOSSIER_DEMO / "mcp-rachidar.log").exists())
+
+
+def lire_origine():
+    """D'où viennent les résultats affichés (rapport humain, H21 et H22)."""
+    if vue_demo():
+        return {"source": "demonstration", "a_part": True, "fichier": "demo-mcp.pcap"}
+    try:
+        with open(DOSSIER_LOGS / "origine.json", encoding="utf-8") as f:
+            o = json.load(f)
+    except (OSError, ValueError):
+        o = {}
+    if not isinstance(o, dict) or not o:
+        return {"source": "inconnue" if LOG_ALERTES.exists() else "aucune"}
+    o = {k: o.get(k) for k in ("source", "fichier", "politique", "date", "empreinte_politique", "attentions",
+                               "changements")}
+    # H4 : du trafic attribué à la sonde active n'est pas analysé. C'est voulu, mais un
+    # journal de sonde falsifié en profiterait : le nombre se voit toujours.
+    ecartes = [g for g in lire_graphe() if g.get("evenement") == "ECHANGES_ECARTES"]
+    nombre = sum(g["nombre"] for g in ecartes if isinstance(g.get("nombre"), int))
+    if nombre:
+        adresses = sorted({str(a)[:64] for g in ecartes if isinstance(g.get("adresses"), list)
+                           for a in g["adresses"]})
+        o["attentions"] = (o["attentions"] if isinstance(o["attentions"], list) else []) + [
+            f"{nombre} échange(s) non analysé(s), attribué(s) à votre sonde active "
+            f"({', '.join(adresses[:5]) or 'adresse inconnue'}). Aucune tournée de la sonde n'était "
+            "prévue ? Vérifiez qui peut écrire dans son journal."]
+    return o
+
+
 def lire_alertes():
-    if not LOG_ALERTES.exists():
+    if vue_demo():
+        return lire_alertes_de(DOSSIER_DEMO / "mcp-rachidar.log")
+    return lire_alertes_de(LOG_ALERTES)
+
+
+def lire_alertes_de(fichier):
+    if not fichier.exists():
         return []
     alertes = []
     try:
-        with open(LOG_ALERTES, "r", encoding="utf-8") as f:
+        with open(fichier, "r", encoding="utf-8") as f:
             for ligne in f:
                 ligne = ligne.strip()
                 if ligne:
@@ -108,11 +203,12 @@ def lire_alertes():
 
 def lire_graphe():
     """Événements de graphe (outils listés / appelés), pour les preuves des constats."""
-    if not LOG_GRAPHE.exists():
+    fichier = DOSSIER_DEMO / "mcp-graph.log" if vue_demo() else LOG_GRAPHE
+    if not fichier.exists():
         return []
     out = []
     try:
-        with open(LOG_GRAPHE, "r", encoding="utf-8") as f:
+        with open(fichier, "r", encoding="utf-8") as f:
             for ligne in f:
                 g = charger_json(ligne)
                 if isinstance(g, dict):
@@ -123,7 +219,45 @@ def lire_graphe():
 
 
 def lire_constats():
-    return cst.construire(lire_alertes(), lire_graphe())
+    return dcs.appliquer(cst.construire(lire_alertes(), lire_graphe()), decisions.lire())
+
+
+# --- Adresses des postes masquées pour un simple lecteur (rapport humain, H15) ---------------
+# Un « lecteur » doit voir l'état du réseau, pas qui utilise quoi à quelle heure. L'adresse
+# d'un poste devient un pseudonyme STABLE (« poste-3f9a1c ») : on suit un même poste d'un écran
+# à l'autre sans savoir lequel. Un analyste, qui doit intervenir, voit la vraie adresse.
+
+_IP = re.compile(r"(?<![0-9A-Za-z.:])(?:\d{1,3}(?:\.\d{1,3}){3}|[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7})"
+                 r"(?![0-9A-Za-z]|\.\d)")
+
+
+def pseudonyme(ip):
+    return "poste-" + hmac.new(str(app.secret_key).encode(), b"poste|" + str(ip).encode(), "sha256").hexdigest()[:8]
+
+
+def masquer_postes(obj, serveurs):
+    """Remplace toute adresse qui n'est pas celle d'un serveur MCP, dans toute la structure."""
+    if isinstance(obj, str):
+        def remplacer(m):
+            try:
+                ipaddress.ip_address(m.group(0))      # « 01:02:03 » (une heure) n'en est pas une
+            except ValueError:
+                return m.group(0)
+            return m.group(0) if m.group(0) in serveurs else pseudonyme(m.group(0))
+        return _IP.sub(remplacer, obj)
+    if isinstance(obj, list):
+        return [masquer_postes(x, serveurs) for x in obj]
+    if isinstance(obj, dict):
+        return {k: masquer_postes(v, serveurs) for k, v in obj.items()}
+    return obj
+
+
+def selon_role(obj, serveurs=None):
+    if sec.ROLES.get(session.get("role"), 0) >= sec.ROLES["analyste"]:
+        return obj
+    if serveurs is None:
+        serveurs = {str(e.get("serveur_ip")) for e in lire_alertes() + lire_graphe() if e.get("serveur_ip")}
+    return masquer_postes(obj, serveurs)
 
 
 # ---------------------------------------------------------------------------
@@ -134,7 +268,7 @@ def lire_constats():
 def connexion():
     """Formulaire de connexion. Protégé par un jeton CSRF propre (session encore
     anonyme), et par le verrouillage après échecs (par compte et par adresse)."""
-    erreur = None
+    erreur, nom = None, ""
     if request.method == "POST":
         jeton = request.form.get("jeton_csrf", "")
         if not sec.jetons_egaux(jeton, session.get("jeton_csrf")):
@@ -144,15 +278,95 @@ def connexion():
             role = comptes.verifier(nom, request.form.get("mot_de_passe", ""), request.remote_addr or "?")
             if role:
                 sec.ouvrir_session(nom, role, comptes.etat(nom)[1])
+                tracer("connexion_reussie")
                 return redirect("/")
-            erreur = "Identifiants refusés (ou compte verrouillé 15 minutes après 5 échecs)."
-    return render_template("connexion.html", jeton_csrf=sec.jeton_avant_connexion(), erreur=erreur), \
-        (401 if erreur else 200)
+            attente = comptes.derniere_attente
+            JOURNAL_SECURITE.ecrire("connexion_refusee", compte_tente=nom, attente_s=attente,
+                                    adresse=sec.adresse_normalisee(request.remote_addr or "?"))
+            # Volontairement vague : ne dit pas LEQUEL des deux est faux, ni si le compte existe.
+            erreur = (f"Trop d'essais pour ce compte : réessayez dans {attente} seconde(s)."
+                      if attente else "Nom d'utilisateur ou mot de passe incorrect.")
+    return render_template("connexion.html", jeton_csrf=sec.jeton_avant_connexion(), erreur=erreur,
+                           nom=nom), (401 if erreur else 200)
+
+
+codes_ecran = sec.CodeEcran()
+
+
+def ecran_disponible():
+    """Peut-on montrer une fenêtre à la personne qui fait la demande ? Seulement si l'outil a
+    été ouvert depuis le bureau (variable posée par ./mcp-rachidar) et si la demande vient de
+    cette machine : un collègue distant ne doit pas ouvrir des fenêtres sur le serveur."""
+    return (os.environ.get("MCP_RACHIDAR_BUREAU") == "oui" and bool(shutil.which("zenity"))
+            and sec.adresse_normalisee(request.remote_addr or "?") == "locale")
+
+
+def montrer_code(code):
+    noms = ", ".join(sorted(comptes._lire())) or "aucun"
+    subprocess.Popen(["zenity", "--info", "--no-wrap", "--no-markup", "--timeout=300",
+                      "--title=MCP-RachiDAR",
+                      f"--text=Votre code :  {code[:3]} {code[3:]}\n\nNom d'utilisateur :  {noms}\n\n"
+                      "Vous n'avez rien demandé ? Fermez cette fenêtre et ne donnez ce code à personne."],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def page_oubli(etape, erreur=None, nom=""):
+    return render_template("oubli.html", jeton_csrf=sec.jeton_avant_connexion(), etape=etape,
+                           erreur=erreur, nom=nom, ecran=ecran_disponible()), (401 if erreur else 200)
+
+
+@app.route("/mot-de-passe-oublie/code", methods=["POST"])
+def code_a_l_ecran():
+    """Étape 1 : affiche un code sur l'écran de la machine."""
+    if not ecran_disponible():
+        return page_oubli("secours")
+    if not sec.jetons_egaux(request.form.get("jeton_csrf", ""), session.get("jeton_csrf")):
+        return page_oubli("demande", "Page expirée, recommencez.")
+    code = codes_ecran.nouveau()
+    if code is None:
+        return page_oubli("demande", "Un code vient d'être affiché. Attendez 30 secondes avant d'en "
+                                     "demander un autre.")
+    montrer_code(code)
+    JOURNAL_SECURITE.ecrire("code_affiche_a_l_ecran")
+    return page_oubli("code")
+
+
+@app.route("/mot-de-passe-oublie", methods=["GET", "POST"])
+def mot_de_passe_oublie():
+    """Étape 2 : le code (écran ou secours) et le nouveau mot de passe."""
+    if request.method == "GET":
+        return page_oubli("demande" if ecran_disponible() and not request.args.get("secours") else "secours")
+    etape = "code" if request.form.get("etape") == "code" and ecran_disponible() else "secours"
+    nom, mdp = request.form.get("nom", "")[:64], request.form.get("mot_de_passe", "")
+    saisi = request.form.get("code", "")[:64]
+    if not sec.jetons_egaux(request.form.get("jeton_csrf", ""), session.get("jeton_csrf")):
+        return page_oubli(etape, "Page expirée, recommencez.", nom)
+    if mdp != request.form.get("confirmation", ""):
+        return page_oubli(etape, "Les deux mots de passe ne sont pas identiques.", nom)
+    if len(mdp) < 12:
+        return page_oubli(etape, "Le mot de passe doit avoir 12 caractères au moins.", nom)
+    attente = 0
+    if etape == "code":
+        nouveau = None
+        if comptes.etat(nom) and codes_ecran.verifier(saisi):
+            nouveau = comptes.changer_mot_de_passe(nom, mdp)
+    else:
+        nouveau = comptes.recuperer(nom, saisi, mdp, request.remote_addr or "?")
+        attente = comptes.derniere_attente
+    JOURNAL_SECURITE.ecrire("mot_de_passe_recupere" if nouveau else "recuperation_refusee",
+                            compte_tente=nom, moyen=etape,
+                            adresse=sec.adresse_normalisee(request.remote_addr or "?"))
+    if nouveau:
+        return render_template("oubli.html", nouveau_code=nouveau)
+    return page_oubli(etape, f"Trop d'essais : réessayez dans {attente} seconde(s)." if attente
+                      else "Nom d'utilisateur ou code incorrect.", nom)
 
 
 @app.route("/deconnexion", methods=["POST"])
 def deconnexion():
-    session.clear()
+    if "utilisateur" in session:
+        tracer("deconnexion")
+    sec.fermer_session()
     return redirect("/connexion")
 
 
@@ -245,7 +459,9 @@ def api_stats():
             d.close()
     # M9.7 : comptes sur les CONSTATS et alertes client, pas sur les événements
     # bruts (un parcours OAuth normal ne compte plus comme une alerte).
-    vus = [c for c in lire_constats() if c["categorie"] != "inventaire"]
+    tous = [c for c in lire_constats() if c["categorie"] != "inventaire"]
+    vus = [c for c in tous if not c["ecarte"]]
+    stats["acceptes"] = len(tous) - len(vus)
     stats["alertes_critiques"] = sum(1 for c in vus if c["severite"] == "CRITIQUE")
     stats["alertes_hautes"] = sum(1 for c in vus if c["severite"] == "HAUTE")
     stats["constats"] = sum(1 for c in vus if c["categorie"] == "constat")
@@ -328,7 +544,7 @@ def api_inventaire():
                     "desync":         bool(r["desync"]),
                     "conteneur":      MAPPING_CONTENEURS.get((ip, port))
                 })
-        return jsonify({"serveurs": serveurs})
+        return jsonify({"serveurs": selon_role(serveurs, {x for s in serveurs for x in (s["ip"], s["host_ip"])})})
     except Exception as e:
         app.logger.error("inventaire : %s", type(e).__name__)   # M10.2 : pas de détail au client
         return jsonify({"erreur": "erreur de lecture", "serveurs": []}), 500
@@ -346,7 +562,7 @@ def api_alertes():
     alertes = lire_alertes()
     if filtre:
         alertes = [a for a in alertes if a.get("severite") == filtre]
-    return jsonify({"alertes": alertes[:200]})
+    return jsonify({"alertes": selon_role(alertes[:200]), "total": len(alertes)})
 
 
 @app.route("/api/constats")
@@ -357,12 +573,92 @@ def api_constats():
     filtre = request.args.get("severite", "").upper()
     voir_inv = request.args.get("inventaire") == "1"
     res = [c for c in lire_constats() if voir_inv or c["categorie"] != "inventaire"]
-    if filtre:
-        res = [c for c in res if c["severite"] == filtre]
+    # H13 : une inondation de faux serveurs sur une machine doit devenir UN fait très visible,
+    # au lieu de pousser les autres constats hors de l'écran.
+    par_machine = Counter(str(c["cible"]).rsplit(":", 1)[0] for c in res if c["probleme"] == "SERVEUR_NON_DECLARE")
+    inondations = [{"machine": m, "serveurs": n} for m, n in par_machine.most_common(5) if n >= INONDATION]
+    acceptes = sum(1 for c in res if c["ecarte"])
+    if filtre == "ACCEPTES":
+        res = [c for c in res if c["ecarte"]]
+    else:
+        res = [c for c in res if not c["ecarte"] and (not filtre or c["severite"] == filtre)]
+    total = len(res)
+    res = res[:5000 if request.args.get("tout") == "1" else 200]
     for c in res:
         c.pop("preuves", None)   # échantillon brut : sur /api/alertes
-        c["aide"] = que_faire.aide(c["probleme"])
-    return jsonify({"constats": res[:200], "evenements_bruts": len(lire_alertes())})
+        c["aide"] = que_faire.aide(c["probleme"], c["rattachement"])
+    return jsonify({"constats": selon_role(res), "total": total, "acceptes": acceptes,
+                    "inondations": inondations, "evenements_bruts": len(lire_alertes())})
+
+
+@app.route("/api/origine")
+def api_origine():
+    return jsonify(selon_role(lire_origine()))
+
+
+@app.route("/api/confirmer", methods=["POST"])
+def api_confirmer():
+    """Mot de passe retapé avant une action grave ; essais ralentis comme à la connexion."""
+    corps = request.get_json(silent=True)
+    mdp = corps.get("mot_de_passe") if isinstance(corps, dict) else None
+    nom = session["utilisateur"]
+    if isinstance(mdp, str) and comptes.verifier(nom, mdp, request.remote_addr or "?"):
+        sec.confirmer_session()
+        return jsonify({"succes": True})
+    tracer("confirmation_refusee")
+    attente = comptes.derniere_attente
+    return jsonify({"succes": False, "message": f"Trop d'essais : réessayez dans {attente} seconde(s)."
+                    if attente else "Mot de passe incorrect."}), 403
+
+
+# --- Décisions : « c'est normal chez nous », « c'est réglé » (rapport humain, H25) -------------
+
+@app.route("/api/decisions")
+def api_decisions():
+    liste = [d for d in decisions.lire() if d.get("etat") in ("active", "proposee")]
+    liste.sort(key=lambda d: (d.get("etat") != "proposee", str(d.get("expire") or "9")))
+    return jsonify({"decisions": selon_role(liste), "motifs": list(dcs.MOTIFS.items()), "seul": len(comptes._lire()) < 2})
+
+
+@app.route("/api/decisions", methods=["POST"])
+@sec.exiger_role("analyste")
+def api_decider():
+    corps = request.get_json(silent=True)
+    corps = corps if isinstance(corps, dict) else {}
+    constat = next((c for c in lire_constats() if c["id"] == corps.get("constat")), None)
+    if vue_demo():
+        return jsonify({"succes": False, "message": "Ceci est la démonstration : rien à décider ici."}), 400
+    if constat is None:
+        return jsonify({"succes": False, "message": "Ce point n'est plus dans les résultats."}), 404
+    try:
+        d = decisions.ajouter(constat, corps.get("genre"), session["utilisateur"], corps.get("motif"),
+                              corps.get("commentaire"), corps.get("responsable"), corps.get("jours"),
+                              seul=len(comptes._lire()) < 2)
+    except dcs.DecisionRefusee as e:
+        return jsonify({"succes": False, "message": str(e)}), 400
+    tracer("decision", genre=d["genre"], probleme=d["probleme"], cible=d["cible"], severite=d["severite"],
+           motif=d["motif"], commentaire=d["commentaire"], responsable=d["responsable"], expire=d["expire"],
+           etat=d["etat"])
+    return jsonify({"succes": True, "etat": d["etat"], "message": (
+        "Proposé. Un autre administrateur doit valider : le point reste affiché d'ici là." if d["etat"] == "proposee"
+        else "C'est noté. Le point reviendra si quelque chose change.")})
+
+
+@app.route("/api/decisions/<action>", methods=["POST"])
+@sec.exiger_role("analyste")
+def api_decision_suite(action):
+    corps = request.get_json(silent=True)
+    ident = corps.get("id") if isinstance(corps, dict) else None
+    if action == "valider" and sec.ROLES.get(session.get("role"), 0) < sec.ROLES["administrateur"]:
+        return jsonify({"succes": False, "message": "Seul un administrateur peut valider."}), 403
+    if action not in ("valider", "annuler"):
+        return jsonify({"succes": False, "message": "action inconnue"}), 404
+    try:
+        d = getattr(decisions, action)(ident, session["utilisateur"])
+    except dcs.DecisionRefusee as e:
+        return jsonify({"succes": False, "message": str(e)}), 400
+    tracer(f"decision_{action}", probleme=d["probleme"], cible=d["cible"], auteur_initial=d["auteur"])
+    return jsonify({"succes": True, "message": "Validé." if action == "valider" else "Annulé : le point revient."})
 
 
 @app.route("/api/alertes_agregees")
@@ -381,20 +677,40 @@ def api_alertes_agregees():
     # événements bruts) ; le détail par requête reste sur /api/alertes.
     vue = ag.agreger_constats(brutes, lire_graphe(), fenetre_s=fenetre)
     return jsonify({"fenetre_s": fenetre, "alertes_brutes": len(brutes),
-                    "groupes": len(vue), "constats": vue[:200]})
+                    "groupes": len(vue), "constats": selon_role(vue[:200])})
 
 
 # ---------------------------------------------------------------------------
 # API : export CSV des alertes
 # ---------------------------------------------------------------------------
 
+def _cellule_sure(v):
+    """Neutralise une cellule qu'un tableur prendrait pour une formule.
+
+    Pentest W15 : un tableur ignore les espaces (même insécables) et lit « ＝ » pleine
+    chasse comme « = ». On normalise donc (NFKC) et on regarde le premier caractère
+    visible ; ces textes viennent du trafic réseau, donc d'un attaquant possible."""
+    import unicodedata
+    if not isinstance(v, str) or not v:
+        return v
+    visible = unicodedata.normalize("NFKC", v).lstrip(" \t\r\n\u00a0\u200b\ufeff")
+    if visible[:1] in ("=", "+", "-", "@", "|", "%") or v[:1] in ("\t", "\r", "\n"):
+        return "'" + v
+    return v
+
+
 @app.route("/api/export/alertes.csv")
+@sec.exiger_role("analyste")
+@sec.exiger_confirmation
 def export_alertes_csv():
     """
     Exporte toutes les alertes au format CSV.
     Permet à un analyste de partager les résultats, d'alimenter un rapport
     ou d'importer dans un tableur. Indispensable pour la reproductibilité.
     """
+    motif = request.args.get("motif", "").strip()[:200]
+    if len(motif) < 5:
+        return jsonify({"succes": False, "message": "Indiquez pourquoi vous exportez ces données."}), 400
     alertes = lire_alertes()
     sortie = io.StringIO()
     champs = [
@@ -406,8 +722,10 @@ def export_alertes_csv():
     writer.writeheader()
     # Une cellule qui commence par = + - @ serait EXÉCUTÉE comme une formule par un
     # tableur, et ces textes viennent du trafic : on les neutralise par une apostrophe.
-    writer.writerows({k: ("'" + v if isinstance(v, str) and v[:1] in "=+-@\t\r" and v else v)
-                      for k, v in a.items()} for a in alertes)
+    writer.writerows({k: _cellule_sure(v) for k, v in a.items()} for a in alertes)
+    # Pentest H15 : l'export contient les adresses des postes ; il est réservé aux
+    # analystes et chaque export est tracé (qui, quand, combien de lignes).
+    tracer("export_csv", lignes=len(alertes), motif=motif)
     return Response(
         sortie.getvalue(),
         mimetype="text/csv",
@@ -465,9 +783,9 @@ def api_graphe():
                     nodes[sid] = {
                         "id": sid,
                         "label": f"{srv['ip']}:{srv['port']}",
-                        "group": "MCPServer_vuln" if not auth else "MCPServer_ok",
+                        "group": "MCPServer_vuln" if auth is False else "MCPServer_ok",
                         "title": (
-                            f"Serveur MCP\nAuth : {'OUI' if auth else 'NON ⚠️'}\n"
+                            f"Serveur MCP\nAuth : {'OUI' if auth else 'inconnue' if auth is None else 'NON ⚠️'}\n"
                             f"Statut : {srv.get('statut','actif')}\nCVE : {cves}"
                         )
                     }
@@ -511,7 +829,9 @@ def api_graphe():
                                           "label": "INVOKES", "arrows": "to"})
                             edge_ids.add(eid3)
 
-        return jsonify({"nodes": list(nodes.values()), "edges": edges})
+        serveurs = {str(n["id"]).split("_")[1] for n in nodes.values() if n["group"] != "Agent"
+                    and not str(n["id"]).startswith("Tool_")}
+        return jsonify(selon_role({"nodes": list(nodes.values()), "edges": edges}, serveurs))
     except Exception as e:
         app.logger.error("graphe : %s", type(e).__name__)       # M10.2 : pas de détail au client
         return jsonify({"erreur": "erreur de lecture", "nodes": [], "edges": []}), 500
@@ -533,7 +853,13 @@ def soar_surveiller():
 @app.route("/api/soar/inventorier", methods=["POST"])
 @sec.exiger_role("analyste")
 def soar_inventorier():
-    return _marquer("SET srv.inventorie = true", "enregistré dans l'inventaire officiel")
+    # H6 : « inventorié » veut dire « vu par l'équipe », pas « autorisé ». Seule la politique
+    # autorise. La marque s'enlève aussi.
+    corps = request.get_json(silent=True)
+    if isinstance(corps, dict) and corps.get("annuler") is True:
+        return _marquer("SET srv.inventorie = false", "remis parmi les serveurs à examiner")
+    return _marquer("SET srv.inventorie = true", "marqué comme vu par l'équipe (il reste à déclarer "
+                    "dans la politique s'il est légitime)")
 
 
 def _marquer(affectation, texte):
@@ -550,6 +876,7 @@ def _marquer(affectation, texte):
         with d.session() as s:
             # affectation : texte FIXE choisi par le code, jamais par la requête.
             s.run("MATCH (srv:MCPServer {ip: $ip, port: $port}) " + affectation, ip=ip, port=port)
+        tracer("action_soar", action=request.path.rsplit("/", 1)[-1], cible=f"{ip}:{port}")
         return jsonify({"succes": True, "message": f"Serveur {ip}:{port} {texte}."})
     except Exception as e:                       # noqa: BLE001
         app.logger.error("SOAR : %s", type(e).__name__)
@@ -560,10 +887,15 @@ def _marquer(affectation, texte):
 
 @app.route("/api/soar/isoler", methods=["POST"])
 @sec.exiger_role("administrateur")
+@sec.exiger_confirmation
 def soar_isoler():
-    cible = cible_valide(request.get_json(silent=True))
+    corps = request.get_json(silent=True)
+    cible = cible_valide(corps)
     if not cible:
         return jsonify({"succes": False, "message": "adresse ou port invalide"}), 400
+    motif = str(corps.get("motif") or "").strip()[:200]
+    if len(motif) < 5:               # H19 : couper un service se justifie par écrit
+        return jsonify({"succes": False, "message": "Indiquez pourquoi vous isolez ce serveur."}), 400
     ip, port = cible
     conteneur = MAPPING_CONTENEURS.get((ip, port))
     if not conteneur:
@@ -572,6 +904,8 @@ def soar_isoler():
     # M10.2 : demande à l'intermédiaire LIMITÉ (seul à parler au démon Docker,
     # seulement pour arrêter un conteneur de la liste autorisée).
     r = inter.demander({"action": "arreter", "conteneur": conteneur})
+    tracer("action_soar", action="isoler", cible=f"{ip}:{port}", conteneur=conteneur, motif=motif,
+           resultat="succes" if r.get("succes") else "echec")
     if r.get("succes"):
         d = neo4j_driver()
         if d:
@@ -586,6 +920,15 @@ def soar_isoler():
 
 
 # ---------------------------------------------------------------------------
+# Tout par clic : captures déposées, politique, comptes, premier lancement
+# ---------------------------------------------------------------------------
+
+gestion.installer(app, Path(__file__).resolve().parent.parent, DOSSIER_LOGS, MA_POLITIQUE,
+                  comptes=lambda: comptes, tracer=tracer, origine=lire_origine,
+                  ecran=ecran_disponible)
+
+
+# ---------------------------------------------------------------------------
 # Point d'entrée
 # ---------------------------------------------------------------------------
 
@@ -594,5 +937,13 @@ if __name__ == "__main__":
     print(f"[{NOM}] Neo4j  : {NEO4J_URI}")
     print(f"[{NOM}] Log    : {LOG_ALERTES}")
     # M10.2 : TLS si un certificat est configuré (FLASK_TLS_CERT, FLASK_TLS_CLE).
-    contexte = (FLASK_TLS_CERT, FLASK_TLS_CLE) if FLASK_TLS_CERT and FLASK_TLS_CLE else None
-    app.run(host=FLASK_HOST, port=FLASK_PORT, debug=FLASK_DEBUG, ssl_context=contexte)
+    # Pentest W9 : la console de débogage exécute du code ; on ne l'ouvre JAMAIS sur une
+    # simple variable FLASK_DEBUG oubliée dans .env, seulement en développement déclaré.
+    debogage = FLASK_DEBUG and os.environ.get("MCP_RACHIDAR_DEVELOPPEMENT") == "oui"
+    if FLASK_DEBUG and not debogage:
+        print(f"[{NOM}] FLASK_DEBUG ignoré (mode débogage dangereux ; voir docs/GUIDE_UTILISATEUR.md).")
+    if debogage:
+        app.run(host=FLASK_HOST, port=FLASK_PORT, debug=True)
+    else:
+        import serveur                    # délais et plafond de connexions (pentest W10)
+        serveur.servir(app, FLASK_HOST, FLASK_PORT, FLASK_TLS_CERT, FLASK_TLS_CLE)

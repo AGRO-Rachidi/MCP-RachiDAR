@@ -27,12 +27,30 @@ import os
 
 import yaml
 
+import noms_suspects
+
 TYPES_POLITIQUE = {"SERVEUR_NON_DECLARE", "OUTIL_NON_AUTORISE",
                    "VERSION_PROTOCOLE_OBSOLETE"}
 
 
 # Noms qui ne désignent jamais un serveur précis : tout client local les envoie.
 NOMS_BOUCLE_LOCALE = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
+
+
+class _ChargeurSansAlias(yaml.SafeLoader):
+    """SafeLoader qui refuse les alias (&nom, *nom).
+
+    Pentest L17 (2026-12-15) : quelques lignes d'alias imbriqués (« billion laughs ») se
+    déplient en gigaoctets. Une politique n'en a jamais besoin."""
+
+    def compose_node(self, parent, index):
+        if self.check_event(yaml.events.AliasEvent):
+            raise yaml.YAMLError("les alias YAML (*nom) ne sont pas acceptés dans une politique")
+        return super().compose_node(parent, index)
+
+
+def charger_yaml(flux):
+    return yaml.load(flux, Loader=_ChargeurSansAlias)      # dérive de SafeLoader
 
 
 class Politique:
@@ -98,7 +116,7 @@ class Politique:
         import sys
         from verifier_politique import verifier
         with open(chemin, encoding="utf-8") as f:
-            donnees = yaml.safe_load(f)
+            donnees = charger_yaml(f)
         for niveau, texte in verifier(donnees):
             if niveau == "ERREUR":
                 print(f"[ATTENTION] politique {chemin} : {texte}", file=sys.stderr)
@@ -140,6 +158,18 @@ class Politique:
             if noms & set(s["noms_dns"]):
                 return s
         return None
+
+    def reconnaitre(self, ip, port, hosts_observes=()):
+        """Le serveur est-il déclaré, par QUELLE entrée, et à quoi l'a-t-on reconnu ?
+
+        Rapport humain, H9 : « déclaré » cachait une différence importante. Une adresse ET un
+        port désignent un serveur ; une adresse seule couvre tout ce qui tourne sur la
+        machine ; un nom est écrit par le client, donc imitable."""
+        e = self.entree_pour(ip, port, hosts_observes)
+        if e is None:
+            return {"declare": False}
+        par = "nom" if not e["ip"] else ("adresse et port" if e["port"] is not None else "adresse seule")
+        return {"declare": True, "entree": e["nom"], "reconnu_par": par}
 
     def hotes_declares(self, port):
         """Noms légitimes pour ce port (transmis à verifier_incoherence_host)."""
@@ -231,6 +261,11 @@ def alertes_politique_requete(politique, serveur, client, methode, version,
     if methode == "tools/call" and nom_outil:
         entree = politique.entree_pour(serveur[0], serveur[1], hosts_serveur)
         if entree is not None and not politique.outil_autorise(entree, nom_outil):
+            # H11 : un nom qui IMITE un outil autorisé est dit tel, sinon l'analyste croit à
+            # un faux positif et ajoute le nom piégé à sa politique.
+            imite = noms_suspects.ressemble_a(nom_outil, entree["outils_autorises"])
+            if imite:
+                base["imite_outil"] = imite
             alertes.append(dict(base, type="OUTIL_NON_AUTORISE", severite="HAUTE",
                                 outil=nom_outil, serveur_declare=entree["nom"],
                                 responsable=entree["responsable"],

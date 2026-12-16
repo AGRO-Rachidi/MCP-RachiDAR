@@ -242,3 +242,29 @@ journaux régénérés par le paquet corrigé (corpus v1.6).
   levée.
 - **Un seul serveur** (echo, SDK TypeScript 1.23.0) : les codes de réponse
   dépendent de son implémentation.
+
+## Essais du 2026-12-15 (mission 11) : 20 façons de tromper l'outil
+
+Captures GÉNÉRÉES PAR NOUS. Avant correction (score A, code 36c4000), plusieurs attaques ne laissaient aucune
+trace. Après (score B, 2026-12-16), chacune est détectée ou au moins signalée par la sonde PCAP ; un test par
+attaque dans tests/test_pentest_logique.py. Principe retenu : quand la sonde ne peut pas lire, elle le DIT.
+
+| Famille | Avant | Après |
+|---|---|---|
+| Corps en UTF-7 ou UTF-16 (le SDK TypeScript 1.23.0 le décode et l'exécute) | silence | lu, et signalé |
+| Appel interdit caché dans un lot | un seul membre jugé | chaque membre jugé (100 au plus, sinon signalé) |
+| Deux versions des mêmes octets TCP | une seule lue | jusqu'à trois lectures analysées, et signalées |
+| Fausse coupure (RST forgé), puis suite de l'échange | connexion oubliée | suite lue pendant 5 s, et signalée |
+| Fausse réponse 401 injectée | accès classé « protégé » | résultat pris par identifiant JSON-RPC |
+| Fragments IPv6, fragments perdus | silence | recollés, ou comptés et signalés |
+| Sorties en UDP, connexions ouvertes avant la capture | silence | signalées (docs/CONNECTIVITE_SORTANTE.md) |
+
+### Ce qui reste (limites)
+
+- **Zeek avec l'option `-C`** (sommes de contrôle ignorées) : la fausse réponse 401 à somme fausse est crue. En production, retirez `-C` si votre carte ou votre port miroir fournit des sommes justes.
+  Sans `-C`, elle est écartée. N'utiliser `-C` que pour une capture faite sur la machine qui émet.
+- **Zeek** signale le corps en UTF-7 mais n'en lit pas le contenu ; il ne lit toujours que les 4 096 premiers
+  octets du corps.
+- **Réponse forgée complète**, avec un identifiant JSON-RPC juste et arrivée avant la vraie : elle est crue.
+- **Plus de 16 Mo par sens de connexion**, ou plus de 50 000 connexions à la fois : la suite est comptée comme
+  non lue.

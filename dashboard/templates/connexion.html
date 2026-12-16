@@ -4,30 +4,31 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MCP-RachiDAR : connexion</title>
-  <!-- M10.2 : page sans aucun script ; formulaire protégé par un jeton CSRF. -->
-  <style>
-    body{font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3;display:flex;
-         align-items:center;justify-content:center;min-height:100vh;margin:0}
-    form{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:28px;width:300px}
-    h1{font-size:1.1rem;margin:0 0 18px}
-    label{display:block;font-size:.85rem;margin:10px 0 4px}
-    input{width:100%;box-sizing:border-box;padding:8px;background:#0d1117;color:#e6edf3;
-          border:1px solid #30363d;border-radius:6px}
-    button{margin-top:18px;width:100%;padding:9px;background:#238636;color:#fff;border:0;
-           border-radius:6px;font-weight:600;cursor:pointer}
-    .erreur{color:#f85149;font-size:.85rem;margin-top:12px}
-  </style>
+  <!-- M10.2 : formulaire protégé par un jeton CSRF. Scripts servis par
+       l'outil : theme.js (thème choisi) et connexion.js (afficher ce qu'on tape). -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='connexion.js') }}" defer></script>
+  <link rel="icon" href="{{ url_for('static', filename='mcp-rachidar.svg') }}" type="image/svg+xml">
 </head>
-<body>
-  <form method="post" action="/connexion" autocomplete="off">
-    <h1>&#128737; MCP-RachiDAR</h1>
+<body class="page-connexion">
+  <form class="connexion" method="post" action="/connexion" autocomplete="off">
+    <div class="logo-bloc">
+      <img class="logo-icone" src="{{ url_for('static', filename='mcp-rachidar.svg') }}" alt="">
+      <div><div class="logo">MCP-RachiDAR</div><div class="logo-sous">Le radar des serveurs MCP de votre r&#233;seau</div></div>
+    </div>
+    <h1>Connexion</h1>
+    <p class="intro">Entrez le compte cr&#233;&#233; pour vous.</p>
     <input type="hidden" name="jeton_csrf" value="{{ jeton_csrf }}">
-    <label for="nom">Compte</label>
-    <input id="nom" name="nom" required maxlength="64">
+    <label for="nom">Nom d'utilisateur</label>
+    <input id="nom" name="nom" required maxlength="64" autocomplete="username" value="{{ nom or '' }}" {% if erreur %}class="invalide" aria-describedby="erreur"{% else %}autofocus{% endif %}>
     <label for="mdp">Mot de passe</label>
-    <input id="mdp" name="mot_de_passe" type="password" required>
+    <input id="mdp" name="mot_de_passe" type="password" required autocomplete="current-password" {% if erreur %}class="invalide" aria-describedby="erreur" autofocus{% endif %}>
+    {% if erreur %}<div class="erreur" id="erreur" role="alert">{{ erreur }}</div>{% endif %}
+    <label class="case"><input type="checkbox" id="voir-mdp"> Afficher ce que je tape</label>
     <button type="submit">Se connecter</button>
-    {% if erreur %}<div class="erreur">{{ erreur }}</div>{% endif %}
+    <a class="lien-oubli" href="/mot-de-passe-oublie">Mot de passe oublié ?</a>
+    <p class="pied">Rien ne sort de cet ordinateur.</p>
   </form>
 </body>
 </html>

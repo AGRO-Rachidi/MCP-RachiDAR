@@ -55,7 +55,19 @@ Résultat identique pour la sonde PCAP (SYN) et pour Zeek (conn.log).
 - Neo4j : relation `(MCPServer)-[:CONTACTE]->(Destination)` avec un marqueur
   déclaré/non déclaré.
 
+## Ajouts du 2026-12-16 (essai d'évasion L9)
+
+- **UDP** (QUIC, DNS vers l'extérieur) : signalé. Les services ordinaires d'un réseau INTERNE (DNS, DHCP,
+  heure, mDNS) ne le sont pas, pour ne pas noyer l'analyste.
+- **Connexion TCP ouverte avant la capture** : l'initiateur est deviné (port source 32768 ou plus vers un
+  port plus bas). Une machine qui se parle à elle-même est ignorée.
+- **Réponse de la destination** : si aucune n'est vue, la sévérité descend à MOYENNE et le texte le dit.
+
 ## Limites
+
+- Un tunnel DNS vers le serveur de noms INTERNE n'est pas signalé.
+- L'initiateur deviné peut être faux si les deux ports sont élevés ou si le système n'utilise pas la plage
+  de ports de Linux.
 
 - Derrière un NAT ou un proxy, l'IP source du flux sortant n'est plus celle
   du serveur : l'attribution est perdue (faux négatif). À dire dans l'article.

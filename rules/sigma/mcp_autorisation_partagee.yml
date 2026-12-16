@@ -1,0 +1,38 @@
+title: Une même autorisation MCP couvre plusieurs serveurs
+id: c1d7e5a2-94b3-4f08-8e6d-2a5b7c90f314
+status: experimental
+description: >
+    Constat : une entrée de la politique sans port, ou reconnue par un nom que le
+    client écrit, correspond à plusieurs serveurs. Le second hérite de la
+    confiance du premier.
+references:
+    - https://github.com/AGRO-Rachidi/MCP-RachiDAR/blob/main/docs/SEVERITE.md
+author: AGRO-Rachidi (MCP-RachiDAR)
+date: 2026-11-10
+modified: 2026-11-10
+tags:
+    # Correspondance ATT&CK détaillée : voir docs/MITRE_MAPPING.md.
+    - attack.stealth
+    - attack.t1036
+logsource:
+    product: mcp-rachidar
+    category: mcp-constat
+detection:
+    selection:
+        source: mcp-rachidar
+        categorie: constat
+        probleme: AUTORISATION_PARTAGEE
+    condition: selection
+fields:
+    - derniere
+    - cible
+    - severite
+    - libelle
+    - appelants
+    - outils_appeles
+    - nb_evenements
+    - justification
+falsepositives:
+    - Serveur qui a changé d'adresse
+    - Machine qui héberge volontairement plusieurs serveurs
+level: medium

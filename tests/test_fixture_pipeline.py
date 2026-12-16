@@ -72,5 +72,7 @@ def test_fixture_synthetique_cas_limite():
     # HOTES_MULTIPLES (M4.6) : la fixture synthétique contient un Host local
     # et un Host usurpé (attacker.evil.com), soit deux identités d'hôte.
     assert types == ["AUTH_ABSENTE", "AUTH_ABSENTE", "AUTH_ABSENTE",
-                     "HOTES_MULTIPLES", "INVENTAIRE_OUTILS_EXPOSE",
+                     # Pentest L2 : cinq requêtes au MÊME numéro de séquence TCP, donc cinq
+                     # versions contradictoires des mêmes octets. C'est désormais signalé.
+                     "EVASION_SUSPECTE", "HOTES_MULTIPLES", "INVENTAIRE_OUTILS_EXPOSE",
                      "REBINDING_DNS"]

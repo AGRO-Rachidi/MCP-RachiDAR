@@ -17,6 +17,11 @@ MCP-RachiDAR ; `analyzer/zeek_parser.py` exploite ses colonnes.
 | `mcp_method_body` | string | méthode JSON-RPC lue dans les 4 premiers Ko du corps (jamais le corps ni les arguments) ; échappements JSON décodés ; en cas de clé dupliquée, la DERNIÈRE (celle que le serveur exécute) | toutes les règles de méthode, DESYNC_EN_TETE_CORPS |
 | `mcp_meta_version_body` | string | version portée par le `_meta` du corps (clé `io.modelcontextprotocol/protocolVersion`, révision 2026-07-28) ; une date de version, pas un secret | DESYNC_EN_TETE_CORPS sur la version |
 | `mcp_methode_dupliquee` | bool | vrai si l'objet JSON-RPC portait plusieurs clés `method` au niveau racine ; un SDK légitime n'en produit jamais (ajouté en mission 7-bis) | indice d'évasion pour l'analyste |
+| `mcp_lot` | vector of string | membres d'un lot JSON-RPC (méthode et nom d'outil), au plus 100 ; **jamais les arguments** | chaque appel d'un lot est jugé |
+| `mcp_lot_excessif` | bool | lot trop gros pour être détaillé en entier | EVASION_SUSPECTE |
+| `mcp_nom_illisible` | bool | `tools/call` dont le nom d'outil n'a pas pu être lu | EVASION_SUSPECTE |
+| `mcp_charset` | string | jeu de caractères déclaré, s'il change la lecture d'un JSON (UTF-7, UTF-16...) | EVASION_SUSPECTE |
+| `mcp_anomalie_tcp` | string | octets TCP contradictoires, ou données après un RST | EVASION_SUSPECTE |
 
 Les en-têtes `Mcp-Method`, `Mcp-Name` et `MCP-Protocol-Version` sont définis
 par la révision 2026-07-28 du protocole (transport Streamable HTTP) :
