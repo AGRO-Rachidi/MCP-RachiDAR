@@ -1517,3 +1517,14 @@ d'autres programmes tournaient.
 Zeek sur CTU-Normal-32, trois tours dans un ordre différent, médianes : sans notre paquet 39,4 s, A 38,8 s,
 B 40,4 s ; étendue de 37,4 à 53,9 s, toutes versions confondues. Le premier tour a pu être perturbé par des
 tests lancés en même temps. Aucun surcoût ne se distingue du bruit ; le débit publié (environ 175 Mb/s) tient.
+
+### Volumes recalculés sur le code courant (2026-12-16, pour l'article)
+
+`scripts/volume_constats.py` (sonde PCAP) et la démonstration de 30 minutes : mêmes nombres qu'en M9.7,
+sauf le test à l'aveugle, **18 événements et 9 éléments présentés, au lieu de 19 et 10**. L'écart date du
+commit 4bba33f (2026-12-11, constat 3 de l'audit) et n'avait pas été reporté ici. L'événement disparu était une
+FAUSSE alerte : SERVEUR_NON_DECLARE sur 172.20.10.21:6300, serveur pourtant déclaré, parce que l'attaquant avait
+changé l'en-tête Host. L'alerte attendue de ce scénario (REBINDING_DNS) est toujours levée. Le tableau de M9.7
+garde sa mesure d'origine. `scripts/correspondance_constats.py` : 33 signalés, 0 perdu, 6 reclassés, PCAP et Zeek.
+Serveurs tiers et parcours OAuth sans politique, rejoués sur les captures de M9.6 et M9.7 (PCAP) : mêmes
+constats avec le code ef6f6d5 et le code courant. Non rejoué : parcours OAuth avec le serveur déclaré.

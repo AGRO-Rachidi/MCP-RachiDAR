@@ -1,30 +1,33 @@
-% Section 8. Sources : docs/DEPLOIEMENT_PROXY.md, docs/EVALUATION.md (M8.2, M9.0, 9B.1),
-% docs/REGISTRE_MCP.md, docs/FUZZING.md, docs/conformite_ts_m10/.
-\section{Side Findings on the MCP Ecosystem}
+% Section 8 (version 2, 2026-12-16). Sources : docs/DEPLOIEMENT_PROXY.md, docs/EVALUATION.md
+% (M8.2, M9.0, 9B.1), docs/REGISTRE_MCP.md, docs/FUZZING.md, docs/conformite_ts_m10/.
+\section{What We Learned about MCP Deployments}
 \label{sec:side}
 
-\paragraph{A proxy can disable rebinding protection}
-Official SDKs reject requests with an unknown \texttt{Host}. A reverse proxy that replaces
-this header with the server's internal name, which nginx does by default, removes the value the
-check relies on. In our laboratory, requests with an attacker's \texttt{Host} were refused
-by the server directly and accepted through nginx 1.27.3 and Envoy 1.34.1 configured to
-rewrite the header. The proxy must reject unknown hosts itself, and we publish
-configurations that do so.
+\paragraph{A proxy can switch off rebinding protection}
+The official SDKs reject requests whose \texttt{Host} they do not know. A reverse proxy in front
+of the server can defeat this without anyone noticing, because nginx by default replaces the
+header with the internal name of the server, the very value that the check accepts. In our
+laboratory, requests carrying an attacker's \texttt{Host} were refused by the server directly and
+accepted through nginx 1.27.3, and through Envoy 1.34.1 when it was configured to rewrite the
+header. The unknown host has to be rejected by the proxy; we publish configurations that do it.
 
-\paragraph{Deeply nested requests escape strict parsers but still run}
-A \texttt{tools/call} request with a field nested 20{,}000 levels deep is executed by the
-official TypeScript SDK (1.23.0, 2.4.0 and 2.5.0), and refused by the Python SDK (2.3.0).
-Our packet sensor crashed on it, so one request could both run a tool and stop the
-monitoring. It now falls back to a textual reading that recovers the method but not the
-tool name. Any monitor with a recursive JSON parser may have the same weakness.
+\paragraph{Deep nesting stops a monitor and still runs the tool}
+The official TypeScript SDK (1.23.0, 2.4.0 and 2.5.0) executes a \texttt{tools/call} request that
+contains a field nested 20{,}000 levels deep, whereas the Python SDK (2.3.0) refuses it. Our
+packet sensor did neither: it crashed, so a single request could run a tool and stop the
+monitoring at the same time. The sensor now falls back to a textual reading, which recovers the
+method but not the name of the tool. Other monitors that parse JSON recursively may have the same
+weakness, but we tested only ours.
 
-\paragraph{The registry should not be trusted for detection}
-The official registry is open to publication, and a server entry may point to any domain.
-A publisher who registers a popular domain could flood a detector that alerts on registered
-names. We did not observe such an attack. We did observe the effect by accident: a generic
-website in the registry caused one false alert among 4{,}878 names in third-party traffic.
+\paragraph{The registry is not evidence}
+Publication in the official registry is open, and an entry may point to any domain. Somebody who
+registered a popular domain could flood a detector that alerts on registered names. We have not
+seen such an attack, only a small accidental version of it: one of the 4{,}878 names in
+third-party traffic raised a false alert, because a general-purpose website has an entry in the
+registry.
 
-\paragraph{Announced versions can be inaccurate}
-Of the eight third-party servers that announced a version, two announced one that differed
-from the installed package. Version-based vulnerability detection therefore produces errors
-in both directions, and our findings ask the analyst to confirm the installed version.
+\paragraph{Servers do not always know their own version}
+Eight of the third-party servers announced a version, and for two of them it differed from the
+version of the installed package. A rule that looks up known vulnerabilities by announced version
+will therefore be wrong in both directions at times, and our findings ask the analyst to confirm
+the installed version.

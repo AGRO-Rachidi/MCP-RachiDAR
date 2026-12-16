@@ -1,37 +1,35 @@
-% Section 7. Sources : docs/EVALUATION.md, docs/PERFORMANCES.md, docs/EXP_EPHEMERITE.md,
-% docs/COUVERTURE.md, docs/SERVEURS_TIERS.md, docs/BANC_EVASION.md, docs/COMPARAISON.md.
+% Section 7 (version 2, 2026-12-16). Sources : docs/EVALUATION.md (dont « Mission 11 »),
+% docs/PERFORMANCES.md, docs/EXP_EPHEMERITE.md, docs/COUVERTURE.md, docs/SERVEURS_TIERS.md,
+% docs/BANC_EVASION.md, docs/COMPARAISON.md. Volumes recalculés le 2026-12-16 sur le code
+% courant (scripts/volume_constats.py) : seul le test à l'aveugle change, 19/10 -> 18/9.
 \section{Evaluation}
 \label{sec:eval}
 
-\subsection{Does It Detect What It Should?}
+\subsection{The Expected Alerts Appear on Known Traffic}
 \label{sec:eval-func}
-Both sensors produce the expected alerts on all 48 development flows, with and without a
-policy. Sessions driven by the official TypeScript (1.23.0) and Python (2.3.0) clients
-raise the expected families of alerts in all four scenarios. Without a policy, they also
-raise 14 false rebinding alerts, because the clients reach the servers by internal DNS
-names that the sensor has no reason to trust. Declaring these names removes all 14.
+Both sensors produce the expected alerts on all 48 development flows, with and without a policy.
+We then let the official TypeScript (1.23.0) and Python (2.3.0) clients drive real sessions, in
+four scenarios, and the expected families of alerts appeared in each. So did 14 false rebinding
+alerts when no policy was loaded: the clients reach the servers by internal DNS names that the
+sensor has no reason to trust. Declaring these names in the policy removes all 14.
 
-In the blind test, the sensors agreed with the scenario writer on 8 scenarios out of 10,
-and the two sensors agreed with each other on all 10. In the two disagreements, the
-writer expected silence and we raised an alert. The first was an unauthenticated tool
-call that the writer considered legitimate business use, and the second was an
-undeclared proxy that the writer considered out of scope. Both alerts follow rules
-written before the test, but we made that judgment ourselves. The test also exposed a
-defect. Our first encoding of one scenario mistakenly contradicted its own protocol
-version, and the sensors missed the contradiction. We corrected the encoding before
-scoring and later extended the rule to versions.
+In the blind test, the two sensors agreed with each other on all 10 scenarios, and with the
+agent that wrote them on 8. In the two others the writer expected silence and we raised an alert,
+once for an unauthenticated tool call that it considered legitimate business use, and once for an
+undeclared proxy that it considered out of scope. Both alerts follow rules written before the
+test, but we were judging our own tool when we decided so. The test also revealed a defect by
+accident. Our first encoding of one scenario contradicted its own protocol version, and
+neither sensor noticed. We corrected the encoding before scoring and later extended the
+desynchronization rule to versions.
 
-\subsection{False Positives}
+\subsection{Third-Party Traffic Found Errors That Our Tests Missed}
 \label{sec:eval-fp}
-Table~\ref{tab:fp} gives the results. On CTU-Normal-32, the first version of the Zeek rules
-took a retail website for an MCP server because it served files under a path that
-contained \texttt{/mcp}. We now compare the exact path. CTU-Normal-23, unseen until then,
-gave zero at the first attempt. We measured both captures again on the final code, after
-the changes of Section~\ref{sec:toolsec}, and found zero alerts with both sensors.
-
-The LSP traffic was the most confusing: both sensors took its \texttt{initialize} for MCP
-before the correction of Section~\ref{sec:sensors}. These captures bound the false positives
-on ordinary traffic of 2017, not on a modern enterprise network.
+Table~\ref{tab:fp} gives the alerts raised on traffic without any MCP. On CTU-Normal-32, our
+first Zeek rules took a retail website for an MCP server because it served files under a path
+containing \texttt{/mcp}; we now compare the exact path. CTU-Normal-23, unseen until then,
+gave zero at the first attempt. Among the protocols that resemble MCP, LSP was the only one to
+fool the sensors, both of them, until we required the version parameter
+(Section~\ref{sec:sensors}).
 
 \begin{table}[t]
 \caption{False alerts on traffic that contains no MCP, before (A) and after (B)
@@ -53,31 +51,46 @@ LSP over HTTP & 3 & 0 & 3 & 0 \\
 \end{tabular}
 \end{table}
 
-\subsection{What Does It Cost?}
+The same capture caught us a second time in December 2026. We had just taught the packet sensor
+to report TCP segments that contradict each other, a known way to hide data from a monitor
+(Section~\ref{sec:eval-evasion}), and our own tests found nothing wrong. CTU-Normal-32 then
+produced four false alerts in that sensor. A Windows machine was keeping its idle connections open by sending again one null byte
+that had already been acknowledged; this is ordinary keep-alive behavior, and our rule read it
+as an attempt at evasion. After the correction, neither sensor raises an alert on either capture.
+
+That zero has to be read with care, since we fixed the rule after seeing the data: it shows that
+the defect is gone and does not predict how the rule behaves elsewhere. These captures also date
+from 2017, so they say little about a modern enterprise network.
+
+\subsection{Zeek Keeps Up with 175~Mb/s on an Old Laptop}
 \label{sec:eval-perf}
-We replayed CTU-Normal-32 through Zeek on a 2014 laptop (Intel i5-4210M, 7.2~GB of
-memory), six times with our package and six times without, in alternating order and with
-start-up included. With the package, the median throughput was 175~Mb/s, and runs ranged from
-169 to 183~Mb/s. The paired difference in elapsed time had a median of 0.2\% and ranged from
-$-2.4$ to $+6.5$\%, so we cannot distinguish the overhead from noise. The Zeek process used
-161~MB of memory with or without the package. The Python sensor is an order of magnitude slower, at
-about 12~Mb/s on the same capture, and is meant for offline use. These figures come from
-replaying a file on one machine, not from a live link.
+We replayed CTU-Normal-32 through Zeek on a 2014 laptop (Intel i5-4210M, 7.2~GB of memory), six
+times with our package and six times without, alternating the order and counting start-up time.
+With the package, the median throughput was 175~Mb/s and the runs ranged from 169 to 183~Mb/s.
+The paired difference in elapsed time had a median of 0.2\%, with extremes of $-2.4$ and
+$+6.5$\%, so we cannot distinguish the overhead from noise. Zeek used 161~MB of memory in both
+configurations.
 
-\subsection{Does the Finding Model Lose Anything?}
+Our project documentation gave a better figure for several weeks, between 210 and 220~Mb/s, and
+it was wrong. The benchmark prevented Zeek from writing its logs and hid the resulting error, so
+we were timing a program that skipped part of its work. We found this by chance, while
+checking a suspected overhead, and the measurement above replaces it.
+
+The Python sensor is an order of magnitude slower. It ran at about 12~Mb/s on the same capture,
+the December corrections cost it roughly another 7\% (two runs on CTU-Normal-23), and it is
+meant for offline investigation. All these figures come from replaying a file on one machine,
+not from a live link.
+
+\subsection{Findings Hide 3 of 36 Real Problems}
 \label{sec:eval-findings}
-Table~\ref{tab:volume} compares what the analyst would see. The important question is
-whether the reduction hides real problems. On the development, official-client and blind
-sets, the raw detections flag 39 flows. The model still reports 33 of them, and
-reclassifies 6 as inventory. Three of the six are correct refusals by a fixed server, which
-leaves 36 real problems. The other three are a real loss: the vulnerable MCP Inspector 0.13.0 answers \texttt{404} to
-an unauthenticated request, which is indistinguishable from an unknown path without a rule
-specific to that product. We chose not to write one.
-
-The complete OAuth flow of the official client raises no authentication finding. When the
-server is declared in the policy, it raises no finding at all. When it is not, two
-kinds remain: the undeclared server itself, which is intended, and false rebinding
-findings caused by its short internal name.
+Table~\ref{tab:volume} compares the number of raw events with the number of items shown to the
+analyst. A shorter list is only useful if nothing important has disappeared from it, so we looked
+at each flow. On the development, official-client and blind sets, raw detections flag 39 flows.
+The finding model still reports 33 and moves the other 6 to the inventory. Three of those six are
+correct refusals by a fixed server, which leaves 36 real problems, of which three are lost. All
+three come from the vulnerable MCP Inspector 0.13.0: it answers \texttt{404} to an unauthenticated
+request, and nothing distinguishes this from an unknown path except a rule written for that
+product alone. We chose not to write one.
 
 \begin{table}[t]
 \caption{Raw events (A) and items presented to the analyst (B), on our own traffic unless
@@ -91,7 +104,7 @@ Data set & A & B \\
 \midrule
 Development corpus & 74 & 19 \\
 Official clients & 30 & 5 \\
-Blind test & 19 & 10 \\
+Blind test & 18 & 9 \\
 30-minute live demonstration & 179 & 6 \\
 Ten third-party servers & 38 & 9 \\
 OAuth flow, server declared & 1 & 0 \\
@@ -100,27 +113,39 @@ OAuth flow, no policy & 5 & 2 \\
 \end{tabular}
 \end{table}
 
-\subsection{How Do Implementations Handle Desynchronization?}
+The blind-test row deserves a remark. It read 19 and 10 when we first measured it. The event that
+has gone was an error of ours: the sensor called a declared server unknown because the attacker
+had put another name in the \texttt{Host} header, and matching by address
+(Section~\ref{sec:policy}) corrected it.
+
+We also recorded the complete OAuth flow of the official client, the case that had made raw
+alerts unusable. It raises no authentication finding. If the server is declared in the policy, it
+raises no finding at all. Without any policy, two false rebinding findings remain, caused by the
+short internal name of the server; a policy that omits the server adds, as intended, a finding
+for an undeclared server.
+
+\subsection{Official SDKs Reject Contradictory Requests}
 \label{sec:eval-desync}
-We sent requests whose headers and body disagree on the method and on the tool name. The
-official Python SDK (2.3.0) and the official TypeScript SDK (2.4.0 and 2.5.0) reject them
-with \texttt{400} and error \texttt{-32020}, as the specification requires, and the tool
-does not run. A minimal server that we wrote without header validation executes the body.
-Our sensors report both outcomes and tell them apart. We have not observed a
-third-party server that accepts such requests.
+We sent requests whose headers and body disagree on the method or on the tool name. The official
+Python SDK (2.3.0) and the official TypeScript SDK (2.4.0 and 2.5.0) answer \texttt{400} with
+error \texttt{-32020}, as the specification requires, and the tool does not run. To observe the
+other outcome we had to write a minimal server without header validation, which executes the
+body. Our sensors report both outcomes and tell them apart. We have not observed any third-party
+server that accepts such requests.
 
-A reverse proxy that logs headers is deceived by the same trick. With
-\texttt{Mcp-Method: tools/list} and a body that calls a tool, the nginx log shows a
-harmless listing. Detecting it requires a sensor that reads bodies.
+The trick does work on a log. With \texttt{Mcp-Method: tools/list} in the header and a tool call
+in the body, the nginx log shows a harmless listing, and only a sensor that reads bodies can
+notice the difference.
 
-\subsection{When Does Passive Discovery Lose?}
+\subsection{Passive Discovery Loses When Nobody Calls}
 \label{sec:eval-coverage}
-We simulated short-lived servers with exponential lifetimes of mean $T$, Poisson requests
-of rate $r$, and an active scanner that knows every address in advance and scans every
-$T$ or $2T$. Table~\ref{tab:eph} shows the share of servers found, over 1{,}000
-simulated servers for each row. With no traffic, passive observation finds nothing and the scanner
-finds 61.3\%. The passive sensor overtakes the faster scanner between one and two requests
-per mean lifetime. Scanning at half the rate halves the scanner's coverage.
+How often does a listener miss a server that a scanner would have found? We simulated short-lived
+servers whose lifetimes are exponential with mean $T$ and which receive Poisson requests at rate
+$r$. The scanner they face is a generous one: it knows every address in advance and scans every
+$T$ or every $2T$. Table~\ref{tab:eph} gives the share of servers found, over 1{,}000 simulated
+servers per row. Without traffic, the passive sensor finds nothing and the scanner finds 61.3\%.
+The passive sensor overtakes the faster scanner somewhere between one and two requests per mean
+lifetime, and scanning half as often halves the scanner's share.
 
 \begin{table}[t]
 \caption{Share of simulated short-lived servers found, by mean number of requests
@@ -141,16 +166,18 @@ $rT$ & Passive & Active, every $T$ & Active, every $2T$ \\
 \end{tabular}
 \end{table}
 
-We checked the model once against eight real containers over ten minutes. The scanner's
-results matched the plan for all eight. The passive results matched for seven; the last
-server received its only request before it was ready, and replaying the model with the real
-start times gives eight of eight. The run verifies the mechanism, not a detection
-rate, and its random seed was chosen so that it contains each case and fits in memory.
+We compared the model once with eight real containers, over ten minutes. The scanner found
+exactly the servers the plan predicted. The passive sensor matched on seven; the eighth server
+received its only request before it was ready to answer, and the model agrees on all eight once
+it is given the real start times. This run checks the mechanism and cannot serve as a detection
+rate, all the more because we chose its random seed so that every case appears and everything fits
+in memory.
 
-Table~\ref{tab:coverage} summarizes which source sees which deployment. No source covers
-them all, which is why we recommend the hybrid. Two situations stay invisible to every
-source: the content of encrypted traffic without a controlled termination point, and an
-unmanaged device that talks to a public server absent from the registry.
+Table~\ref{tab:coverage} shows which source sees which kind of deployment. In every row some
+source sees at least a part, but no column covers them all, which is why we recommend
+combining sources. Two things stay out of reach whatever the combination: the content of
+encrypted traffic when nobody controls a termination point, and an unmanaged device talking to a
+public server that the registry does not list.
 
 \begin{table*}[t]
 \caption{Coverage by source, measured in the laboratory except where marked $\dagger$
@@ -173,30 +200,48 @@ Unmanaged device, public server & TLS only & n/a & never probed & none & if in r
 \end{tabular}
 \end{table*}
 
-\subsection{Does It Generalize to Other Servers?}
+\subsection{Ten Servers We Did Not Write Were All Recognized}
 \label{sec:eval-servers}
-Both passive sensors recognized all ten third-party servers, and the tool inventory was
-complete for the eight that listed tools. Nine servers had no authentication and one
-required a token. Four of the ten listened on all network interfaces, and three of those
-served any machine on the network without authentication. The experiment also found two
-defects in our own tools. The active probe gave up after the first path it tried and missed
-two servers, and the packet sensor attributed an error response to the wrong request on a
-reused connection. Both are fixed. Of the 36 candidates whose license we could verify,
-26 did not start from their registry entry alone, so the sample favors simple servers.
+Both passive sensors recognized the ten third-party servers. For the eight that listed their
+tools, the inventory read from the wire was complete with respect to the list obtained by the official
+client. Nine servers had no authentication and one required a token. Four listened on all network
+interfaces, and three of those served any machine on the network without asking who it was (the
+fourth answered \texttt{403} to other machines).
 
-\subsection{Can It Be Evaded?}
+This experiment was also hard on our own tools. The active probe gave up after the first path it
+tried and missed two servers. The packet sensor, faced with a client that reuses its connections,
+attributed an error response to the wrong request. We fixed both. Of the 36 candidates whose
+license we could verify, 26 did not start from their registry entry alone, so the sample favors
+servers that are simple to run.
+
+\subsection{Evasion Works Until the Sensor Admits What It Cannot Read}
 \label{sec:eval-evasion}
-We sent ten encodings designed to hide a request, in three families (listing tools,
-calling a forbidden tool, desynchronization). Before correction, Zeek detected 5, 5 and 7 of
-the 10. Decoding JSON escapes and resolving duplicate keys raised it to 8 in each family. The
-two that remain push the method past the body prefix that Zeek reads. The packet sensor
-missed only the compressed body, which it now decodes. HTTP/2, WebSocket and
-Brotli-compressed bodies remain outside what we parse.
+We sent ten encodings designed to hide a request, each in three variants: listing tools, calling
+a forbidden tool, and a desynchronized request. Before any correction, Zeek detected 5, 5 and 7
+of the 10. Decoding JSON escapes and resolving duplicate keys raised this to 8 in every variant;
+the two that remain push the method beyond the 4{,}096 bytes of body that our package reads. The
+packet sensor missed only the compressed body, which it now decodes.
 
-\subsection{How Do Other Tools Compare?}
+In December we tried again with traffic written by an AI agent acting as an attacker, and found
+weaknesses that the first ten encodings had not touched. Four families left both sensors, or at
+least the packet sensor, silent or wrong. A body declared as UTF-7 is decoded and executed by the
+official TypeScript SDK (1.23.0) while our sensors saw no MCP at all. A forbidden call could hide
+in a JSON-RPC batch. Two different versions of the same TCP bytes, or a forged connection reset,
+made the packet sensor lose the request; insertion attacks of this kind have been known since
+1998~\cite{ptacek1998insertion}. Finally, a forged \texttt{401} placed before the real answer
+turned an open server into a ``protected'' one. The packet sensor now reads or at least reports
+all of them, with one regression test per attack.
+
+Some evasions remain. Zeek reports a UTF-7 body without reading its content. Run with the option
+that ignores checksums, which captures taken on the sending machine require, it still believes a
+forged answer whose checksum is wrong. A complete forged answer with the right request
+identifier deceives any of our sensors if it arrives first. HTTP/2, WebSocket and
+Brotli-compressed bodies are outside what we parse.
+
+\subsection{Generic Network Rules Do Not Cover These Risks}
 \label{sec:eval-tools}
-We ran Suricata~7.0.7 with the ET~Open rules on the same captures. It raised no alert. Its
-MCP rules target the exploitation of specific products. Zeek without our package records the
-HTTP requests but loses the MCP semantics. The corpus was built around our own classes of
-risk, so this comparison shows that no evaluated tool covers these classes, not that one tool
-is better than another.
+On the same captures, Suricata~7.0.7 with the ET~Open rules raised no alert; its MCP rules target
+the exploitation of specific products. Zeek without our package records the HTTP requests but
+loses what they mean in MCP. We built the corpus around our own classes of risk, so the
+comparison only shows that none of the tools we evaluated covers these classes. It does not rank
+the tools.

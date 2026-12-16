@@ -1,11 +1,12 @@
 \section{Conclusion}
 \label{sec:conclusion}
-MCP servers can be found and governed from the network, without access to their code and
-without agents, wherever HTTP can be read. Revision 2026-07-28 helps the defender by copying the
-method and the target into headers, and it creates a new check, because a sensor can verify that the headers tell the
-truth. Passive observation has clear limits. It misses idle, local and encrypted servers,
-and the combination with an active probe and an endpoint inventory recovers part of them.
+Where HTTP can be read, a SOC can find its MCP servers and check them against a policy without
+touching the servers or the machines that use them. Revision 2026-07-28 makes this easier by
+copying the method and the target into the headers, as long as somebody verifies that the headers
+tell the truth. Listening has a price that we tried to state in numbers: idle, local and encrypted
+servers escape it, and an active probe and an endpoint inventory bring back only part of them.
 
-The next step is evaluation on consented enterprise traffic, with analysts who judge the
-severities. Planned work on the tool includes verifiable server identity, the detection of traffic
-that bypasses an approved gateway, and reporting for non-specialists.
+What we miss most is real traffic. The next step is an evaluation on enterprise networks, with
+consent, and with analysts who can tell us whether our severities make sense. On the tool itself,
+we plan to work on verifiable server identity, on traffic that bypasses an approved gateway, and on
+reports that a non-specialist can read.

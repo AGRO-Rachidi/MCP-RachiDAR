@@ -1,43 +1,39 @@
-% Section 4. Sources : docs/MODELE_DE_MENACE.md, docs/CORRESPONDANCE_OWASP_MCP38.md.
+% Section 4 (version 2, 2026-12-16). Sources : docs/MODELE_DE_MENACE.md,
+% docs/CORRESPONDANCE_OWASP_MCP38.md.
 \section{Threat Model and Goals}
 \label{sec:threat}
 
-\paragraph{Defender}
-The defender is a SOC that monitors its own network with limited staff and hardware. It
-can read traffic at an existing monitoring point, such as a mirrored switch port, and
-may collect the logs of its reverse proxies. It does not have the source code of the
-MCP servers, and it may not be able to install an agent on every machine.
+We write for a SOC that watches its own network with few people and modest hardware. It can
+read traffic at a monitoring point that already exists, for example a mirrored switch port, and
+may collect the logs of its reverse proxies. It does not have the source code of the MCP
+servers, and there are machines on which it cannot install an agent.
 
-\paragraph{Adversaries}
-We consider three. The first is careless rather than malicious: a developer or an
-employee who starts a server without authentication and tells nobody. This is the main
-case we address. The second is an attacker inside the network, or a web page that
-drives a victim's browser through DNS rebinding. This attacker can shape requests to
-escape detection, and can send traffic whose only purpose is to crash or mislead the
-sensor. The third controls an MCP server and can lie about its identity. We assume that
-the sensor, its monitoring point and its policy file are not under the attacker's
-control.
+The case we care about most involves no attacker. A developer, or any other employee, starts a
+server without authentication and tells nobody. The second case is an attacker inside the
+network, or a web page that drives a victim's browser through DNS rebinding. This adversary
+chooses the bytes it sends; it can shape requests to escape detection, or send traffic whose
+only purpose is to crash or mislead the sensor. In the third case the adversary controls an MCP
+server and can lie about what it is. We assume that the sensor, its monitoring point and its
+policy file are out of the adversary's reach.
 
-\paragraph{Where the sensor must be}
-A passive sensor sees only the traffic that passes in front of it, so placement decides
-what can be detected. Mirrored links and container bridges expose MCP traffic fully. On
-a switched network without mirroring, the sensor sees only the port it listens on.
-Traffic over loopback or stdio never reaches it, and end-to-end TLS hides everything
-but connection metadata. A reverse proxy that terminates TLS restores part of the view
-through its logs (Section~\ref{sec:eval}).
+\subsection{Placement Decides What Can Be Seen}
+A passive sensor sees the traffic that passes in front of it and nothing else. Mirrored links
+and container bridges show MCP traffic in full. On a switched network without mirroring, the
+sensor sees only the port it listens on. Loopback and stdio traffic never reach it, and
+end-to-end TLS leaves only connection metadata, although a reverse proxy that terminates TLS
+gives part of the view back through its logs (Section~\ref{sec:eval}).
 
-\paragraph{Out of scope}
-We do not judge what happens inside a server or an agent. Poisoned tool descriptions,
-prompt injection and abuse by a legitimately authenticated client all look like normal
-protocol traffic. We also cannot tell whether a credential is valid. The sensor sees
-that an \texttt{Authorization} header is present, so a client that sends a meaningless
-token to an open server hides that the server is open. The active probe of
-Section~\ref{sec:design} answers this question because it sends no token.
+\subsection{What We Leave Out}
+We do not judge what happens inside a server or an agent: a poisoned tool description, a prompt
+injection, or the abuse of a legitimate account all look like ordinary protocol traffic. Nor can
+we tell whether a credential is valid. The sensor sees that an \texttt{Authorization} header is
+there, so a client that sends a meaningless token to an open server hides the fact that the
+server is open. The active probe of Section~\ref{sec:hybrid} settles that question, since it
+sends no token.
 
-\paragraph{Coverage of existing lists}
-We mapped each detection to the OWASP MCP Top~10~\cite{owasp-mcp-top10} and to the 38
-threats of MCP-38~\cite{shen2026mcp38}. MCP-RachiDAR makes 12 of the 38 threats visible,
-some only in part, and touches 5 of the 10 OWASP categories. The remaining threats are
-carried by content. The mapping is ours and has not been reviewed by the authors of
-either list. Neither list has a category for header/body desynchronization, which
-appeared with revision 2026-07-28.
+To see how much this leaves out, we mapped each detection to the two lists of
+Section~\ref{sec:related}. MCP-RachiDAR makes 12 of the 38 threats of
+MCP-38~\cite{shen2026mcp38} visible, some only in part, and touches 5 of the 10 OWASP
+categories~\cite{owasp-mcp-top10}; most of the rest is carried by content. The mapping is ours
+and the authors of the lists have not reviewed it. Neither list has a category for header/body
+desynchronization, which became possible only with revision 2026-07-28.

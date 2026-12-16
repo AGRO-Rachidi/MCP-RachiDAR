@@ -1,13 +1,14 @@
 \section{Ethics}
 \label{sec:ethics}
-Every attack in this paper targeted containers on an isolated network that we control. We
-contacted no external MCP server. Third-party servers ran locally, without Internet access and
-without any tool call, and we do not comment on their security beyond their default exposure.
-Known vulnerabilities were public and already fixed. We found no new
-vulnerability in third-party software that calls for private disclosure: nested requests run
-the tool the client could call anyway, and they threaten monitors rather than servers.
+Every attack in this paper targeted containers or programs that we ran ourselves, on an isolated
+network or on synthetic captures. We contacted no external MCP server. The third-party servers
+ran locally, without Internet access, and we never called their tools; we say nothing about their
+security beyond their default exposure. The vulnerabilities we reproduced were public and already
+fixed. We found no new vulnerability in third-party software that calls for private disclosure:
+the nested requests and the UTF-7 bodies described above run a tool that the client could call
+anyway, and they threaten monitors rather than servers. The third-party captures were published for research by their authors, and we do not
+redistribute them.
 
-The tool observes the activity of people at work. It stores no message content, and its
-documentation asks operators to obtain authorization, to inform the people concerned, and to
-avoid disciplinary decisions based on a finding alone. The third-party captures are published for
-research by their authors; we do not redistribute them.
+The tool observes people at work. It stores no message content, and its documentation asks
+operators to obtain authorization, to inform the people concerned, and not to base a disciplinary
+decision on a finding alone.

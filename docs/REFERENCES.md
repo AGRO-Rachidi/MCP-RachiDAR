@@ -210,6 +210,13 @@ négocié de la 2.4.0 ; seul le SDK Python a été vu négocier réellement
   « Per-response protocol fields » : « self-reported by the sender and are not
   verified by the protocol » (lue le 2026-11-12).
 
+## Évasion des capteurs réseau
+
+- Thomas H. Ptacek et Timothy N. Newsham, « Insertion, Evasion, and Denial of Service: Eluding Network
+  Intrusion Detection », Secure Networks, Inc., janvier 1998. Auteurs, titre, éditeur et date vérifiés le
+  2026-12-16 par une recherche web (notice et copie DTIC : https://apps.dtic.mil/sti/pdfs/ADA391565.pdf) ;
+  le texte complet n'a pas été relu à cette occasion.
+
 ## Rappel de périmètre
 
 Toutes ces cibles tournent exclusivement en local (127.0.0.1, réseau

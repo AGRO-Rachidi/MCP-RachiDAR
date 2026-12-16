@@ -1,60 +1,62 @@
 # Section 2 : Contexte, MCP vu depuis le réseau (version française, pour relecture)
 
-Traduction fidèle de article/sections/02_background.tex.
+Traduction fidèle de article/sections/02_background.tex (version 2, 2026-12-16).
 
 ---
 
-**Le protocole.** MCP relie un client, intégré à une application d'IA, à des serveurs
-qui exposent des outils, des ressources et des prompts. Les messages sont des requêtes
-JSON-RPC 2.0, comme `tools/list`, qui renvoie l'inventaire des outils du serveur, et
-`tools/call`, qui exécute un outil. Deux transports sont définis. Avec *stdio*, le client
-lance le serveur comme un processus local et échange les messages par son entrée et sa
-sortie standard ; aucun trafic réseau n'est produit. Avec *Streamable HTTP*, le serveur
-est un service réseau, en général joint par des requêtes `POST` sur un point d'accès
-unique comme `/mcp`. Des déploiements plus anciens utilisent aussi des points d'accès
-séparés `/sse` et `/messages`. Cet article porte sur le cas HTTP, celui qui expose un
-serveur au réseau.
+Un client MCP vit dans une application d'IA et parle à des serveurs qui exposent des outils, des
+ressources et des prompts. Les messages sont des requêtes JSON-RPC 2.0 : `tools/list` renvoie les
+outils qu'un serveur propose, et `tools/call` en exécute un. Ils peuvent voyager de deux façons.
+Avec *stdio*, le client lance le serveur comme un processus local et écrit sur son entrée
+standard : rien n'atteint le réseau. Avec *Streamable HTTP*, le serveur est un service réseau qui
+reçoit en général des requêtes `POST` sur un seul point d'accès, comme `/mcp` ; des déploiements
+plus anciens en utilisent deux, `/sse` et `/messages`. Cet article porte sur le cas HTTP, celui qui
+expose un serveur à d'autres machines.
 
-**Deux époques du protocole.** Les révisions jusqu'à 2025-11-25 sont *à session*. Un
-client ouvre une session par une requête `initialize` qui porte la version du protocole
-dans ses paramètres, et un serveur HTTP peut ensuite rattacher les requêtes suivantes à
-cette session par un en-tête `Mcp-Session-Id`. La révision 2026-07-28 est *sans état* :
-il n'y a plus de poignée de main `initialize` ni de session au niveau du protocole.
-Chaque requête porte sa version du protocole, l'identité du client et ses capacités dans
-un objet `_meta`, et les serveurs doivent implémenter une méthode `server/discover`. Un
-serveur peut prendre en charge les deux époques et choisir son comportement d'après la
-première requête qu'il reçoit. En pratique, les deux époques coexistent : dans nos tests,
-le SDK officiel Python (2.3.0) et le SDK officiel TypeScript (2.4.0 et 2.5.0) servaient les deux,
-et les deux serveurs TypeScript plus anciens du laboratoire ne parlaient que l'époque à session.
+## 2.1 Deux époques partagent le même réseau
 
-**Des métadonnées dans les en-têtes HTTP.** La révision 2026-07-28 recopie des parties du
-corps JSON-RPC dans des en-têtes HTTP, pour que les intermédiaires puissent router et
-filtrer les requêtes sans lire le corps. `MCP-Protocol-Version` est obligatoire sur
-chaque requête et `Mcp-Method` répète la méthode. Pour `tools/call`, `prompts/get` et
-`resources/read`, `Mcp-Name` répète aussi la cible, c'est-à-dire le nom de l'outil ou du
-prompt, ou l'URI de la ressource. Un serveur qui traite le corps doit rejeter une requête dont les
-en-têtes le contredisent, avec le code HTTP `400` et l'erreur JSON-RPC `-32020`
-(`HeaderMismatch`). La spécification en donne la raison : sinon, un répartiteur de charge
-qui route d'après l'en-tête et un serveur qui exécute le corps verraient deux requêtes
-différentes.
+Jusqu'à la révision 2025-11-25, le protocole est *à session*. Le client envoie d'abord une requête
+`initialize` dont les paramètres portent la version du protocole, et un serveur HTTP peut ensuite
+relier les requêtes suivantes par un en-tête `Mcp-Session-Id`. La révision 2026-07-28 est *sans
+état*. La poignée de main et la session au niveau du protocole ont disparu ; chaque requête porte
+sa version du protocole, l'identité du client et ses capacités dans un objet `_meta`, et les
+serveurs doivent implémenter une nouvelle méthode, `server/discover`. Un serveur peut prendre en
+charge les deux époques et décider, à la première requête, à laquelle il a affaire.
 
-**Autorisation et exposition.** La spécification recommande que les serveurs
-implémentent une authentification. Un serveur protégé répond à une requête non
-authentifiée par un `401` et un défi `WWW-Authenticate: Bearer`, et publie des
-métadonnées de ressource protégée (RFC 9728) qui indiquent au client un serveur
-d'autorisation. La spécification exige aussi que les serveurs valident l'en-tête
-`Origin` contre le rebinding DNS, et recommande que les serveurs locaux se lient à
-`127.0.0.1`.
+Une sonde doit gérer les deux, car aucune n'a remplacé l'autre. Dans nos tests, le SDK Python
+officiel (2.3.0) et le SDK TypeScript officiel (2.4.0 et 2.5.0) servaient les deux époques, alors que
+les deux serveurs TypeScript plus anciens de notre laboratoire ne parlaient que celle à session.
 
-**Ce qu'un observateur passif peut voir.** Le tableau 1 résume les signaux dont dispose
-un capteur passif. Quand HTTP circule en clair, ou est déchiffré par un proxy inverse
-dont le SOC collecte le trafic ou les journaux, l'observateur voit la méthode, la cible,
-la version du protocole, la présence ou non d'un en-tête `Authorization`, et la réponse
-du serveur. Un observateur passif pourrait aussi lire des identifiants en clair ;
-MCP-RachiDAR n'enregistre volontairement que la présence de l'en-tête, jamais sa valeur.
-Quand TLS va de bout en bout, seules les métadonnées de connexion et le nom de serveur
-indiqué par le client (SNI) restent visibles. Un serveur stdio ne produit aucun trafic
-réseau ; seul un inventaire de poste peut le trouver.
+## 2.2 La nouvelle époque répète le corps dans les en-têtes
+
+Les routeurs et les filtres travaillent plus facilement sur des en-têtes que sur du JSON. La révision
+2026-07-28 recopie donc une partie du corps JSON-RPC dans des en-têtes HTTP. `MCP-Protocol-Version`
+est obligatoire sur chaque requête, et `Mcp-Method` répète la méthode. Pour `tools/call`,
+`prompts/get` et `resources/read`, `Mcp-Name` répète aussi la cible (le nom de l'outil ou du prompt,
+ou l'URI de la ressource).
+
+La même information existe désormais en double, et les deux copies peuvent se contredire. Un
+répartiteur de charge qui route d'après l'en-tête et un serveur qui exécute le corps agiraient alors
+sur deux requêtes différentes. La spécification le prévoit : un serveur qui traite le corps doit
+rejeter une telle requête avec le code HTTP `400` et l'erreur JSON-RPC `-32020` (`HeaderMismatch`).
+La section 7.5 regarde ce que font les implémentations en pratique.
+
+## 2.3 Ce qu'un simple auditeur peut lire, et ce qu'il ne peut pas
+
+L'authentification est recommandée par la spécification, pas exigée. Un serveur qui l'impose répond à
+une requête non authentifiée par un `401` et un défi `WWW-Authenticate: Bearer`, et publie des
+métadonnées (RFC 9728) qui disent au client quel serveur d'autorisation contacter. Les serveurs
+doivent aussi valider l'en-tête `Origin` contre le rebinding DNS, et les serveurs locaux devraient se
+lier à `127.0.0.1`.
+
+Une bonne partie de tout cela est visible pour une machine qui ne fait qu'écouter (tableau 1). Quand
+HTTP circule en clair, ou quand un proxy inverse termine la connexion TLS et que le SOC collecte son
+trafic ou ses journaux, un observateur peut lire la méthode, la cible, la version du protocole et la
+réponse du serveur, et dire si la requête avait un en-tête `Authorization`. Il pourrait aussi lire
+l'identifiant lui-même ; MCP-RachiDAR enregistre seulement la présence de l'en-tête et n'en garde
+jamais la valeur. Avec un TLS de bout en bout, il reste les métadonnées de connexion et le nom de
+serveur annoncé par le client (SNI). Un serveur stdio ne laisse aucune trace sur le réseau, et seul
+un inventaire de la machine peut le trouver.
 
 **Tableau 1 : signaux dont dispose un observateur passif, selon l'époque du protocole.**
 

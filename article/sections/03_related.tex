@@ -1,80 +1,80 @@
-% Section 3 : travaux connexes. Métadonnées vérifiées le 2026-12-10 sur l'API d'arXiv,
-% sur GitHub et sur les PDF (T-Reqs, HDHunter). Contenus : docs/ETAT_DE_L_ART.md,
+% Section 3 (version 2, 2026-12-16) : travaux connexes. Métadonnées vérifiées le 2026-12-10 sur
+% l'API d'arXiv, sur GitHub et sur les PDF (T-Reqs, HDHunter). Contenus : docs/ETAT_DE_L_ART.md,
 % docs/VEILLE_2026-12.md, docs/AUDIT_2026-12-10.md (section C), docs/POSITIONNEMENT_2605_22333.md.
+% La revendication de primauté n'est formulée qu'UNE fois, dans l'introduction.
 % Version française : article/relecture_fr/03_related_fr.md.
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{Threat taxonomies and guidance}
-MCP-38 derives 38 MCP-specific threats from the protocol structure and maps each to STRIDE
-and to the OWASP LLM and agentic Top~10 lists~\cite{shen2026mcp38}. The OWASP MCP Top~10
-names shadow MCP servers as a risk and recommends passive sensors that recognize MCP
-traffic, alongside active scans~\cite{owasp-mcp-top10}. The NSA guidance on MCP asks for
-audit logs that include HTTP headers, and points to active scanners for local
-networks~\cite{nsa-csi-mcp}. These documents state what to look for. Our work provides a
-sensor that looks for it, and we map our detections to both lists in Section~\ref{sec:threat}.
+\paragraph{Recognizing MCP on the wire}
+The work closest to ours comes from practitioners. ThreatDefence publishes a Zeek script that
+recognizes the session-based \texttt{initialize}, \texttt{tools/list} and \texttt{tools/call}
+messages in clear HTTP and flags unauthenticated access~\cite{threatdefence-agentic}; Theori
+publishes Suricata rules that match MCP method and header names~\cite{theori-aipt}. Both were
+written with attack tools and the session-based epoch in mind. MCPHawk sniffed MCP messages
+on a developer's own machine to help with debugging~\cite{mcphawk}. Sohail had shown why
+dedicated rules are needed at all: MCP traffic raised almost no alert in Suricata with the
+ET~Open rules, and no beacon signal in RITA~\cite{sohail2026beacons}. We repeated the Suricata
+part on our own captures, with the same outcome (Section~\ref{sec:eval-tools}).
+Table~\ref{tab:related} places these projects next to ours. When TLS hides the content,
+a separate line of research infers which model or task a cloud LLM service is handling from
+packet sizes and timing~\cite{pouryousef2026traffic,zhang2025agentprint}. We have not tried
+this on MCP.
 
-\paragraph{Internet measurements}
-Padilla discovered MCP servers from eleven public data sources and audited them with
-active tests~\cite{padilla2026exposed}. Zhou et~al.\ intercepted their own client's
-OAuth flows and sent modified authorization requests to public servers, finding flaws
-in all 119 servers they could test~\cite{zhou2026firstmeasurement}. Wang et~al.\ probed
-1{,}000 entries of the official MCP registry twice, one month apart, and found that most
-endpoints whose protocol era could be observed still served only the session-based
-epoch~\cite{wang2026stateless}. Chen et~al.\ showed that security scanners flag most MCP
-servers as risky, yet fewer than half of the sampled alerts were true
-positives~\cite{chen2026rethinking}. These studies measure public servers from outside,
-at a point in time. We monitor an organization's internal network continuously and
-validate every detection against independent ground truth, which addresses the
-reliability concern raised by Chen et~al.
+\paragraph{Endpoints and gateways}
+Canale and Soulis look for unsanctioned AI agents from inside Windows machines, using
+processes, the TCP table, the DNS cache and configuration files. They evaluated the approach
+on one machine and report that virtual machines, containers and WSL~2 escape
+it~\cite{canale2026shadowai}. A network sensor does not have this particular gap, provided that the
+traffic passes in front of it. ADR
+collects the local logs of AI coding tools every hour and searches them for attacks carried by
+agent content~\cite{li2026adr}. Shaw takes a single governance policy and compares four places
+to enforce it, among them an MCP gateway and an egress proxy~\cite{shaw2026onepolicy}.
+Cloudflare Gateway recognizes MCP from its protocol headers in TLS-inspected traffic and can
+block requests that bypass an approved portal~\cite{cloudflare-mcp-blog}, which a passive
+sensor cannot do. In exchange, each of these needs an agent on the machine or a control point
+on the path of the traffic.
 
-\paragraph{Content and implementation analysis}
-Active scanners such as Cisco's MCP Scanner and Ramparts connect to a server and analyze
-its tools, prompts and resources, with YARA rules or a language
-model~\cite{cisco-mcp-scanner,ramparts}.
-Mattsson et~al.\ classify malicious tool descriptions with machine
-learning~\cite{mattsson2026ml}. Yuan et~al.\ detect trojaned MCP tools from the network
-activity they produce, behind a man-in-the-middle proxy that decrypts
-TLS~\cite{yuan2026shieldnet}. Sun et~al.\ search official SDKs for gaps with respect to
-the specification~\cite{sun2026mcpguard}. These approaches judge what a server or a tool
-does. MCP-RachiDAR judges how servers are exposed and used, and needs no access to them.
+\paragraph{Measurements of public servers}
+Several studies have looked at MCP from the Internet. Padilla gathered servers from eleven
+public data sources and audited them with active tests~\cite{padilla2026exposed}. Zhou et~al.\
+intercepted the OAuth flows of their own client, sent modified authorization requests to public
+servers, and found flaws in all 119 servers they could test~\cite{zhou2026firstmeasurement}.
+Wang et~al.\ probed 1{,}000 entries of the official registry twice, one month apart; among the
+endpoints whose protocol era could be observed, most still served only the session-based
+epoch~\cite{wang2026stateless}, so a sensor that dropped the older epoch today would miss most
+of them. The result that bears most directly on our evaluation is that of Chen et~al., who found that
+security scanners flag most MCP servers as risky although fewer than half of the sampled alerts
+were true positives~\cite{chen2026rethinking}. We therefore check our alerts against a
+reference recorded outside the sensors wherever we have one: labels written when each request
+is sent, captures older than MCP, or the tool list that an official client obtained from the
+server.
 
-\paragraph{Endpoint and inline governance}
-Canale and Soulis detect unsanctioned AI agents on Windows endpoints from processes, the
-TCP table, the DNS cache and configuration files. Their evaluation runs on one machine,
-and they report that virtual machines, containers and WSL~2 escape
-detection~\cite{canale2026shadowai}. ADR collects the local logs of AI coding tools every
-hour to detect attacks carried by agent content~\cite{li2026adr}. Shaw compares one
-governance policy enforced at four interception points, including an MCP gateway and an
-egress proxy~\cite{shaw2026onepolicy}. Cloudflare Gateway identifies MCP in TLS-inspected
-traffic from its protocol headers and can block requests that bypass an approved
-portal~\cite{cloudflare-mcp-blog}. All of these require an agent on each machine or a
-control point on the traffic path. Our sensor reuses the monitoring points a SOC
-already has.
+\paragraph{Judging what servers and tools do}
+Active scanners such as Cisco's MCP Scanner and Ramparts connect to a server and examine its
+tools, prompts and resources with YARA rules or a language
+model~\cite{cisco-mcp-scanner,ramparts}. Mattsson et~al.\ classify malicious tool descriptions
+with machine learning~\cite{mattsson2026ml}. Yuan et~al.\ recognize trojaned tools by the
+network activity they cause, behind a man-in-the-middle proxy that decrypts
+TLS~\cite{yuan2026shieldnet}, and Sun et~al.\ search the official SDKs for departures from the
+specification~\cite{sun2026mcpguard}. A SOC could well use them after our sensor, which says
+that a server exists and who uses it but has no opinion on the content of its tools.
 
-\paragraph{Network detection of MCP}
-Sohail showed that MCP traffic produces almost no alerts in Suricata with the ET Open
-rules and no beacon signal in RITA~\cite{sohail2026beacons}, and our own comparison
-confirms that generic rules miss it. Community rule sets now match MCP requests in clear
-HTTP. ThreatDefence publishes a Zeek script that recognizes the session-based
-\texttt{initialize}, \texttt{tools/list} and \texttt{tools/call} messages and flags
-unauthenticated access~\cite{threatdefence-agentic}. Theori publishes Suricata rules that
-match MCP methods and header names~\cite{theori-aipt}. Both target attack tools and the
-session-based epoch. MCPHawk sniffed MCP messages on a developer's machine for
-debugging~\cite{mcphawk}. To our knowledge, no open-source sensor handles the stateless
-2026-07-28 epoch, compares headers with bodies, or evaluates its detections on
-third-party traffic. Under TLS, traffic-analysis work infers the model or the task of
-cloud LLM services from packet sizes and
-timing~\cite{pouryousef2026traffic,zhang2025agentprint}; applying such methods to MCP is
-future work.
+\paragraph{Guidance and taxonomies}
+MCP-38 derives 38 threats from the structure of the protocol and maps them to STRIDE and to the
+OWASP LLM and agentic Top~10 lists~\cite{shen2026mcp38}. The OWASP MCP Top~10 recommends
+passive sensors that recognize MCP traffic, alongside active scans, to find shadow
+servers~\cite{owasp-mcp-top10}. The NSA guidance asks for audit logs that include HTTP headers
+and points to active scanners for local networks~\cite{nsa-csi-mcp}. We used the first two lists
+to check what our detections cover (Section~\ref{sec:threat}).
 
-\paragraph{HTTP desynchronization}
-Header/body desynchronization in MCP belongs to the family of HTTP request smuggling,
-where two components parse the same request differently. T-Reqs found such
-discrepancies with differential fuzzing~\cite{jabiyev2021treqs}, and HDHunter with
-gray-box testing~\cite{mu2025hdhunter}. These tools search implementations for parsing
-differences. We detect, in live traffic, the requests whose MCP headers and body
-disagree, and whether the server accepted them.
+\paragraph{Two readings of one request}
+The disagreement between headers and body that we detect is a relative of HTTP request
+smuggling, where two components parse the same bytes differently. T-Reqs found such
+discrepancies by differential fuzzing~\cite{jabiyev2021treqs} and HDHunter by gray-box
+testing~\cite{mu2025hdhunter}, both by searching implementations before an attacker does. A
+sensor comes later, when the traffic is live, and can still say that somebody is trying and
+whether the server went along.
 
 \begin{table*}[t]
 \caption{Qualitative comparison with the closest work. No numbers are compared, because
