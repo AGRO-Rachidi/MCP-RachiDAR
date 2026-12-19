@@ -1,12 +1,13 @@
 \section{Conclusion}
 \label{sec:conclusion}
 Where HTTP can be read, a SOC can find its MCP servers and check them against a policy without
-touching the servers or the machines that use them. Revision 2026-07-28 makes this easier by
-copying the method and the target into the headers, as long as somebody verifies that the headers
-tell the truth. Listening has a price that we tried to state in numbers: idle, local and encrypted
-servers escape it, and an active probe and an endpoint inventory bring back only part of them.
+touching the servers or the machines that use them. Revision 2026-07-28 makes the job easier by
+copying the method and the target into the headers, provided that somebody checks that the
+headers tell the truth. Listening has a price, and we have tried to state it in numbers: idle,
+local and encrypted servers escape it, and an active probe and an endpoint inventory bring back
+only part of them.
 
-What we miss most is real traffic. The next step is an evaluation on enterprise networks, with
-consent, and with analysts who can tell us whether our severities make sense. On the tool itself,
+What this work lacks most is real traffic. The next step is an evaluation on enterprise
+networks, with consent, and with analysts who can tell us whether our severities make sense. On the tool itself,
 we plan to work on verifiable server identity, on traffic that bypasses an approved gateway, and on
 reports that a non-specialist can read.

@@ -8,17 +8,17 @@
 All experiments run on an isolated container network on one machine. Where we could, we deployed
 a vulnerable release next to its fixed release, for example the TypeScript SDK 1.23.0 and 1.24.0
 for CVE-2025-66414, and we pinned every image and package version. The script that sends a
-request also writes its label, using the TCP source port to link the two, so the ground truth
-does not depend on our sensors. The corpus holds 48 labeled flows in four captures and covers
-both protocol epochs. We wrote the rules with these flows at hand: it is a \emph{development}
-set, and a perfect score on it says that the code does what we intended, nothing about traffic
+request also writes its label, and the TCP source port links the two; the ground truth thus
+never depends on our sensors. The corpus holds 48 labeled flows in four captures and covers
+both protocol epochs. We wrote the rules with these flows at hand, which makes it a \emph{development}
+set: a perfect score on it says that the code does what we intended, and nothing about traffic
 it has never seen. We release it under CC~BY~4.0.
 
 \subsection{Scores Before and After Each Fix}
 \label{sec:ab}
-Most of our experiments exposed a defect in our own code. Publishing only the result obtained
-after the fix would hide it, so we first measure a frozen version (score~A) and record the
-result, then fix the code and measure again (score~B). Both appear in this paper whenever they
+Most of our experiments exposed a defect in our own code, and publishing only the result
+obtained after the fix would have hidden it. So we first measure a frozen version (score~A) and
+record the result; then we fix the code and measure again (score~B). Both appear in this paper whenever they
 differ.
 
 \subsection{A Blind Test Written by a Separate Agent}
@@ -27,29 +27,30 @@ To get scenarios that were not shaped by our rules, we asked a separate AI agent
 them. It had the MCP specification, our severity guide, the laboratory policy and the list of
 targets; it had no access to the code, the rules, the tests or the labels. We froze the detection
 code, replayed the scenarios as real traffic, and compared the agent's expectations with the
-alerts. The separation is only procedural. An AI agent of the same kind wrote the code, and both
-may share the same blind spots.
+alerts. We should be clear that the separation is only procedural: an AI agent of the same kind
+wrote the code, and both may share the same blind spots.
 
 \subsection{Protocols That Resemble MCP}
 \label{sec:negatives}
 We recorded traffic from software that could be mistaken for MCP: the JSON-RPC interface of an
 Ethereum node (geth), two databases with JSON interfaces (rqlite and CouchDB), the Agent2Agent
 protocol through its official SDK, and LSP carried over HTTP. The last one is artificial, since
-LSP normally runs over stdio. We included it because of the shared \texttt{initialize} method.
+LSP normally runs over stdio; we included it anyway because of the shared \texttt{initialize}
+method.
 
 \subsection{Captures Older Than MCP}
 \label{sec:thirdparty}
-The Stratosphere project recorded the normal activity of users in 2017~\cite{stratosphere}, years
-before MCP existed, so any MCP alert on its captures is a false positive. We used two of them.
+In 2017, years before MCP existed, the Stratosphere project recorded the normal activity of
+users~\cite{stratosphere}. Any MCP alert on these captures is therefore a false positive. We used two of them.
 CTU-Normal-32 (862~MB, 1.6~million packets) has 41.1\% of its bytes in clear HTTP. CTU-Normal-23
 (295~MB, 440{,}240 packets) is mostly TLS, with 6.3\% in clear; we kept it aside until the rules
 were settled.
 
 \subsection{Servers Written by Other People}
 \label{sec:servers}
-Finally, we wanted implementations that we had not written. From a snapshot of the official
+Finally, we wanted implementations written by somebody else. From a snapshot of the official
 registry taken on 9~November 2026, we kept the servers that declared a local HTTP transport,
 required no configuration and had an open-source license, then tried them in order of downloads,
 one per author, with only the launch instructions given in the registry. Getting ten of them to
 answer MCP requests took 39 attempts. They ran without Internet access, and the official Python
-client listed their tools but called none.
+client listed their tools but never called one.

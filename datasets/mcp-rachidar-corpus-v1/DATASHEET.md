@@ -42,7 +42,7 @@ usurpé, désynchronisation) restent forgés : un client légitime ne les émet 
   d'autres outils, la validation fonctionnelle de MCP-RachiDAR : sonde PCAP,
   sonde Zeek, politique déclarative. La v1.1 ajoute le rejeu réel de
   CVE-2025-49596 (MCP Inspector).
-- **Qui l'a créé ?** Le projet MCP-RachiDAR (Rachidi Tchêgoun AGRO), le
+- **Qui l'a créé ?** Le projet MCP-RachiDAR (AGRO Tchêgoun Rachidi), le
   2026-10-24.
 - **Financement :** aucun.
 

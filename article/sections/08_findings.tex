@@ -4,30 +4,32 @@
 \label{sec:side}
 
 \paragraph{A proxy can switch off rebinding protection}
-The official SDKs reject requests whose \texttt{Host} they do not know. A reverse proxy in front
-of the server can defeat this without anyone noticing, because nginx by default replaces the
-header with the internal name of the server, the very value that the check accepts. In our
+The official SDKs reject requests whose \texttt{Host} they do not know. Put a reverse proxy in
+front of the server and this check can be defeated without anyone noticing: by default, nginx
+replaces the header with the internal name of the server, which is the very value the check
+accepts. In our
 laboratory, requests carrying an attacker's \texttt{Host} were refused by the server directly and
 accepted through nginx 1.27.3, and through Envoy 1.34.1 when it was configured to rewrite the
-header. The unknown host has to be rejected by the proxy; we publish configurations that do it.
+header. In such a setup it is the proxy that has to reject the unknown host, and we publish
+configurations that do so.
 
 \paragraph{Deep nesting stops a monitor and still runs the tool}
 The official TypeScript SDK (1.23.0, 2.4.0 and 2.5.0) executes a \texttt{tools/call} request that
 contains a field nested 20{,}000 levels deep, whereas the Python SDK (2.3.0) refuses it. Our
-packet sensor did neither: it crashed, so a single request could run a tool and stop the
-monitoring at the same time. The sensor now falls back to a textual reading, which recovers the
-method but not the name of the tool. Other monitors that parse JSON recursively may have the same
-weakness, but we tested only ours.
+packet sensor did neither. It crashed, which means that a single request could run a tool and
+stop the monitoring at the same time. The sensor now falls back to a textual reading that
+recovers the method, though not the name of the tool. Other monitors that parse JSON recursively
+may have the same weakness; we tested only ours.
 
 \paragraph{The registry is not evidence}
-Publication in the official registry is open, and an entry may point to any domain. Somebody who
-registered a popular domain could flood a detector that alerts on registered names. We have not
-seen such an attack, only a small accidental version of it: one of the 4{,}878 names in
+Anyone may publish in the official registry, and an entry may point to any domain, so somebody
+who registered a popular domain could flood a detector that alerts on registered names. We have
+not seen such an attack. We did see a small, accidental version of it: one of the 4{,}878 names in
 third-party traffic raised a false alert, because a general-purpose website has an entry in the
 registry.
 
 \paragraph{Servers do not always know their own version}
 Eight of the third-party servers announced a version, and for two of them it differed from the
 version of the installed package. A rule that looks up known vulnerabilities by announced version
-will therefore be wrong in both directions at times, and our findings ask the analyst to confirm
-the installed version.
+will therefore sometimes be wrong, in both directions, which is why our findings ask the analyst
+to confirm the installed version.

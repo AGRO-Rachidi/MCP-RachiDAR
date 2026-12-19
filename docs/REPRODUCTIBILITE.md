@@ -66,5 +66,11 @@ lire comme « préparé pour / visé », jamais comme « obtenu ».
   développeur : l'indépendance est procédurale, pas humaine (menace à la
   validité, voir `docs/EVALUATION.md`). Un jeu écrit par un humain reste à faire.
 - Le DOI d'archive (Available formel) reste à créer.
+- Cibles du laboratoire (audit du 2026-12-19) : les images de base sont figées par empreinte et les
+  trois cibles Node construites depuis un package.json ont un verrou npm (`npm ci`). Restent NON
+  figées les dépendances indirectes des cibles installées par `npm install -g` (MCP Inspector) ou
+  `pip install` d'un seul paquet (mcp-pinot, SDK Python) : une reconstruction future pourrait tirer
+  d'autres versions de ces dépendances. Les versions du composant vulnérable lui-même sont figées.
+  Vérification rapide après reconstruction : `bash scripts/reproduire_cve.sh`.
 
 - Numéros de commit cités dans la documentation : docs/CORRESPONDANCE_COMMITS.md.

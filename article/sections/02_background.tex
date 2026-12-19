@@ -8,57 +8,58 @@
 An MCP client lives inside an AI application and talks to servers that expose tools,
 resources and prompts. The messages are JSON-RPC~2.0 requests: \texttt{tools/list} returns
 the tools that a server offers, and \texttt{tools/call} runs one of
-them~\cite{mcp-spec-2026}. They can travel in two ways. With \emph{stdio}, the client starts
-the server as a local process and writes to its standard input, so nothing reaches the
-network. With \emph{Streamable HTTP}, the server is a network service that usually receives
+them~\cite{mcp-spec-2026}. These messages can travel in two ways. With \emph{stdio}, the
+client starts the server as a local process and writes to its standard input; nothing ever
+reaches the network. With \emph{Streamable HTTP}, the server is a network service that usually receives
 \texttt{POST} requests on a single endpoint such as \texttt{/mcp}; older deployments use a
-pair of endpoints, \texttt{/sse} and \texttt{/messages}. This paper is about the HTTP case,
-the one that exposes a server to other machines.
+pair of endpoints, \texttt{/sse} and \texttt{/messages}. This paper deals with the HTTP case,
+because it is the one that exposes a server to other machines.
 
 \subsection{Two Epochs Share the Same Network}
 Up to revision 2025-11-25 the protocol is \emph{session-based}. The client first sends an
 \texttt{initialize} request whose parameters carry the protocol version, and an HTTP server
 may then tie the following requests together with an \texttt{Mcp-Session-Id} header. Revision
-2026-07-28 is \emph{stateless}. The handshake and the protocol-level session are gone; every
+2026-07-28 is \emph{stateless}: the handshake and the protocol-level session are gone. Every
 request carries its own protocol version, client identity and capabilities in a
 \texttt{\_meta} object, and servers must implement a new method,
 \texttt{server/discover}~\cite{mcp-spec-2026}. A server may support both epochs and decide
 from the first request which one it is dealing with.
 
-A sensor has to cope with both, because neither has replaced the other. In our tests, the
+Neither epoch has replaced the other, so a sensor has to cope with both. In our tests, the
 official Python SDK (2.3.0) and the official TypeScript SDK (2.4.0 and 2.5.0) served both
 epochs, while the two earlier TypeScript servers in our laboratory spoke only the
 session-based one.
 
 \subsection{The Newer Epoch Repeats the Body in the Headers}
-Routers and filters work more easily on headers than on JSON, so revision 2026-07-28 copies
-part of the JSON-RPC body into HTTP headers. \texttt{MCP-Protocol-Version} is required on
+Revision 2026-07-28 copies part of the JSON-RPC body into HTTP headers, because routers and
+filters work more easily on headers than on JSON. \texttt{MCP-Protocol-Version} is required on
 every request, and \texttt{Mcp-Method} repeats the method. For \texttt{tools/call},
 \texttt{prompts/get} and \texttt{resources/read}, \texttt{Mcp-Name} also repeats the target
 (the name of the tool or prompt, or the URI of the resource).
 
-The same information now exists twice, and the two copies may disagree. A load balancer that
-routes on the header and a server that executes the body would then act on two different
-requests. The specification anticipates this: a server that processes the body must reject
+The same information now exists twice, and nothing forces the two copies to agree. If they do
+not, a load balancer that routes on the header and a server that executes the body act on two
+different requests. The specification saw this coming: a server that processes the body must reject
 such a request with HTTP \texttt{400} and JSON-RPC error \texttt{-32020}
-(\texttt{HeaderMismatch})~\cite{mcp-spec-2026}. Section~\ref{sec:eval-desync} looks at
-what implementations do in practice.
+(\texttt{HeaderMismatch})~\cite{mcp-spec-2026}. Whether implementations actually do so is
+the subject of Section~\ref{sec:eval-desync}.
 
 \subsection{What a Listener Can and Cannot Read}
-Authentication is recommended by the specification, not required. A server that enforces it
+The specification recommends authentication but does not require it. A server that enforces it
 answers an unauthenticated request with \texttt{401} and a \texttt{WWW-Authenticate: Bearer}
 challenge, and publishes metadata (RFC~9728) that tells the client which authorization server
 to contact~\cite{mcp-spec-2026,rfc9728}. Servers must also validate the \texttt{Origin}
 header against DNS rebinding, and local servers should bind to \texttt{127.0.0.1}.
 
-Much of this is visible to a machine that only listens, as Table~\ref{tab:visibility} shows.
+A machine that only listens can see much of this (Table~\ref{tab:visibility}).
 When HTTP travels in clear, or when a reverse proxy ends the TLS connection and the SOC
 collects its traffic or its logs, an observer can read the method, the target, the protocol
 version and the server's answer, and can tell whether the request had an
-\texttt{Authorization} header. It could read the credential itself too; MCP-RachiDAR records
-only that the header is present and never keeps its value. With end-to-end TLS, what remains
-is connection metadata and the server name that the client announces (SNI). A stdio server
-leaves no trace on the network at all, and only an inventory of the machine can find it.
+\texttt{Authorization} header. It could read the credential itself as well; MCP-RachiDAR deliberately records only that the
+header is present and never keeps its value. Under end-to-end TLS, all that remains is
+connection metadata and the server name that the client announces (SNI). As for a stdio
+server, it leaves no trace on the network at all, and only an inventory of the machine can
+find it.
 
 \begin{table}[t]
 \caption{Signals available to a passive observer, by protocol epoch.}

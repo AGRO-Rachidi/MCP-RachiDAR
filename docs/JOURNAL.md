@@ -1806,3 +1806,39 @@ lire la clé. Le nombre d'échanges écartés s'affiche donc dans le bandeau, av
 - Mises à jour de l'outil non signées.
 - Surveillance en direct : les journaux grossissent sans limite ; pour une surveillance permanente, Zeek
   reste conseillé. Une machine ordinaire ne voit que son propre trafic.
+
+## Audit avant publication (2026-12-19)
+
+### Pourquoi
+L'auteur veut publier (Zenodo pour la version citable, puis des billets de blog) et a demandé un
+audit complet : secrets, reproduction des CVE, qualité, chiffres de l'article, fichiers de
+publication.
+
+### Constats
+- Copie publiable (historique nettoyé) : contrôle maison propre ; gitleaks 8.28.0 (image figée par
+  empreinte, sans réseau) : 2 alertes, toutes deux fausses (identifiant fictif de règle Sigma ; clé
+  Sec-WebSocket-Key, publique par nature). Captures du corpus : adresses du labo seulement, MAC
+  administrées localement (Docker).
+- Les trois CVE se reproduisent (`scripts/reproduire_cve.sh`, 6 vérifications sur 6). Écart de
+  documentation : l'Inspector vulnérable répond 200 avec une commande valable, 500 sans (REFERENCES).
+- Cibles du labo : images de base figées par empreinte ; verrous npm recopiés des images TESTÉES
+  (et non résolus à neuf) ; une cible reconstruite avec son verrou reproduit toujours la CVE. Limite :
+  dépendances indirectes des installations `npm -g` et `pip` d'un paquet non figées.
+- Article : Anuguthala (IJAIDR, mai 2026) lu en entier. Cadre très proche par l'intention (Zeek passif,
+  osquery, registre), mais couche réseau sur métadonnées seulement, code non publié. La revendication
+  devient « first open-source and reproducible passive sensor that reads MCP messages on the wire ».
+  Phrase Cloudflare nuancée (blocage sur les chemins gérés seulement). Phrase Wazuh précisée (hors
+  ligne, aucun déploiement réel).
+- Limite non levée : aucun détecteur de code mort n'a été passé (installation non faite).
+
+### Campagne de fuzzing complète (2026-12-19)
+
+Demandée par AGRO le 2026-12-16. 26 cibles x 10 000 cas, d'un seul tenant, 14 h 45 à 16 h 28 UTC
+(6 124 s), code de détection de f61781d. Résultat : 260 000 cas, AUCUN défaut, donc rien à
+corriger. Machine partagée pendant la campagne (tests ordinaires, gitleaks, reproduction des CVE,
+réécriture de l'article) : la durée n'est pas une mesure de performance. Plus rapide que la
+campagne du 2026-12-11 (21 cibles, 8 894 s) malgré 5 cibles de plus : cause non étudiée (charge
+de la machine différente). Limite inchangée : fuzzing par propriétés non guidé par la couverture.
+Article : section 9 corrigée (la phrase « the full campaign has not been repeated » était devenue
+fausse), anglais et français.
+

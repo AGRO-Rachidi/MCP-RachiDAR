@@ -28,7 +28,10 @@ NON VÉRIFIÉ.
 - Reproduction labo : `targets/mcp-inspector-vuln` (0.13.0) contre le témoin
   `targets/mcp-inspector-patched` (0.14.1). Contraste MESURÉ sur le proxy
   (port 6277), requêtes sans jeton : vulnérable 500 (`GET /sse`) et 404
-  (`POST /message`), corrigé 401 dans les deux cas. Capture réelle dans le
+  (`POST /message`), corrigé 401 dans les deux cas. Rejoué le 2026-12-19
+  (`scripts/reproduire_cve.sh`) : avec une commande valable (`command=true`), la version
+  vulnérable répond 200 au lieu de 500, parce que la commande s'exécute ; le 500 venait d'une
+  commande absente. Dans les deux cas, la requête sans jeton est traitée. Capture réelle dans le
   corpus (`heritee-inspector-cve-2025-49596`), script
   `scripts/generer_trafic_inspector.sh`. Les Dockerfiles invoquent le binaire
   épinglé `mcp-inspector` (et non `npx`, qui retéléchargeait la dernière
@@ -209,6 +212,26 @@ négocié de la 2.4.0 ; seul le SDK Python a été vu négocier réellement
   spécification MCP révision 2026-07-28, page « Overview » (Basic), section
   « Per-response protocol fields » : « self-reported by the sender and are not
   verified by the protocol » (lue le 2026-11-12).
+
+## Travaux voisins vérifiés pour l'audit du 2026-12-19
+
+- Sandeep Kumar Anuguthala, « Shadow MCP: Detecting and Governing Unauthorized AI Tool Servers in
+  Enterprise Environments », Journal of Advances in Developmental Research (IJAIDR), vol. 17, n° 1,
+  publié le 2026-05-09, DOI 10.71097/IJAIDR.v17.i1.2034
+  (https://www.ijaidr.com/research-paper.php?id=2034). Texte COMPLET lu le 2026-12-19 (PDF, 21 pages).
+  Ce qui compte pour nous : Zeek passif au périmètre, osquery et journaux d'identité ; la couche
+  réseau n'utilise QUE des métadonnées (rythme des connexions, certificats TLS, DNS) et ne lit pas
+  les messages MCP ; banc de 2 agents et 8 serveurs, 5 injections ; le texte dit le cadre « released
+  as open source », mais aucun dépôt n'est donné et la section Data availability dit code et données
+  « upon reasonable request ». Prudence : la revue affiche un facteur d'impact de 9,71 non vérifiable ;
+  ses chiffres (F1 = 1,00) ne sont pas repris dans notre article.
+- arXiv:2609.19091 (Sohail, « When Agents Look Like Beacons: NIDS Evasion by Model Context Protocol
+  Traffic », v1 du 2026-09-16, cs.CR) : déjà cité (clé sohail2026beacons) ; page relue le 2026-12-19.
+- Cloudflare, « How Cloudflare detects MCP traffic and helps secure it » (blog, 2026-08-14,
+  https://blog.cloudflare.com/mcp-security-updates/), relu le 2026-12-19 : reconnaissance de MCP par
+  l'en-tête MCP-Protocol-Version dans le trafic dont le TLS est inspecté (confirmé) ; blocage du
+  trafic MCP qui n'est pas passé par le portail, seulement sur les chemins gérés, et Cloudflare
+  précise qu'il faut aussi un serveur qui refuse les requêtes directes. L'article a été nuancé.
 
 ## Évasion des capteurs réseau
 

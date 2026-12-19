@@ -1,25 +1,37 @@
-# Fichier de citation (format Citation File Format 1.2.0).
-# Pourquoi : GitHub et Zenodo lisent ce fichier pour proposer une citation
-# correcte du logiciel. Pas de DOI pour l'instant : il sera attribué par
-# l'intégration GitHub-Zenodo quand une version sera publiée.
+# Fichier de citation (Citation File Format 1.2.0).
+# Pourquoi : GitHub affiche « Cite this repository » à partir de ce fichier, et les
+# gestionnaires de références le lisent. Zenodo, lui, lit en priorité .zenodo.json
+# (à garder cohérent avec ce fichier). Le DOI sera ajouté après le premier dépôt.
+# Version et date : celles de la version citée (tag v0.12-article) ; la date est à
+# remettre au jour du tag.
 cff-version: 1.2.0
-message: "Si vous utilisez ce logiciel ou son jeu de données, merci de le citer ainsi."
-title: "MCP-RachiDAR : détection réseau passive et gouvernance des serveurs MCP vulnérables ou non déclarés"
+message: "If you use this software or its corpus, please cite it as below."
+title: "MCP-RachiDAR: Passive Network Discovery and Governance of Shadow and Vulnerable MCP Servers"
 type: software
 authors:
   - family-names: "AGRO"
-    given-names: "Rachidi Tchêgoun"
-# Numéro provisoire choisi pendant la mission 4 : à fixer par AGRO à la
-# première version publiée.
-version: "0.11.0-dev"
-date-released: "2026-10-27"
+    given-names: "Tchêgoun Rachidi"
+    affiliation: "Independent Researcher, Benin"
+version: "0.12.0"
+date-released: "2026-12-19"
 license: Apache-2.0
 repository-code: "https://github.com/AGRO-Rachidi/MCP-RachiDAR"
 url: "https://github.com/AGRO-Rachidi/MCP-RachiDAR"
+abstract: >-
+  MCP-RachiDAR is an open-source passive network sensor that finds Model Context
+  Protocol (MCP) servers on a network, including undeclared ones, by reading MCP
+  messages in HTTP traffic (both protocol epochs, including the stateless
+  2026-07-28 revision). It compares the observed traffic with a declarative policy,
+  detects requests whose HTTP headers contradict their body, and turns raw
+  detections into findings for security analysts. It ships with a packet-capture
+  sensor, a Zeek package, Sigma and Wazuh rules, a dashboard, and a labeled corpus
+  (CC BY 4.0) generated in a laboratory. Research software: it has not been
+  evaluated on enterprise MCP traffic.
 keywords:
   - Model Context Protocol
   - MCP
+  - shadow MCP
   - network security monitoring
+  - passive detection
   - Zeek
   - SOC
-  - shadow MCP

@@ -1489,6 +1489,8 @@ Aucun message ignoré par le filet de sécurité de la sonde. La sonde PCAP est 
 lente : 11 % sur CTU-23 (une exécution), 4 % sur la capture amplifiée x100 (médiane de
 trois). Prix de l'IPv6, des fragments et du typage des messages. Fuzzing : 210 000 cas
 sans défaut sur 21 cibles, un défaut de plus (F15) corrigé (docs/FUZZING.md).
+Campagne complète refaite le 2026-12-19 sur le code de f61781d : 26 cibles, 260 000 cas, aucun
+défaut, 6 124 s sur machine partagée (docs/FUZZING.md).
 
 Débit de Zeek : score A (publié) 210 à 220 Mb/s, score B environ 175 Mb/s (docs/PERFORMANCES.md,
 rectificatif : journaux non écrits pendant les mesures A).

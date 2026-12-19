@@ -47,6 +47,9 @@ Le labo reproduit trois classes d'attaques documentées dans la littérature ré
 
 **CVE-2026-49257** (CVSS 3.1 : 10.0, source GitHub) : le serveur MCP `mcp-pinot` (versions <= 3.0.1) expose sans authentification la totalité de ses outils d'accès à une base de données Apache Pinot. Comme il dispose de ses propres identifiants d'administrateur, n'importe qui sur le réseau peut lui demander d'exécuter du SQL arbitraire en son nom. C'est ce qu'on appelle un "confused deputy" : le serveur utilise son autorité de confiance au profit d'un appelant qui ne devrait pas en bénéficier.
 
+Vérifier les trois d'une seule commande (Docker nécessaire ; les cibles sont arrêtées à la fin) :
+`bash scripts/reproduire_cve.sh`. Résultat attendu : six vérifications « OK ».
+
 ---
 
 ## Structure du dépôt
@@ -399,7 +402,7 @@ limites, documentées :
 
 ## Auteur
 
-**Rachidi Tchêgoun AGRO** (Bénin), autodidacte en cybersécurité et ingénierie de la sécurité.
+**AGRO Tchêgoun Rachidi** (Bénin), autodidacte en cybersécurité et ingénierie de la sécurité.
 
 **Contact :** via GitHub
 

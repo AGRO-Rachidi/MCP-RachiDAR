@@ -4,10 +4,10 @@
 \section{Attacking Our Own Tool}
 \label{sec:toolsec}
 
-A sensor reads hostile input all day, and an attacker who can crash it works unobserved
-afterwards. We therefore attacked ours repeatedly in November and December 2026. We wrote
-the test grids ourselves, and the audits were done by AI agents, so none of what follows
-replaces an independent review.
+In November and December 2026 we attacked our own sensor, repeatedly. It reads hostile input
+all day, and an attacker who manages to crash it can work unobserved afterwards. We wrote the
+test grids ourselves and the audits were done by AI agents, so none of what follows replaces an
+independent review.
 
 We began with property-based fuzzing, using Hypothesis~\cite{hypothesis}, on the parsers of
 packets, HTTP, JSON-RPC and TLS handshakes and on the readers of Zeek, proxy and osquery logs.
@@ -15,26 +15,30 @@ It exposed 12 defects, three of which let anyone on the network stop the analysi
 capture. Once they were fixed, a campaign of 180{,}000 cases over 18 targets finished without a
 failure.
 
-A clean campaign did not mean that the parsers were safe. An AI agent, told to read the code as an attacker would, reported 16 problems,
-which we verified and then fixed or documented as limits. Two were within reach of any client on
+The clean campaign did not mean that the parsers were safe: an AI agent, told
+to read the code as an attacker would, then reported 16 problems, which we verified and then fixed or
+documented as limits. Two were within reach of any client on
 the network: a message with a mistyped field that stopped the packet sensor, and the policy bypass
-of Section~\ref{sec:policy}. While fixing them we came across an infinite loop on a negative chunk
-size that neither the fuzzing nor the audit had reported. We added three targets and ran
-210{,}000 cases over the 21; this work exposed three more defects, two that require altering the
-sensor's own log files and one that the shipped code cannot reach, and we fixed them.
+of Section~\ref{sec:policy}. While fixing them we stumbled on an infinite loop on a negative chunk
+size, which neither the fuzzing nor the audit had reported. We then added three targets and ran
+210{,}000 cases over the 21. This exposed three more defects, which we fixed: two require
+altering the sensor's own log files, and the shipped code cannot reach the third.
 
-In mid-December, three more agents attacked the tool from different sides: its web interface, its
-detection logic, and the mistakes or bad faith of the people who use it. They reported 18, 20 and
-25 problems. We checked every problem that we retained before correcting it, using synthetic
-captures for the detection logic; Section~\ref{sec:eval-evasion} describes the most serious. What they had in common was silence.
-When the packet sensor met something unexpected it usually gave up without a word, and our main
-change was to make it report that it could not read. One of these corrections caused the four
-false alerts of Section~\ref{sec:eval-fp}. We also added five fuzzing targets, which have run only
-5{,}000 cases each; the full campaign has not been repeated on the current code.
+In mid-December, three more agents attacked the tool, each from its own side: the web
+interface, the detection logic, and the mistakes or bad faith of the people who use the tool.
+They reported 18, 20 and 25 problems. We checked every problem that we retained before
+correcting it, using synthetic captures for the detection logic, and
+Section~\ref{sec:eval-evasion} describes the most serious. What they had in common was silence:
+when the packet sensor met something unexpected, it usually gave up without a word. Our main
+change was to make it say that it could not read. One of these corrections caused the four
+false alerts of Section~\ref{sec:eval-fp}. We also added five fuzzing targets and then ran the full
+campaign again on the current code: 10{,}000 cases on each of the 26 targets, 260{,}000 in all,
+and this time not a single defect. Given what happened with the earlier campaign, we read that
+as a good sign, not as a proof.
 
-The dashboard and the deployment had been attacked earlier, with grids of our own. Of 12 attacks on the
-dashboard, 9 succeeded at first and none after hardening, although the December agents found other
-problems that this grid did not contain. On a grid of 25 deployment criteria the score rose from 4
+We had attacked the dashboard and the deployment earlier, with grids of our own. Of 12 attacks on
+the dashboard, 9 succeeded at first and none after hardening, although the December agents found
+other problems that this grid did not contain. On a grid of 25 deployment criteria the score rose from 4
 to 24, the missing point being that the live Zeek container still captures packets as root. On 10
 supply-chain criteria it rose from 0 to 10: dependencies, container images and
 continuous-integration actions are now pinned by cryptographic hash. Updates of the tool itself

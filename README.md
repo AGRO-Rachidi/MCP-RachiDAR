@@ -62,6 +62,11 @@ MCP. It has not been evaluated on enterprise MCP traffic. Results and limits:
 Labeled corpus (CC BY 4.0): [datasets/mcp-rachidar-corpus-v1](datasets/mcp-rachidar-corpus-v1/DATASHEET.md).
 Reproduction: [docs/REPRODUCTIBILITE.md](docs/REPRODUCTIBILITE.md). Citation: [CITATION.cff](CITATION.cff).
 
+The laboratory reproduces three published vulnerabilities (CVE-2025-49596 in MCP Inspector,
+CVE-2025-66414 in the TypeScript SDK, CVE-2026-49257 in mcp-pinot). One command checks all three,
+each against its fixed version when one exists, and stops the targets afterwards:
+`bash scripts/reproduire_cve.sh` (Docker required; details in [docs/REFERENCES.md](docs/REFERENCES.md)).
+
 The vulnerable targets of the laboratory never start by themselves: they require
 `docker compose --profile labo`. Never expose them to a network.
 
@@ -73,4 +78,4 @@ history are inactive test values.
 [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md) ·
 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [Apache 2.0](LICENSE)
 
-Author: Rachidi Tchêgoun AGRO, independent researcher, Benin. Contact: through GitHub.
+Author: AGRO Tchêgoun Rachidi, independent researcher, Benin. Contact: through GitHub.

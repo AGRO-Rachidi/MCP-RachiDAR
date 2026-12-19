@@ -3,13 +3,13 @@
 \section{Threat Model and Goals}
 \label{sec:threat}
 
-We write for a SOC that watches its own network with few people and modest hardware. It can
-read traffic at a monitoring point that already exists, for example a mirrored switch port, and
-may collect the logs of its reverse proxies. It does not have the source code of the MCP
+The reader we have in mind runs a SOC that watches its own network with few people and modest
+hardware. Such a team can read traffic at a monitoring point that already exists, for example a
+mirrored switch port, and may collect the logs of its reverse proxies. It does not have the source code of the MCP
 servers, and there are machines on which it cannot install an agent.
 
-The case we care about most involves no attacker. A developer, or any other employee, starts a
-server without authentication and tells nobody. The second case is an attacker inside the
+The case we care about most involves no attacker at all: a developer, or any other employee,
+starts a server without authentication and tells nobody. The second case is an attacker inside the
 network, or a web page that drives a victim's browser through DNS rebinding. This adversary
 chooses the bytes it sends; it can shape requests to escape detection, or send traffic whose
 only purpose is to crash or mislead the sensor. In the third case the adversary controls an MCP
@@ -17,23 +17,23 @@ server and can lie about what it is. We assume that the sensor, its monitoring p
 policy file are out of the adversary's reach.
 
 \subsection{Placement Decides What Can Be Seen}
-A passive sensor sees the traffic that passes in front of it and nothing else. Mirrored links
-and container bridges show MCP traffic in full. On a switched network without mirroring, the
+A passive sensor sees the traffic that passes in front of it, and nothing else. On mirrored
+links and container bridges, MCP traffic shows in full. On a switched network without mirroring, the
 sensor sees only the port it listens on. Loopback and stdio traffic never reach it, and
 end-to-end TLS leaves only connection metadata, although a reverse proxy that terminates TLS
 gives part of the view back through its logs (Section~\ref{sec:eval}).
 
 \subsection{What We Leave Out}
-We do not judge what happens inside a server or an agent: a poisoned tool description, a prompt
-injection, or the abuse of a legitimate account all look like ordinary protocol traffic. Nor can
-we tell whether a credential is valid. The sensor sees that an \texttt{Authorization} header is
+We do not judge what happens inside a server or an agent. A poisoned tool description, a prompt
+injection or the abuse of a legitimate account all look like ordinary protocol traffic. We
+cannot tell either whether a credential is valid. The sensor sees that an \texttt{Authorization} header is
 there, so a client that sends a meaningless token to an open server hides the fact that the
 server is open. The active probe of Section~\ref{sec:hybrid} settles that question, since it
 sends no token.
 
-To see how much this leaves out, we mapped each detection to the two lists of
+To measure how much this leaves out, we mapped each detection to the two lists of
 Section~\ref{sec:related}. MCP-RachiDAR makes 12 of the 38 threats of
 MCP-38~\cite{shen2026mcp38} visible, some only in part, and touches 5 of the 10 OWASP
-categories~\cite{owasp-mcp-top10}; most of the rest is carried by content. The mapping is ours
-and the authors of the lists have not reviewed it. Neither list has a category for header/body
+categories~\cite{owasp-mcp-top10}; most of the rest is carried by content. The mapping is our own;
+the authors of the lists have not reviewed it. Neither list has a category for header/body
 desynchronization, which became possible only with revision 2026-07-28.

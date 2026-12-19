@@ -160,8 +160,28 @@ Passe CIBLÉE de 5 000 cas sur chacune des cinq nouvelles cibles, pas une campag
 autres n'ont pas été rejouées sur le code de la mission 11, au-delà du profil `ci`. Deux défauts
 trouvés et corrigés : un fichier de décisions abîmé arrêtait la construction des constats ; une
 valeur non liste dans la politique arrêtait son vérificateur. Les deux supposent d'altérer un
-fichier local. Après correction : 25 000 cas sans défaut. Une campagne complète reste à faire
-avant toute version citée dans l'article.
+fichier local. Après correction : 25 000 cas sans défaut. Une campagne complète restait à faire
+avant toute version citée dans l'article : elle est faite, voir ci-dessous.
+
+### Campagne complète du 2026-12-19 (26 cibles)
+
+Code de détection de f61781d (l'arbre de travail ne différait que par la documentation, l'article,
+les Dockerfile du labo et le nom de l'auteur dans `dashboard/config.py`). Même machine (4 cœurs,
+7,2 Go), Python 3.12.4, Hypothesis 6.170.14, profil `campagne`, 10 000 cas par cible, d'un seul
+tenant : 14 h 45 à 16 h 28 UTC, **6 124 s** (1 h 42 min). Journal brut :
+`mesures/m10/fuzz/campagne_20261219T144533Z.txt`.
+
+Machine PARTAGÉE pendant la campagne (à dire avec la durée) : une passe de la suite de tests
+ordinaire (618 tests, 81 s), gitleaks sur l'historique, la reproduction des trois CVE dans le labo
+(conteneurs démarrés puis arrêtés) et la réécriture de l'article. Les durées ci-dessous sont donc
+des majorants grossiers, pas des mesures de performance.
+
+**Résultat : 26 cibles sur 26, 10 000 cas chacune, 260 000 cas sans aucun défaut.** Cas écartés
+par les filtres d'Hypothesis (« invalid ») non comptés dans ces 260 000. Cibles les plus longues :
+PCAP de bout en bout (1 412 s), journal osquery (1 061 s), proxy (868 s), Zeek (709 s).
+
+Comme en décembre pour F15 : une campagne sans défaut ne prouve pas l'absence de défaut, elle dit
+seulement que 10 000 tirages au hasard par cible n'en ont pas trouvé.
 
 ## Limites
 

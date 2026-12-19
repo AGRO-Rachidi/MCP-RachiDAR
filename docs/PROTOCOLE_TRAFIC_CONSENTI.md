@@ -109,7 +109,7 @@ de conservation limitée et l'interdiction de publier les données brutes
 > **Participation volontaire à une collecte de métadonnées de trafic MCP
 > (projet de recherche MCP-RachiDAR)**
 >
-> Responsable : Rachidi Tchêgoun AGRO, contact : [adresse à compléter].
+> Responsable : AGRO Tchêgoun Rachidi, contact : [adresse à compléter].
 >
 > **But.** Le projet MCP-RachiDAR étudie la détection, sur le réseau, des
 > serveurs MCP (Model Context Protocol) vulnérables ou non déclarés. Votre

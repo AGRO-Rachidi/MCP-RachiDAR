@@ -33,7 +33,7 @@ DESCRIPTION = (
     "Système de détection et gouvernance réseau des serveurs MCP "
     "non autorisés pour analystes SOC à ressources limitées"
 )
-AUTEUR      = "Rachidi Tchêgoun AGRO"
+AUTEUR      = "AGRO Tchêgoun Rachidi"
 INSTITUTION = "Recherche indépendante (Bénin)"
 DEPOT_GITHUB = "https://github.com/AGRO-Rachidi/MCP-RachiDAR"
 DATE_BUILD  = "Décembre 2026"

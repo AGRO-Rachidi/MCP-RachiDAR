@@ -4,39 +4,40 @@
 \label{sec:limits}
 
 \paragraph{What our data can support}
-We generated all the MCP traffic in this paper, including the sessions of official clients, and
-the attack traffic is necessarily forged. We have no measurement on enterprise MCP traffic and
-therefore report no detection rate. The samples are small (ten scenarios in the blind test, ten
-third-party servers, eight containers in the real ephemerality run), so we give counts and claim
-no statistical significance. The blind test has a further weakness: its writer and the developer
-of the code are AI agents of the same kind, and an error of understanding shared by both would go
-unnoticed. We have prepared a test to be written by a person, but nobody has taken it yet.
-Performance was measured on a single old laptop that was also running other services, and no
-measurement has been repeated on a second machine.
+We generated all the MCP traffic in this paper ourselves, the sessions of official clients
+included, and the attack traffic is necessarily forged. Since we have no measurement on
+enterprise MCP traffic, we report no detection rate. The samples are small (ten scenarios in the
+blind test, ten third-party servers, eight containers in the real ephemerality run), so we give
+counts and claim no statistical significance. The blind test has a further weakness, because its
+writer and the developer of the code are AI agents of the same kind; an error of understanding
+shared by both would go unnoticed. We have prepared a test to be written by a person, but nobody
+has taken it yet. As for performance, we measured it on a single old laptop that was also running
+other services, and no measurement has been repeated on a second machine.
 
 \paragraph{What the sensors cannot see}
-Where TLS is not terminated at a point the SOC controls, passive sensors see only names and
-volumes. Servers that use stdio appear only on machines that run the endpoint inventory, and a
+Passive sensors see only names and volumes wherever TLS is not terminated at a point the SOC
+controls. Servers that use stdio appear only on machines that run the endpoint inventory, and a
 server that receives no request is invisible to passive observation
 (Section~\ref{sec:eval-coverage}). The finding model loses the weakness of MCP Inspector 0.13.0
-(Section~\ref{sec:eval-findings}). Reading has bounds as well: Zeek looks at the first 4{,}096
-bytes of a body, and the packet sensor stops after 16~MB per direction of a connection or
-50{,}000 simultaneous connections, in which case it reports how much it left unread.
+(Section~\ref{sec:eval-findings}). There are bounds on reading, too. Zeek looks at the first
+4{,}096 bytes of a body, and the packet sensor stops after 16~MB per direction of a connection or
+50{,}000 simultaneous connections; when that happens, it reports how much it left unread.
 
 \paragraph{What an attacker can still do}
-The protocol does not verify the name and version that a server announces. A server that lies
-about its version escapes the known-vulnerability rule, though not the rules based on behavior. An
-attacker able to inject both directions of a connection in front of the sensor can fabricate a
-finding, or forge an answer that hides one. A policy entry without an IP address is matched by
-name, which a client can imitate. Our thresholds are public, so a client that stays just below the
-limit on request frequency will not trigger that rule. And in the live deployment Zeek still
-captures as root inside its container, which makes a flaw in Zeek itself more serious than it
-should be.
+Nothing in the protocol verifies the name and version that a server announces, so a server that
+lies about its version escapes the known-vulnerability rule (though not the rules based on
+behavior). An attacker able to inject both directions of a connection in front of the sensor can
+fabricate a finding, or forge an answer that hides one. A policy entry without an IP address is
+matched by name, and a client can imitate a name. Our thresholds are public: a client that stays
+just below the limit on request frequency will not trigger that rule. Finally, in the live
+deployment Zeek still captures as root inside its container, which makes a flaw in Zeek itself
+more serious than it should be.
 
 \paragraph{What nobody has validated}
-Severity levels are our design choices and no analyst has reviewed them. We tried to make the tool
-easy to use, but no beginner has tested it and we ran no user study. We checked the Wazuh rules
-only with the \texttt{wazuh-logtest} utility, on 16 events inside an isolated manager; no Wazuh
-agent and no production SIEM has read our events, and the kinds of findings added in December were
+Severity levels are our own design choices, and no analyst has reviewed them. We tried to make
+the tool easy to use, but no beginner has tested it, and we ran no user study. As for the Wazuh
+rules, we checked them offline only, by passing 16 events to the \texttt{wazuh-logtest} utility of a disposable test
+installation; the rules have never run in a live Wazuh deployment, no Wazuh agent and no
+production SIEM has read our events, and the kinds of findings added in December were
 not part of that check. No lawyer has reviewed our privacy analysis either, although monitoring
 how employees use AI services, or probing servers actively, may be regulated.

@@ -6,54 +6,54 @@
 
 \subsection{Two Passive Sensors Share One Set of Rules}
 \label{sec:sensors}
-We built two sensors because a SOC works at two speeds. For continuous monitoring there is a
+A SOC works at two speeds, so we built two sensors. For continuous monitoring there is a
 package for Zeek~\cite{zeek}, which adds MCP fields to Zeek's HTTP log and reads a bounded
 prefix of each request body, so that a huge body cannot exhaust memory. For investigations
 there is a sensor written in Python that reads packet captures. It reassembles TCP streams,
-parses HTTP and extracts the JSON-RPC messages, batches included, and it serves as our
-reference implementation. When TLS ends at a reverse proxy, a third reader takes the logs of
-nginx or Envoy instead. All three hand what they read to the same rule module, which keeps
-their verdicts comparable.
+parses HTTP and extracts the JSON-RPC messages (batches included), and it is our reference
+implementation. When TLS ends at a reverse proxy, a third reader works from the logs of nginx
+or Envoy instead. All three hand what they read to one and the same rule module; that is what
+keeps their verdicts comparable.
 
 Deciding that a message is MCP turned out to be less obvious than it looks. Ports and paths
 are conventions that nobody has to follow, and many protocols use the JSON-RPC envelope, so we
-rely on the JSON-RPC method and on the headers that the protocol defines. One method name is
-shared: the Language Server Protocol (LSP) also begins with \texttt{initialize}. We
-therefore require the \texttt{protocolVersion} parameter, which is mandatory in MCP and does
+rely on the JSON-RPC method and on the headers that the protocol defines. Even that is not quite
+enough, because one method name is shared: the Language Server Protocol (LSP) also begins with
+\texttt{initialize}. We therefore require the \texttt{protocolVersion} parameter, which is mandatory in MCP and does
 not exist in LSP.
 
 A sensor may also meet traffic that it cannot read properly, such as two different versions of
-the same TCP bytes or a body in an unexpected character set. Our early versions skipped it
-silently, which is precisely what an attacker would want (Section~\ref{sec:toolsec}). The
-packet sensor now reports that something prevented it from reading, even when it cannot say
-what was hidden.
+the same TCP bytes or a body in an unexpected character set. Our early versions skipped such
+traffic silently, which is precisely what an attacker would want (Section~\ref{sec:toolsec}).
+The packet sensor now reports that something prevented it from reading, even when it cannot
+say what was hidden.
 
 \subsection{A Policy Says What Is Allowed}
 \label{sec:policy}
-A server is only a \emph{shadow} server relative to a list of approved ones. A short YAML file
+Calling a server a \emph{shadow} server only makes sense relative to a list of approved ones. A short YAML file
 gives the servers that the organization allows, with their address, port, names, tools and
 outbound destinations, as well as the protocol versions it accepts; traffic outside this policy
 becomes a finding.
 
 Our first version recognized a declared server by its address or by the \texttt{Host} header of
-the request. An internal audit showed the mistake. The client writes the \texttt{Host} header,
-so an unknown server passed for an approved one as soon as a client addressed it by an approved
-name. An entry that has an IP address is now matched by that address alone.
+the request, and an internal audit showed us the mistake. The \texttt{Host} header is written by
+the client, so an unknown server passed for an approved one as soon as a client addressed it by
+an approved name. An entry that has an IP address is now matched by that address alone.
 
 \subsection{Comparing Headers with Bodies}
 \label{sec:desync}
 For revision 2026-07-28, the sensor compares the method, the target and the protocol version
 announced in the headers with those in the body, and reports any contradiction together with
 the server's answer. The answer matters as much as the contradiction. If the server refuses, the
-client is faulty or hostile and the analyst should look at that machine. If it accepts, the
-server violates the specification, and an attacker could show a harmless header to a filtering
-gateway while the server executes something else.
+client is faulty or hostile, and that machine is the one the analyst should look at. If the
+server accepts, it violates the specification, and an attacker could show a harmless header to
+a filtering gateway while the server executes something else.
 
 \subsection{From Raw Events to Findings}
 \label{sec:findings}
-Our first sensors raised one alert per suspicious request, and the result was unusable, because
-MCP produces suspicious requests by design: an OAuth client always begins with a request that
-carries no token. We kept these raw events as evidence and built a second layer, the
+Our first sensors raised one alert per suspicious request, and the result was unusable. MCP
+produces suspicious requests by design; an OAuth client, for one, always begins with a request
+that carries no token. We kept these raw events as evidence and built a second layer, the
 \emph{findings}, which is what the analyst sees. Each event falls into one of three cases.
 \begin{enumerate}
 \item A \emph{confirmed weakness of a server} becomes a finding attached to that server.
@@ -63,16 +63,16 @@ the server is recorded as healthy.
 \end{enumerate}
 
 The server's answer selects the case (Table~\ref{tab:cases}), and status codes are easy to
-misread. A \texttt{401} proves that authentication is enforced, and a \texttt{404} proves
-nothing. We first took a \texttt{403} as proof of protection as well, until a test showed the
-official TypeScript SDK refusing an unknown host with \texttt{403} before it even looked at the
-token, on a server that was wide open. A \texttt{403} now counts only if the request carried a
+misread. A \texttt{401} proves that authentication is enforced; a \texttt{404} proves nothing.
+We first took a \texttt{403} as proof of protection as well. Then a test showed the official
+TypeScript SDK refusing an unknown host with \texttt{403} before it even looked at the token,
+on a server that was wide open. A \texttt{403} now counts only if the request carried a
 legitimate \texttt{Host}.
 
-There is one finding per server and problem. It lists the callers, the tools that were listed or
+Each server and problem gets one finding. It lists the callers, the tools that were listed or
 called (names only) and a sample of the evidence, and its severity follows the strongest
-evidence, so that a tool call outranks a tool listing. If only one direction of a connection was
-observed, severity stops at medium, since such traffic is easy to forge.
+evidence, so that a tool call outranks a tool listing. When only one direction of a connection was
+observed, severity stops at medium, because such traffic is easy to forge.
 
 \begin{table}[t]
 \caption{How the server's answer turns a raw event into a finding (S), a client alert
@@ -94,9 +94,9 @@ Outdated protocol version & S & I & I & I \\
 \end{tabular}
 \end{table}
 
-A finding describes a state, whereas a SIEM expects events. A separate step therefore writes a
-line only when a finding appears, gets worse or closes, and we provide Sigma and Wazuh rules for
-these lines.
+A SIEM expects events, and a finding describes a state. To bridge the two, a separate step
+writes a line only when a finding appears, gets worse or closes, and we provide Sigma and Wazuh
+rules for these lines.
 
 \subsection{Three Optional Sources Cover Part of What Listening Misses}
 \label{sec:hybrid}
@@ -104,17 +104,17 @@ The first is an active probe. It asks a candidate a single read-only question,
 \texttt{server/discover} or, for older servers, \texttt{initialize}; it never calls a tool,
 sends a credential or follows a redirect. It is off by default, refuses addresses outside the
 declared ranges and limits its rate. Its requests would set off our own passive sensors, so we
-exclude them, but only when the address, the source port and the time all match an entry in the
-probe's log. Had we excluded the probe's address as a whole, spoofing it would have been a
-convenient way to hide.
+exclude them, though only when the address, the source port and the time all match an entry in
+the probe's log. Excluding the probe's address as a whole would have handed attackers a
+convenient way to hide: spoof that address.
 
 The second source is the machine itself. Where a SOC manages the endpoints, an
 osquery~\cite{osquery} pack lists MCP client configurations, MCP processes and the ports they
-listen on. This is the only one of our sources that finds stdio servers.
+listen on. None of our other sources can find stdio servers.
 
-The third compares the server names seen in TLS handshakes and DNS queries with the official MCP
-registry, which reveals the use of public servers. Since anyone can publish to the registry, we
-treat it as untrusted input, and a generic domain name never raises an alert alone.
+The third source compares the server names seen in TLS handshakes and DNS queries with the
+official MCP registry, which reveals the use of public servers. Anyone can publish to the
+registry, so we treat it as untrusted input, and a generic domain name never raises an alert alone.
 
 Everything ends up in one inventory, keyed by address and port. A server is marked as
 corroborated only if independent sources agree on it; the two network sensors read the same wire
@@ -122,8 +122,8 @@ and count as one.
 
 \subsection{What We Choose Not to Record}
 \label{sec:privacy}
-Watching a network means watching the people who use it. The sensors never store the arguments
-of a tool call, the responses or the value of a credential; they keep the tool name and the fact
-that a credential was present. Wording matters too. A rebinding attempt comes from the browser
+The sensors never store the arguments of a tool call, the responses or the value of a
+credential; they keep the tool name and the fact that a credential was present. Watching a network
+means watching the people who use it, and so even the wording of an alert matters. A rebinding attempt comes from the browser
 of somebody who opened a malicious page, so the alert calls that computer a ``machine to check,
 often the victim of a malicious page''.

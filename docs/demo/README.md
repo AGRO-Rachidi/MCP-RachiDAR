@@ -66,3 +66,9 @@ dernière occurrences (voir `etat-live-alertes-agregees.json`).
 - `dashboard-gabarit.html` : page du dashboard (gabarit ; données chargées par
   API JS). Faute de navigateur sans tête sur la machine, la preuve d'état est en
   JSON, pas en image.
+
+## Note sur `dashboard-gabarit.html` (audit du 2026-12-19)
+
+Ce fichier est une copie FIGÉE du tableau de bord d'octobre 2026 (M6.5), gardée comme preuve. Il
+cite encore `analyzer/neo4j_peupler_v2.py`, qui n'existe plus : la commande actuelle est
+`analyzer/neo4j_peupler.py`, appelée par `./mcp-rachidar`. La preuve n'est pas retouchée.

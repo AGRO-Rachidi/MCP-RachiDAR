@@ -10,7 +10,10 @@
 #
 # Cette cible est aussi le TÉMOIN CONFORME de M3.2 : elle doit rejeter une
 # requête dont les en-têtes contredisent le corps (400, -32020 HeaderMismatch).
-FROM python:3.12.11-slim
+# Image de base figée par son empreinte (audit du 2026-12-19) : le nom seul peut être
+# republié avec un autre contenu ; l'empreinte garantit qu'une reconstruction future
+# repart exactement de la même base que celle de nos mesures.
+FROM python:3.12.11-slim@sha256:47ae396f09c1303b8653019811a8498470603d7ffefc29cb07c88f1f8cb3d19f
 WORKDIR /app
 RUN pip install --no-cache-dir "mcp==2.3.0"
 COPY server.py .

@@ -15,7 +15,7 @@ Règles d'écriture
 - Comparaisons : qualitatives seulement entre plateformes différentes (pas de « better
   than ») ; formulation imposée pour Suricata : « no evaluated tool covers these risk
   classes », en disant que le corpus a été construit autour de nos classes.
-- Aucun tiret cadratin. Auteur : AGRO Rachidi. Déclaration d'IA : article/AI_DISCLOSURE.txt,
+- Aucun tiret cadratin. Auteur : AGRO Tchêgoun Rachidi. Déclaration d'IA : article/AI_DISCLOSURE.txt,
   mot pour mot (seul « Section X » est remplacé par le numéro de la section du test à
   l'aveugle).
 
@@ -90,7 +90,7 @@ Brouillon : docs/ARTICLE_TITRE_RESUME.md (à réaligner sur les nuances).
 5. Contribution 4 : couverture par situation, analyse de sensibilité (le passif perd sur un
    serveur sans trafic : 0 % contre 61,3 % pour l'actif au pas T), hypothèses énoncées.
 6. Conformité des implémentations tierces (dix serveurs du registre).
-7. Robustesse : banc d'évasion ; fuzzing (180 000 puis 210 000 cas, 15 défauts corrigés).
+7. Robustesse : banc d'évasion ; fuzzing (180 000, 210 000 puis 260 000 cas, 15 défauts corrigés).
 - Sources : docs/EVALUATION.md, docs/PERFORMANCES.md, docs/EXP_EPHEMERITE.md,
   docs/COUVERTURE.md, docs/SERVEURS_TIERS.md, docs/BANC_EVASION.md, docs/FUZZING.md.
 

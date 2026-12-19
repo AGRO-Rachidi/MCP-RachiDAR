@@ -1,14 +1,15 @@
 Anyone in an organization can start a Model Context Protocol (MCP) server with one command, and
-many of these servers require no authentication. Security teams often do not know that they exist.
-We present MCP-RachiDAR, an open-source sensor that finds them by listening to the network. It
-recognizes both epochs of the protocol, including the stateless 2026-07-28 revision, compares the
-traffic with a declarative policy, and detects requests whose HTTP headers contradict their body.
-Instead of one alert per suspicious request, it reports findings that separate the weaknesses of a
-server from the attempts of a client and from normal protocol behavior. Its two sensors produce the
-expected alerts on all 48 labeled flows of our development corpus and raise no false alert on two
-third-party captures older than MCP, after we corrected defects that one of these captures had
-exposed. With our package, Zeek processed a replayed capture at about 175~Mb/s on an old laptop,
-with no measurable overhead. The findings keep 33 of the 36 real problems in our datasets; the
-three they lose come from a single product. Listening also has a blind spot: in simulation it never
-finds an idle server, whereas a periodic scan finds 61.3\% of them. We generated all the MCP
-traffic ourselves, and evaluation on enterprise traffic remains to be done.
+many of these servers ask for no authentication; the security team often has no idea they exist.
+MCP-RachiDAR is an open-source sensor that finds them by listening to the network. It recognizes
+both epochs of the protocol, including the stateless 2026-07-28 revision, compares what it sees
+with a declarative policy, and notices requests whose HTTP headers contradict their body. An
+analyst does not get one alert per suspicious request: the sensor reports findings that keep the
+weaknesses of a server apart from the attempts of a client and from normal protocol behavior. Its
+two sensors produce the expected alerts on all 48 labeled flows of our development corpus. On two
+third-party captures older than MCP they raise no false alert, after we corrected defects that one
+of these captures had exposed. Running our package, Zeek processed a replayed capture at about
+175~Mb/s on an old laptop, with no measurable overhead. The findings keep 33 of the 36 real
+problems in our datasets, and the three they lose come from a single product. Listening has its
+blind spot too. In simulation it never finds an idle server, whereas a periodic scan finds
+61.3\% of them. We generated all the MCP traffic ourselves, and evaluation on enterprise traffic
+remains to be done.

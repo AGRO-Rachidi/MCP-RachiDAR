@@ -9,7 +9,10 @@
 # d'authentification, on prouve que la requête est traitée sans badge,
 # indépendamment de ce qu'il y a derrière.
 
-FROM python:3.12.11-slim
+# Image de base figée par son empreinte (audit du 2026-12-19) : le nom seul peut être
+# republié avec un autre contenu ; l'empreinte garantit qu'une reconstruction future
+# repart exactement de la même base que celle de nos mesures.
+FROM python:3.12.11-slim@sha256:47ae396f09c1303b8653019811a8498470603d7ffefc29cb07c88f1f8cb3d19f
 
 WORKDIR /app
 
