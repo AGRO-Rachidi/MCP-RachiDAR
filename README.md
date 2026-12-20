@@ -64,6 +64,7 @@ MCP. It has not been evaluated on enterprise MCP traffic. Results and limits:
 Labeled corpus (CC BY 4.0): [datasets/mcp-rachidar-corpus-v1](datasets/mcp-rachidar-corpus-v1/DATASHEET.md).
 Reproduction: [docs/REPRODUCTIBILITE.md](docs/REPRODUCTIBILITE.md). Citation: [CITATION.cff](CITATION.cff);
 archived version v0.12-article, cited by the article: [doi:10.5281/zenodo.25451805](https://doi.org/10.5281/zenodo.25451805).
+Article (preprint): [doi:10.5281/zenodo.25453887](https://doi.org/10.5281/zenodo.25453887).
 
 The laboratory reproduces three published vulnerabilities (CVE-2025-49596 in MCP Inspector,
 CVE-2025-66414 in the TypeScript SDK, CVE-2026-49257 in mcp-pinot). One command checks all three,

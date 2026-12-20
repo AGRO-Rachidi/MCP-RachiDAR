@@ -412,6 +412,8 @@ limites, documentées :
 [doi:10.5281/zenodo.25451805](https://doi.org/10.5281/zenodo.25451805) (fichier [CITATION.cff](CITATION.cff)). Le badge DOI en haut de
 cette page mène toujours à la version la plus récente.
 
+**Article (prépublication) :** [doi:10.5281/zenodo.25453887](https://doi.org/10.5281/zenodo.25453887).
+
 ---
 
 ## Références principales

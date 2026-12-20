@@ -1851,4 +1851,10 @@ version 0.12.0, date 2026-12-20, Apache-2.0, accès ouvert, archive de 3,1 Mo. D
 README (badge du DOI de toutes les versions), à CITATION.cff et à la section Availability de
 l'article. Limite connue : l'archive déposée ne contient pas son propre DOI (normal : il est
 attribué après le dépôt).
+Article déposé par AGRO comme prépublication (CC BY 4.0) : DOI 10.5281/zenodo.25453887 (toutes versions :
+10.5281/zenodo.25453886). Vérifié par l'API : PDF identique à celui préparé (md5 4935ebda...),
+relation « isSupplementedBy » vers le logiciel. Défaut cosmétique : mots-clés saisis en un seul
+champ, à séparer par AGRO (modification des métadonnées, sans nouvelle version). DOI de l'article
+ajouté aux README et à CITATION.cff ; .zenodo.json relie les PROCHAINES versions du logiciel à
+l'article (la v0.12-article déjà déposée n'a pas ce lien inverse).
 
