@@ -1842,3 +1842,13 @@ de la machine différente). Limite inchangée : fuzzing par propriétés non gui
 Article : section 9 corrigée (la phrase « the full campaign has not been repeated » était devenue
 fausse), anglais et français.
 
+### Publication sur Zenodo (2026-12-20)
+
+AGRO a rendu public AGRO-Rachidi/MCP-RachiDAR (l'archive reste privée), branché Zenodo, puis créé la
+release v0.12-article sur 8c98c16 (CI verte). DOI de la version : 10.5281/zenodo.25451805 ; DOI de toutes les versions :
+10.5281/zenodo.25451804. Fiche Zenodo vérifiée par son API : titre, auteur « AGRO, Tchêgoun Rachidi », affiliation,
+version 0.12.0, date 2026-12-20, Apache-2.0, accès ouvert, archive de 3,1 Mo. DOI ajouté ensuite au
+README (badge du DOI de toutes les versions), à CITATION.cff et à la section Availability de
+l'article. Limite connue : l'archive déposée ne contient pas son propre DOI (normal : il est
+attribué après le dépôt).
+

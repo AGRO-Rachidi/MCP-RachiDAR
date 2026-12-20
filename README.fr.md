@@ -1,5 +1,7 @@
 # MCP-RachiDAR
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25451804.svg)](https://doi.org/10.5281/zenodo.25451804)
+
 English: [README.md](README.md) · Pour UTILISER l'outil : [Guide utilisateur](docs/GUIDE_UTILISATEUR.md)
 
 Ce document décrit le projet de recherche en détail. Pour essayer l'outil, aucune commande à retenir :
@@ -405,6 +407,10 @@ limites, documentées :
 **AGRO Tchêgoun Rachidi** (Bénin), autodidacte en cybersécurité et ingénierie de la sécurité.
 
 **Contact :** via GitHub
+
+**Citer ce travail :** version archivée v0.12-article, citée par l'article :
+[doi:10.5281/zenodo.25451805](https://doi.org/10.5281/zenodo.25451805) (fichier [CITATION.cff](CITATION.cff)). Le badge DOI en haut de
+cette page mène toujours à la version la plus récente.
 
 ---
 

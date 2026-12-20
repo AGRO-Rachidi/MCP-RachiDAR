@@ -1,9 +1,10 @@
 # Fichier de citation (Citation File Format 1.2.0).
 # Pourquoi : GitHub affiche « Cite this repository » à partir de ce fichier, et les
 # gestionnaires de références le lisent. Zenodo, lui, lit en priorité .zenodo.json
-# (à garder cohérent avec ce fichier). Le DOI sera ajouté après le premier dépôt.
-# Version et date : celles de la version citée (tag v0.12-article) ; la date est à
-# remettre au jour du tag.
+# (à garder cohérent avec ce fichier).
+# DOI : celui de la VERSION citée (v0.12-article), pour qu'une citation désigne exactement
+# le code mesuré ; le DOI « concept » (toutes versions) est donné en second identifiant.
+# À chaque nouvelle version : changer version, date-released et doi.
 cff-version: 1.2.0
 message: "If you use this software or its corpus, please cite it as below."
 title: "MCP-RachiDAR: Passive Network Discovery and Governance of Shadow and Vulnerable MCP Servers"
@@ -14,6 +15,14 @@ authors:
     affiliation: "Independent Researcher, Benin"
 version: "0.12.0"
 date-released: "2026-12-20"
+doi: "10.5281/zenodo.25451805"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25451805"
+    description: "This version (v0.12-article), cited by the article"
+  - type: doi
+    value: "10.5281/zenodo.25451804"
+    description: "All versions (always resolves to the latest)"
 license: Apache-2.0
 repository-code: "https://github.com/AGRO-Rachidi/MCP-RachiDAR"
 url: "https://github.com/AGRO-Rachidi/MCP-RachiDAR"
