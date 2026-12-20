@@ -6,6 +6,15 @@
 \usepackage{url}
 \usepackage{booktabs}
 \usepackage{cite}
+% Propriétés internes du PDF (titre, auteur), lues par Google Scholar, Zenodo et les
+% gestionnaires de références. Primitive pdfTeX plutôt que hyperref : aucune incidence
+% sur la mise en page. \352 = « ê » en codage PDF (le texte UTF-8 brut serait mal lu).
+\pdfinfo{
+  /Title (MCP-RachiDAR: Passive Network Discovery and Governance of Shadow and Vulnerable MCP Servers)
+  /Author (AGRO Tch\string\352goun Rachidi)
+  /Subject (Network security, Model Context Protocol)
+  /Keywords (MCP, Model Context Protocol, network detection, Zeek, shadow AI, governance)
+}
 
 \begin{document}
 
