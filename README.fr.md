@@ -404,7 +404,7 @@ limites, documentées :
 
 ## Auteur
 
-**AGRO Tchêgoun Rachidi** (Bénin), autodidacte en cybersécurité et ingénierie de la sécurité.
+**AGRO Tchêgoun Rachidi** (Bénin, [ORCID 0009-0000-4594-1734](https://orcid.org/0009-0000-4594-1734)), autodidacte en cybersécurité et ingénierie de la sécurité.
 
 **Contact :** via GitHub
 

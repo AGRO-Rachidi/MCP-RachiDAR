@@ -1857,4 +1857,7 @@ relation « isSupplementedBy » vers le logiciel. Défaut cosmétique : mots-cl�
 champ, à séparer par AGRO (modification des métadonnées, sans nouvelle version). DOI de l'article
 ajouté aux README et à CITATION.cff ; .zenodo.json relie les PROCHAINES versions du logiciel à
 l'article (la v0.12-article déjà déposée n'a pas ce lien inverse).
+ORCID d'AGRO (0009-0000-4594-1734) vérifié (clé de contrôle et fiche publique : AGRO / Tchêgoun Rachidi), ajouté à
+CITATION.cff, .zenodo.json (prochaines versions) et aux README. Les deux fiches Zenodo déjà
+publiées ne l'ont pas encore : AGRO l'ajoute par « Edit » sur chacune (métadonnées seules).
 

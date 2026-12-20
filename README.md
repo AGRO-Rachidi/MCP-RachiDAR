@@ -82,4 +82,4 @@ history are inactive test values.
 [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md) ·
 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [Apache 2.0](LICENSE)
 
-Author: AGRO Tchêgoun Rachidi, independent researcher, Benin. Contact: through GitHub.
+Author: AGRO Tchêgoun Rachidi ([ORCID 0009-0000-4594-1734](https://orcid.org/0009-0000-4594-1734)), independent researcher, Benin. Contact: through GitHub.

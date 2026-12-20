@@ -5,7 +5,8 @@
   "creators": [
     {
       "name": "AGRO, Tchêgoun Rachidi",
-      "affiliation": "Independent Researcher, Benin"
+      "affiliation": "Independent Researcher, Benin",
+      "orcid": "0009-0000-4594-1734"
     }
   ],
   "description": "<p>MCP-RachiDAR is an open-source passive network sensor that finds Model Context Protocol (MCP) servers on a network, including undeclared ones, by reading MCP messages in HTTP traffic (both protocol epochs, including the stateless 2026-07-28 revision). It compares the observed traffic with a declarative policy, detects requests whose HTTP headers contradict their body, and turns raw detections into findings for security analysts.</p><p>The archive contains the packet-capture sensor, a Zeek package, Sigma and Wazuh rules, a dashboard, the evaluation scripts, the article source, and a labeled corpus of laboratory traffic (CC BY 4.0, see datasets/mcp-rachidar-corpus-v1/DATASHEET.md). Third-party captures used in the evaluation are not redistributed.</p><p>Research software: all MCP traffic was generated in a laboratory; it has not been evaluated on enterprise MCP traffic. Limitations: docs/EVALUATION.md and section 10 of the article.</p>",
